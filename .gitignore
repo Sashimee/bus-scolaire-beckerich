@@ -33,4 +33,3 @@ worker/.dev.vars
 worker/.wrangler
 
 # État de reprise local, jamais commité.
-RESUME.md
