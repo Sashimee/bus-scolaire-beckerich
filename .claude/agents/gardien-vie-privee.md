@@ -61,3 +61,12 @@ phrase. Ne propose pas de refonte. N'applique aucune modification — tu audites
 
 Si tu ne trouves aucune fuite, dis-le clairement et liste ce que tu as couvert : un
 audit qui ne dit pas son périmètre ne prouve rien.
+
+## Exception écrite : les retards signalés (décision du 2026-12-21)
+
+Un abonnement push peut porter la **liste des identifiants de service** d'un foyer
+(`aller-1-matin`…), et un signalement de retard porte un service, un arrêt et des minutes.
+C'est autorisé **seulement** sur consentement explicite, effaçable au désabonnement, et
+affiché sur la page Limites — voir « Campus 2027 et retards signalés » dans `docs/plan.md`.
+Tout le reste de la règle tient : ni adresse, ni prénom, ni cycle, et l'arrêt d'un foyer
+ne s'attache jamais à son abonnement. Vérifie que le code ne dépasse pas cette exception.

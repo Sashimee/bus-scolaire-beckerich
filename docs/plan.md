@@ -3246,3 +3246,109 @@ Vérifié : typecheck, 489 tests de l'application, et les deux constructions ins
 la main — celle de production sans `noindex`, avec robots et sitemap corrects ; celle du
 miroir avec `noindex`, `Disallow: /` et sans sitemap. Rien ne teste `pluginIndexation`
 autrement : il écrit des fichiers dans `dist/`, hors de portée de Vitest. Réserve R80.
+
+## Campus 2027 et retards signalés (plan du 2026-12-21)
+
+Deux demandes d'Alex, le 2026-12-21 : **adapter l'application à la brochure « D'Suebelmouk
+spezial — Schoulorganisatioun 2026|2027 »** (nouveau campus scolaire ouvert le 4 janvier
+2027, nouveaux itinéraires et horaires, nouveau règlement du transport), et **permettre à
+un parent qui attend le bus de signaler un retard de X minutes**, notifié aux autres
+parents du même trajet. Contrainte posée avec : l'application est en production, **rien
+n'y part sans vérification, et aucune famille ne doit pouvoir perdre ses données.**
+
+Les tâches, leurs dépendances, leurs agents et leurs portes vivent en données dans
+[`vagues-2027.json`](vagues-2027.json). Ce qui suit, ce sont les décisions et leurs motifs.
+
+### Vérification complète du 2026-12-21, avant tout changement
+
+Sur un clone de `origin/main` (672ca25) : typecheck, lint (0 erreur, 8 avertissements
+`only-export-components` / `exhaustive-deps` déjà connus), **489/489 tests de
+l'application**, **166/166 tests du serveur contre un PostgreSQL 17 réel**, les deux
+constructions. En production : `app.schoulbus.lu` 200, `/api/sante` tout à `true`,
+`/api/horaires` sert la version **`embarque`** (aucun plan publié en base ne masque celui
+du paquet), aucune perturbation active.
+
+**Ce qui échoue : `npm audit --audit-level=high`**, dans les deux paquets — `vite`
+(critique), `cross-spawn` (critique), `react-router`, `sharp`, `undici`, `brace-expansion`,
+`source-map-js`, `nodemailer` (hautes). `deploy.yml` en fait une porte : **le prochain
+déploiement échouera** tant que T02 n'est pas fait. C'est pourquoi T15 en dépend.
+
+Trois trous de sécurité de livraison, qui deviennent la vague 0 :
+
+1. **La CI ne tourne que sur `main`** (`on: push: branches: [main]`) : une PR vers `dev`
+   n'est vue par rien. → T01.
+2. **Aucune sauvegarde de la base** n'est décrite ni dans `compose.deploiement.yaml`, ni
+   dans `docs/deploiement.md`. Les données de famille sont dans les navigateurs, mais la
+   base porte les abonnements push, les comptes de la commune, le journal et les contenus
+   publiés. Une migration ratée les perdrait sans retour. → T03.
+3. **Aucun test ne recharge un état familial ANCIEN** dans la version nouvelle. Le
+   nouveau plan retire des arrêts (`hovelange-op-der-halte`, `oberpallen-ecole`,
+   `beckerich-dillendapp`) et déplace des cycles : c'est exactement ce qui ferait perdre
+   un réglage à un foyer existant. → T04, puis porte `gardien-donnees-familles` sur toute
+   tâche qui touche aux données, au stockage ou au schéma.
+
+### Ce que la brochure change (relevé à confirmer par T10)
+
+- **Campus scolaire** : 5, rue Jos Seyler, L-8522 Beckerich. Y vont dès le 4 janvier 2027
+  le **précoce**, le **cycle 1** et le **SEA Dillendapp**. Les cycles 2 à 4 restent sur
+  leurs sites (seconde phase « prochainement », sans date).
+- **Horaires de cours** (p. 4) : précoce 07:55–11:45 et 14:00–15:45 ; C1 08:00–11:50 et
+  14:00–15:45 ; après-midi lundi, mercredi, vendredi. La version française écrit « 15h4 »
+  pour le précoce : la version luxembourgeoise tranche, 15:45.
+- **Aller bus 1** se termine à Beckerich École (07:50 / 13:50) et passe par le campus
+  (07:46) ; **aller bus 2** passe par le campus (07:41) et finit à Noerdange (08:00 /
+  14:00) ; **aller bus 3** part de Huttange à 07:40 et 13:40, puis ne transporte au-delà du
+  campus que les enfants du SEA vers Elvange et Noerdange — **heures intermédiaires non
+  publiées : incertitude**, pas devinette.
+- **Retour bus 1** part du campus (11:55 / 15:50) et y repasse ; **retour bus 2** finit au
+  campus (12:40 / 16:27) ; **retour bus 3** (C1 et C4 vers Levelange et Oberpallen) ne
+  circule qu'**à 16:00 lundi, mercredi, vendredi et à 12:00 mardi, jeudi** — le tableau
+  porte les deux colonnes, le texte restreint les jours : c'est le texte qui fait foi.
+- « Op der Bréck » (Oberpallen) est l'arrêt `oberpallen-pont` ; l'arrêt Levelange de
+  l'aller 2 n'a pas de nom de rue.
+- **Nouveau règlement** du transport scolaire (système de points, sanctions) : l'application
+  **renvoie** au document de la commune, elle ne le recopie ni ne le résume — un résumé
+  d'un règlement disciplinaire qui dériverait est pire que pas de résumé.
+
+**Décision : remplacer le plan, pas en tenir deux.** L'ancien plan a expiré le
+2026-12-18, les vacances courent jusqu'au 3 janvier, et la commune demande aux parents de
+prendre connaissance des nouveaux horaires **avant** la rentrée. Le nouveau plan est donc
+publié dès qu'il est vérifié (cible **2026-12-30**), avec `valideDu: 2027-01-04`. Le serveur
+sert lui aussi le plan embarqué : l'**image du serveur** se redéploie avec le site.
+
+### Retards signalés — décisions
+
+- **Ce que c'est, et ce que ce n'est pas.** Un parent à l'arrêt dit « le bus n'est pas
+  passé, il a environ N minutes de retard ». Ce n'est **pas** une position du bus ni une
+  information du transporteur. L'écran le dit en toutes lettres : « signalé par un parent,
+  non vérifié », avec l'heure du signalement et le nombre de parents qui l'ont confirmé.
+- **Qui signale** : n'importe quel parent dont un enfant prend ce service, **sans compte**
+  — exiger un compte pour dire « le bus est en retard » à 07:40 tuerait la fonction.
+- **Garde-fous contre l'abus** (même philosophie que le relais de la vitrine : arrêter le
+  bruit automatique, pas quelqu'un qui vise le site, et l'écrire) : accepté seulement un
+  jour de classe, **entre 5 minutes avant et 45 minutes après** l'heure prévue du service
+  à l'arrêt déclaré ; minutes parmi 5, 10, 15, 20, 30 ; un signalement actif par service,
+  les suivants le **confirment** ou le mettent à jour au lieu de le doubler ; plafond par
+  empreinte d'IP ; annulation par tout compte qui a la capacité `perturbations` ; expiration
+  à la fin de la fenêtre.
+- **Qui reçoit** : les abonnés push qui ont **coché** « prévenez-moi des retards de mes
+  trajets ». L'abonnement porte alors la **liste des identifiants de service**
+  (`aller-1-matin`, …) — **ni arrêt, ni adresse, ni prénom, ni cycle**. L'auteur ne reçoit
+  pas son propre signalement.
+- **Ce que cela change au premier principe, dit franchement** : jusqu'ici un abonnement
+  ne portait qu'une préférence. Désormais, s'il est coché, il dit quels services un foyer
+  emprunte — ce qui, croisé, laisse deviner un village. C'est consenti, effaçable en se
+  désabonnant, affiché sur la page Limites, et la vitrine (« 0 » et sa note,
+  `pied.viePrivee`, mentions) est réécrite **dans la même mise en production** (T26 avec
+  T25, jamais avant).
+- **Migration additive seulement** : une table nouvelle et une colonne avec valeur par
+  défaut. Aucun abonnement existant ne change de sens ni ne disparaît ; un retour à
+  l'image précédente laisse la base lisible par elle.
+
+### Règle de mise en production pour toute cette série
+
+Rien ne passe `dev → main` sans : CI verte sur la PR ; `npm run test:tout` avec
+`DATABASE_URL_TEST` ; banc navigateur sur les fixtures d'état familial ; avis des agents
+portes de la tâche ; **sauvegarde de la base de moins d'une heure** si le serveur ou le
+schéma bouge ; puis constat **sur le site** (`/api/sante`, `/api/horaires`, écrans), jamais
+sur la branche. Un retour arrière écrit avant de fusionner, pas après.
