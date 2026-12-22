@@ -7,7 +7,7 @@
  * réinitialisation s'empilent en mémoire, ce qui permet de vérifier tout le parcours —
  * création, activation, connexion — sans relai.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import postgres from 'postgres'
 
 const SCHEMA = 'essai_comptes'
@@ -703,6 +703,71 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     expect(faux.status).toBe(409)
     const doc = await db`select contenu from document where nom = 'horaires'`
     expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
+  })
+
+  it('sérialise deux publications simultanées : le résultat est celui d\'un ordre, jamais un mélange', async () => {
+    const ancien = (await import('../../../src/data/plan-2025-2026.json')).default
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    expect((await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))).status).toBe(200)
+
+    // Deux agents partent du plan du campus. A confirme le remplacement par l'ancien
+    // plan ; B republie le plan du campus, sans confirmation (même période : permis tant
+    // que le campus reste le plan publié). En série, seuls deux résultats existent :
+    //   A puis B : A 200, B 409 (l'ancien plan est publié), final = ancien ;
+    //   B puis A : A 200, B 200, final = ancien.
+    // Sans le verrou, A et B liraient tous deux « campus » et B pourrait écrire APRÈS A :
+    // 200 et 200, final = campus, soit la publication confirmée de A perdue en silence.
+    //
+    // Pour que ce croisement soit forcé et non laissé au hasard, le test tient un verrou
+    // de ligne sur le document : toute écriture attend. A part en premier, B ensuite ; on
+    // lâche quand les deux attendent. Avec le verrou consultatif, B attend A à la porte
+    // et lit l'ancien plan ; sans lui, B lit le campus et écrit en second.
+    const url = new URL(process.env.DATABASE_URL!)
+    const tiers = postgres(url.href, { max: 2, onnotice: () => {} })
+    const enAttente = async () =>
+      Number(
+        (
+          await tiers`
+            select count(*)::int as n from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'
+              and query ilike '%document%'
+          `
+        )[0].n,
+      )
+    let lacher!: () => void
+    const tenu = new Promise<void>((ok) => (lacher = ok))
+    let verrouPris!: () => void
+    const pris = new Promise<void>((ok) => (verrouPris = ok))
+    const detenteur = tiers.begin(async (tx) => {
+      await tx`select 1 from document where nom = 'horaires' for update`
+      verrouPris()
+      await tenu
+    })
+    try {
+      await pris
+      const a = poster(
+        '/edition/horaires',
+        { plan: ancien, remplacerPlanDu: (campus as any).valideDu },
+        avecJeton(jeton),
+      )
+      await vi.waitFor(async () => expect(await enAttente()).toBe(1), { timeout: 10_000 })
+      const b = poster('/edition/horaires', { plan: campus }, avecJeton(jeton))
+      await vi.waitFor(async () => expect(await enAttente()).toBe(2), { timeout: 10_000 })
+      lacher()
+      const [repA, repB] = await Promise.all([a, b])
+      await detenteur
+
+      expect(repA.status).toBe(200)
+      expect([200, 409]).toContain(repB.status)
+      const doc = await db`select contenu from document where nom = 'horaires'`
+      expect(doc[0].contenu.valideDu).toBe((ancien as any).valideDu)
+    } finally {
+      lacher()
+      await detenteur.catch(() => {})
+      await tiers.end({ timeout: 5 })
+    }
   })
 
   it('refuse un plan invalide sans rien écrire', async () => {
