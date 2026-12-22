@@ -35,16 +35,21 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   Google et `.ics` coupés au changement de plan, identifiants stables, événements périmés
   retirés) → 305d55d, #68 (#63, jour d'école du campus = jour de cours) → 19d3692.
   Suites : #65 (éditeur, publication concurrente), #69 (suites de #66).
-- **En cours (2 agents)** : PR #67 (#52, plan du jour vivant à minuit) — porte
-  auditeur-moteur PASSÉE au 2e tour, dernier test demandé (`FournisseurFoyer` à minuit,
-  `Semaine` sur la date du foyer) avant fusion ; T03 (#23, developpeur-serveur) —
-  scripts de sauvegarde et restauration, service dans `compose.deploiement.yaml`,
-  restauration éprouvée en local, côté dépôt seulement.
-- **Next** : fusionner #67, fermer #52 → message « ready for T14 bench » à l'Orchestrator
-  (créneau quand la charge 1 min < 8) → T14 (#29, banc : continuité des foyers sans
-  `setFixedTime`, fiche A4 à 3 enfants, minuit, avis du campus, page Agenda ; répondre
-  « slot free » à la fin) → T15 (#30, **en production le 2026-12-30 au plus tard**).
-  #48 (termes pt), #54, #55 : après T15.
+- **Fusionnées ensuite (2026-12-22)** : #67 (#52, plan du jour vivant à minuit) → eae23f0,
+  #72 (#71, une ligne d'avis par foyer, fiche A4 sur une page) → 455adcf, #73 (portée
+  Google dite en entier) → 572e3be, #75 (#74) → 1837f8c, #76 (#54, avis d'heure SEA
+  ajustée) → 340f732.
+- **T14 (#29) fait** : banc 5 PASS + 1 FAIL (#71, corrigé par #72), créneau rendu.
+- **Portes T15 sur `dev`** : gardien-vie-privee PASS (455adcf) ; gardien-donnees-familles
+  (572e3be) PASS sur le code, ÉCHEC sur le seul point 5 — aucune sauvegarde de prod récente
+  ni restauration éprouvée. 2b levé : la prod sert `version: "embarque"`, aucun plan publié.
+- **En cours (2 agents)** : T03 (#23, developpeur-serveur, sauvegarde et restauration,
+  bloqué sur une invite Docker qui attend Alex) ; #65 m1+m2 (tests de publication
+  concurrente, developpeur-serveur).
+- **Next** : T03 fusionné → sauvegarde de prod + restauration (Alex) → porte
+  gardien-mise-en-production → créneau banc T15 auprès de l'Orchestrator → T15 (#30,
+  **en production le 2026-12-30 au plus tard**). Ensuite : #48 (termes pt, locuteur),
+  #55, #65 m3, #69.
 - Repli décidé par l'agent (sur #30) : si R82 n'est pas faite le 2026-12-30, T15 part
   avec la suppression d'événements Google désactivée (écritures seules).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
@@ -52,8 +57,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 672ca25, `dev` = 19d3692. PR ouverte : #67. Issues ouvertes avant T15 : #52,
-  #23 (T03), #29 (T14), #30 (T15).
+- `main` = 672ca25, `dev` = 340f732. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
