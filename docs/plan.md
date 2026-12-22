@@ -3783,7 +3783,10 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - (a) un corps **sans clé `bus`** laisse `bus` et `bus_vus_le` **inchangés** (au
     `on conflict`, `bus = abonnement.bus`). Seul `bus: []` explicite retire la liste ;
   - (b) un identifiant de bus inconnu ne fait **jamais** échouer la mise à jour de la
-    préférence ou des clés : il est écarté de la liste, et la réponse le dit ;
+    préférence ou des clés : il est écarté de la liste, et la réponse le dit.
+    *(révisé, familles R1)* `bus_vus_le` vaut `current_date` si la liste **retenue** est
+    non vide, `null` sinon : un envoi dont tous les bus sont inconnus ne doit pas buter
+    sur l'invariant `abonnement_bus_vus_le` et faire échouer la préférence avec lui ;
   - (c) la réponse est `{ ok, preference, bus }`, `bus` étant la liste retenue. Le client
     la compare à la sienne et la renvoie si elle diffère ;
   - (d) interrupteur allumé, le réabonnement après rotation de clé envoie la liste dans
@@ -3805,7 +3808,10 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   ```
 
   Le coût : les foyers inscrits renvoient leur liste au redéploiement, ce que (1c) rend
-  automatique. C'est une étape de la recette de retour arrière de T25, à constater sur
+  automatique — mais pas immédiat *(révisé, familles R2)* : le client ne renvoie que si
+  sa liste ou le plan a changé, ou si le dernier envoi a plus de 7 jours. Un foyer inscrit
+  peut donc rester **jusqu'à 7 jours sans alerte de retard** après le redéploiement ;
+  c'est accepté et dit dans la recette. C'est une étape de la recette de retour arrière de T25, à constater sur
   une copie de la sauvegarde, pas à croire.
 - Les voix vont dans `ephemere`, les compteurs d'IP et d'endpoint dans `debit` : **aucune
   autre table**.
@@ -3850,6 +3856,12 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - ces clés et la copie de la langue du service worker effacées par `toutEffacer()`
     (`src/lib/stockage.ts:141-155`), qui envoie `bus: []` si l'interrupteur était
     allumé ;
+  - *(révisé, familles R3 ; décidé par l'agent, Alex peut revoir)* si cet envoi échoue
+    (hors ligne), `toutEffacer()` laisse une seule clé, `bus-beckerich.retards-retrait`,
+    qui ne contient que `true` : aucune donnée du foyer. L'ouverture suivante renvoie
+    `bus: []` puis l'efface. Si l'application n'est jamais rouverte, la liste survit au
+    plus 60 jours (balayeur du § 7), et la page « Limites » le dit. Test : envoi en échec
+    → clé posée ; ouverture suivante → `bus: []` envoyé, clé effacée ;
   - le lien de partage ne porte aucune d'elles : un test d'aller-retour par
     `src/lib/partage.ts` le constate ;
   - le réabonnement après rotation de clé, interrupteur allumé, renvoie `bus` : un test
