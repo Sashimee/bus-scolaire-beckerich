@@ -8,7 +8,7 @@
  * CAPTURE : les messages s'empilent en mémoire au lieu de partir, ce qui permet de
  * vérifier de bout en bout — inscription, jeton, lien reçu — sans relai ni réseau.
  */
-import nodemailer from 'nodemailer'
+import nodemailer, { type Transporter } from 'nodemailer'
 
 export interface Message {
   a: string
@@ -30,8 +30,8 @@ export function courrielConfigure(): boolean {
   return enCapture() || Boolean(process.env.SMTP_HOTE && process.env.SMTP_EXPEDITEUR)
 }
 
-let transport: nodemailer.Transporter | null = null
-function transportSmtp(): nodemailer.Transporter {
+let transport: Transporter | null = null
+function transportSmtp(): Transporter {
   if (transport) return transport
   transport = nodemailer.createTransport({
     host: process.env.SMTP_HOTE,
