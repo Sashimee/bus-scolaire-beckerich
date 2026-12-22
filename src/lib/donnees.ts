@@ -172,6 +172,13 @@ export function arret(id: string): Arret {
   return a
 }
 
+/** L'arrêt s'il existe encore, sinon `undefined` : une perturbation publiée contre un
+ *  ancien plan peut citer un arrêt que le plan courant ne connaît plus, et cela ne doit pas
+ *  faire tomber la page. */
+export function arretSiConnu(id: string): Arret | undefined {
+  return parArretId.get(id)
+}
+
 export function cycleScolaire(id: Cycle): CycleScolaire {
   const c = parCycleId.get(id)
   if (!c) throw new Error(`Cycle inconnu : ${id}`)
