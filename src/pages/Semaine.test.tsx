@@ -19,6 +19,7 @@ import { FournisseurInstallation } from '../installation-contexte'
 import fr from '../i18n/fr.json'
 import { AM_KIEM } from '../lib/fixtures-etat/adresses'
 import { contexteEnfant, trajetsDuJour } from '../lib/plan'
+import { planAu, remplacerPlan, restaurerPlansEmbarques } from '../lib/donnees'
 import { JOURS } from '../lib/types'
 import type { Adresse, Cycle, Enfant, Foyer, Jour, RepasMidi } from '../lib/types'
 
@@ -235,6 +236,27 @@ describe('la fiche lue le samedi avant la bascule', () => {
     expect(screen.getByText(fr.enfant.arretLePlusProche)).toBeDefined()
     expect(within(carteDuJour(fr.jours.lundi)).getAllByText(heure).length).toBeGreaterThan(0)
     expect(screen.queryAllByText(fr.impression.aPied)).toHaveLength(0)
+  })
+})
+
+describe('les étiquettes du midi, le samedi avant la bascule', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    restaurerPlansEmbarques()
+  })
+
+  it('suivent les après-midi du plan de la semaine montrée, pas ceux du samedi', () => {
+    const campus = structuredClone(planAu('2027-01-04'))
+    campus.horairesEcole.jours.apresMidi = ['lundi']
+    remplacerPlan(campus)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 2, 9, 0))
+    const lea = { ...enfant('lea', 'Léa', 'c2'), periscolaireMidi: true }
+    lea.repas = { ...lea.repas, lundi: 'dillendapp', mercredi: 'dillendapp' }
+    monter({ adresse: HOVELANGE, enfants: [lea] }, 'lea')
+
+    expect(within(carteDuJour(fr.jours.lundi)).queryAllByText(fr.midi.relaisCourt)).toHaveLength(1)
+    expect(within(carteDuJour(fr.jours.mercredi)).queryAllByText(fr.midi.relaisCourt)).toHaveLength(0)
   })
 })
 

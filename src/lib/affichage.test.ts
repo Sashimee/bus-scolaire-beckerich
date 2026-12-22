@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   alignerServices,
   changementDeLaSemaine,
@@ -9,12 +9,13 @@ import {
   planPerime,
   sensTrajet,
 } from './affichage'
-import { arret, plan } from './donnees'
+import { arret, planAu } from './donnees'
 import fr from '../i18n/fr.json'
+import { PLAN_ACTUEL } from './dates-test'
 import type { ChangementBascule, Jour, JourneeEnfant, TrajetAvantApres, TypeTrajet } from './types'
 import { JOURS } from './types'
 
-const ligne = (id: string) => plan.lignes.find((l) => l.id === id)!
+const ligne = (id: string) => planAu(PLAN_ACTUEL).lignes.find((l) => l.id === id)!
 
 describe('alignement des tableaux du plan officiel', () => {
   it("aligne les courses sur l'arrêt et non sur la position", () => {
@@ -104,7 +105,7 @@ describe('fin de validité du plan', () => {
   // R66 : `planPerime` comparait `toISOString()` — une date UTC — à `valideAu`, qui
   // est une date locale. À Luxembourg, le plan se disait encore valable pendant les
   // deux premières heures du lendemain de son échéance.
-  const [annee, mois, jour] = plan.valideAu.split('-').map(Number)
+  const [annee, mois, jour] = planAu(PLAN_ACTUEL).valideAu.split('-').map(Number)
 
   it('tient jusqu’au dernier instant du jour d’échéance', () => {
     expect(planPerime(new Date(annee, mois - 1, jour, 23, 59))).toBe(false)
@@ -112,6 +113,20 @@ describe('fin de validité du plan', () => {
 
   it('se déclare périmé dès la première minute du lendemain, heure locale', () => {
     expect(planPerime(new Date(annee, mois - 1, jour + 1, 0, 30))).toBe(true)
+  })
+})
+
+describe('fin de validité du plan, à la date demandée', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('juge le plan en vigueur à CETTE date, pas celui du jour où l’application s’est ouverte', () => {
+    // Le 2026-12-22, le plan 2025/2026 a expiré ; celui du campus commence le 2027-01-04.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 22, 9, 0))
+    expect(planPerime(new Date(2027, 0, 3, 12, 0))).toBe(true)
+    expect(planPerime(new Date(2027, 0, 4, 0, 0))).toBe(false)
+    expect(planPerime(new Date(2027, 6, 15, 12, 0))).toBe(false)
+    expect(planPerime(new Date(2027, 6, 16, 0, 30))).toBe(true)
   })
 })
 

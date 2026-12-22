@@ -44,30 +44,30 @@ describe('initialiserHoraires', () => {
     )
     await initialiserHoraires()
     // Le plan a bien changé de version : l'objet servi est adopté.
-    expect(donnees.plan).toBe(planPublie)
+    expect(donnees.planAu('2026-11-02')).toBe(planPublie)
     // Et il est mis en cache pour la prochaine ouverture.
     expect(JSON.parse(localStorage.getItem('bus-beckerich.horaires')!).version).toBe('2026-09-01')
   })
 
   it('REFUSE un plan malformé et garde le plan embarqué', async () => {
     const { donnees, initialiserHoraires } = await fraisImports()
-    const avant = donnees.plan
+    const avant = donnees.planAu('2026-11-02')
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       reponse({ version: '2026-09-01', plan: { lignes: 'pas une liste' } }),
     )
     await initialiserHoraires()
-    expect(donnees.plan).toBe(avant)
+    expect(donnees.planAu('2026-11-02')).toBe(avant)
     expect(localStorage.getItem('bus-beckerich.horaires')).toBeNull()
   })
 
   it('n\'adopte rien quand aucun plan n\'est publié (version « embarque »)', async () => {
     const { donnees, initialiserHoraires } = await fraisImports()
-    const avant = donnees.plan
+    const avant = donnees.planAu('2026-11-02')
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       reponse({ version: 'embarque', plan: planBundle }),
     )
     await initialiserHoraires()
-    expect(donnees.plan).toBe(avant)
+    expect(donnees.planAu('2026-11-02')).toBe(avant)
   })
 
   it('vide le cache et revient au bundle quand plus aucun plan n\'est publié (#43)', async () => {
@@ -78,7 +78,7 @@ describe('initialiserHoraires', () => {
       reponse({ version: 'embarque', plan: planBundle }),
     )
     await initialiserHoraires()
-    expect(donnees.plan.anneeScolaire).toBe((planBundle as any).anneeScolaire)
+    expect(donnees.planAu('2026-11-02').anneeScolaire).toBe((planBundle as any).anneeScolaire)
     expect(localStorage.getItem('bus-beckerich.horaires')).toBeNull()
   })
 
@@ -103,10 +103,10 @@ describe('initialiserHoraires', () => {
 
   it('hors ligne (fetch qui échoue), garde le repli sans lever', async () => {
     const { donnees, initialiserHoraires } = await fraisImports()
-    const avant = donnees.plan
+    const avant = donnees.planAu('2026-11-02')
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'))
     await expect(initialiserHoraires()).resolves.toBeUndefined()
-    expect(donnees.plan).toBe(avant)
+    expect(donnees.planAu('2026-11-02')).toBe(avant)
   })
 
   it('repart du cache local avant même le réseau', async () => {
@@ -116,6 +116,6 @@ describe('initialiserHoraires', () => {
     // Réseau muet : seul le cache agit.
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'))
     await initialiserHoraires()
-    expect(donnees.plan).toEqual(planCache)
+    expect(donnees.planAu('2026-11-02')).toEqual(planCache)
   })
 })

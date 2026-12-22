@@ -6,8 +6,8 @@ import { useInstallation } from '../installation-contexte'
 import { AvisChangement, EcoleTropLoinAPied, IncertitudesDuJour, JourneeTrajets } from '../composants/Trajets'
 import { CarteTrajet } from '../composants/CarteTrajet'
 import { FicheImprimable } from '../composants/FicheImprimable'
-import { datesDeLaSemaine } from '../lib/calendrier'
-import { aucunBus, contexteDeLaSemaine, coursApresMidi, semaineEnfant } from '../lib/plan'
+import { datesDeLaSemaine, depuisIso } from '../lib/calendrier'
+import { aucunBus, contexteDeLaSemaine, coursApresMidiAffiche, semaineEnfant } from '../lib/plan'
 import { matinDuJour, midiDuJour, soirDuJour } from '../lib/moments'
 import { changementDeLaSemaine, distanceLisible, nomArret } from '../lib/affichage'
 import { siteDuCycle, transportALaDemande } from '../lib/donnees'
@@ -19,7 +19,7 @@ import { perturbationsDuJour } from '../lib/urgences'
 export function Semaine() {
   const { t } = useT()
   const { id } = useParams()
-  const { foyer, contextes } = useFoyer()
+  const { foyer, contextes, date } = useFoyer()
   // Posé par `/configurer` quand l'enfant vient d'être calqué sur son aîné.
   const repriseDe = (useLocation().state as { repriseDe?: string } | null)?.repriseDe
   const { urgences } = useUrgences()
@@ -32,7 +32,7 @@ export function Semaine() {
   }, [noterFicheVue])
   // Les perturbations portent une date ; la fiche raisonne en jours de semaine.
   // On rattache donc chaque jour à sa date réelle dans la semaine en cours.
-  const dates = datesDeLaSemaine()
+  const dates = datesDeLaSemaine(depuisIso(date))
 
   const enfant = foyer.enfants.find((e) => e.id === id)
   // L'en-tête (à pied ou en bus, arrêt, école) parle de la semaine affichée, pas d'aujourd'hui :
@@ -213,11 +213,11 @@ export function Semaine() {
                 {matinDuJour(enfant, jour) !== 'bus' && (
                   <span className="etiquette">{t(`matin.${matinDuJour(enfant, jour)}Court`)}</span>
                 )}
-                {coursApresMidi(jour) && midiDuJour(enfant, jour) !== 'maison' && (
+                {coursApresMidiAffiche(jour, date) && midiDuJour(enfant, jour) !== 'maison' && (
                   <span className="etiquette">{t(`midi.${midiDuJour(enfant, jour)}Court`)}</span>
                 )}
-                {soirDuJour(enfant, jour) !== 'bus' && (
-                  <span className="etiquette">{t(`soir.${soirDuJour(enfant, jour)}Court`)}</span>
+                {soirDuJour(enfant, jour, date) !== 'bus' && (
+                  <span className="etiquette">{t(`soir.${soirDuJour(enfant, jour, date)}Court`)}</span>
                 )}
               </span>
             </div>

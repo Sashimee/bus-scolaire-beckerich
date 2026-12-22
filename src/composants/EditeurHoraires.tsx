@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import { useBlocageRechargement } from '../rechargement-contexte'
-import { plan } from '../lib/donnees'
+import { planAu } from '../lib/donnees'
+import { isoDate } from '../lib/calendrier'
 import { dateLisible, nomArretParId } from '../lib/affichage'
 import { validerPlan, type Probleme } from '../lib/validation'
 import { ErreurEdition, publierPlan, type MotifEdition, type PlanAutrePeriode } from '../lib/edition'
@@ -42,6 +43,9 @@ export function EditeurHoraires({
   const { t, langue } = useT()
   const encartAutrePeriode = useRef<HTMLDivElement>(null)
 
+  // Figé au montage, à dessein : les retouches sont repérées par leur place dans CE plan,
+  // et un passage de minuit en cours de saisie en ferait des retouches d'un autre plan.
+  const [plan] = useState(() => planAu(isoDate(new Date())))
   const [ligneId, setLigneId] = useState(plan.lignes[0]?.id ?? '')
   const [retouches, setRetouches] = useState<Retouche[]>([])
   const [occupe, setOccupe] = useState(false)
@@ -94,7 +98,7 @@ export function EditeurHoraires({
         })),
       })),
     }
-  }, [retouches])
+  }, [retouches, plan])
 
   const invalides = retouches.filter((r) => !HEURE.test(r.apres))
 

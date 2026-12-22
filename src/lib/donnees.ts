@@ -32,12 +32,6 @@ const plansEmbarques = [planAvantCampusJson, planCampusJson] as unknown as Plan[
  */
 let plans: Plan[] = [...plansEmbarques]
 
-/** La date locale du jour. Recopiée de `calendrier.ts`, qui importe ce module. */
-function aujourdhuiIso(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
 /**
  * Le plan qui vaut à une date (AAAA-MM-JJ) : celui dont la validité a commencé le plus
  * récemment. Après sa fin il reste le dernier connu — l'application se déclare alors
@@ -108,31 +102,18 @@ export function ecoleAPiedMaxMinutesDeclaree(): number | undefined {
 }
 
 /**
- * Le plan d'aujourd'hui, pour les écrans qui n'ont pas de date à eux (pied de page,
- * page « Plan », éditeurs, serveur). `let` : il change quand un plan est remplacé. Le
- * moteur ne le lit jamais : il passe par `planAu(date)`.
- *
- * Aucun module ne lit `plan` au moment de son chargement : toutes les lectures sont dans
- * des fonctions ou des rendus, postérieures au remplacement, qui a lieu AVANT le montage
- * de React. Un binding `let` d'un module ES est vivant.
- */
-export let plan: Plan = planAu(aujourdhuiIso())
-
-/**
  * Remplace le plan de même date de début, ou en ajoute un. Appelé au démarrage, avant le
  * montage : la version publiée l'emporte sur celle du paquet, mais seulement sur sa
  * propre période — publier un plan 2025/2026 ne masque pas celui du campus.
  */
 export function remplacerPlan(nouveau: Plan): void {
   plans = [...plans.filter((p) => p.valideDu !== nouveau.valideDu), nouveau]
-  plan = planAu(aujourdhuiIso())
 }
 
 /** Revient aux plans du paquet : le serveur dit qu'aucun plan n'est publié, un plan gardé
  *  en cache sur l'appareil ne fait donc plus autorité. */
 export function restaurerPlansEmbarques(): void {
   plans = [...plansEmbarques]
-  plan = planAu(aujourdhuiIso())
 }
 
 export const arrets: Arret[] = (arretsJson as unknown as { arrets: Arret[] }).arrets
@@ -292,10 +273,10 @@ export function horairesDuCycle(
   return h
 }
 
-/** L'incertitude déclarée dans un plan connu, si elle existe. Le plan d'aujourd'hui est
- *  consulté en premier : un identifiant peut se retrouver d'un plan à l'autre. */
-export function incertitude(id: string) {
-  for (const p of [plan, ...plans]) {
+/** L'incertitude déclarée dans un plan connu, si elle existe. Le plan en vigueur à `date`
+ *  est consulté en premier : un identifiant peut se retrouver d'un plan à l'autre. */
+export function incertitude(id: string, date: string) {
+  for (const p of [planAu(date), ...plans]) {
     const trouvee = p.incertitudes.find((i) => i.id === id)
     if (trouvee) return trouvee
   }

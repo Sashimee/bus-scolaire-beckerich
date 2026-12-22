@@ -201,7 +201,7 @@ export function AssistantEnfant() {
         <div className="pile pile--large">
           <section className="pile pile--serre">
             <h3 className="titre-carte">{t('recapitulatif.reponses')}</h3>
-            {semaineReglee(enfant).map((journee) => (
+            {semaineReglee(enfant, date).map((journee) => (
               <div className="carte pile pile--serre" key={journee.jour}>
                 <h4 className="titre-carte">{t(`jours.${journee.jour}`)}</h4>
                 <dl className="recapitulatif">

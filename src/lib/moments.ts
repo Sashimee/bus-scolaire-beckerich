@@ -16,7 +16,7 @@
 import {
   bornesDillendapp,
   contexteDesLimites,
-  coursApresMidi,
+  coursApresMidiAffiche,
   deduireInscriptions,
   type BorneHeure,
   type ContexteEnfant,
@@ -53,8 +53,8 @@ export const MOMENTS: readonly Moment[] = ['matin', 'midi', 'soir']
  * explicitement de lire `plan` au chargement, et c'était le seul endroit du dépôt qui
  * le faisait. R66.
  */
-export function joursMidi(): readonly Jour[] {
-  return JOURS.filter((j) => coursApresMidi(j))
+export function joursMidi(date: string): readonly Jour[] {
+  return JOURS.filter((j) => coursApresMidiAffiche(j, date))
 }
 
 /* ------------------------------------------------------------------ lecture */
@@ -90,11 +90,11 @@ export function heureMatin(enfant: Enfant, jour: Jour): string | null {
  * relais suppose d'y avoir déjeuné. Sans cette condition, l'écran afficherait une
  * présence dont le moteur ne tiendrait aucun compte.
  */
-export function heureSoir(enfant: Enfant, jour: Jour): string | null {
+export function heureSoir(enfant: Enfant, jour: Jour, date: string): string | null {
   const { midi, horsMidi } = deduireInscriptions(enfant)
   if (!horsMidi) return null
   const repas = midi ? enfant.repas[jour] : 'maison'
-  if (!coursApresMidi(jour) && repas !== 'dillendapp') return null
+  if (!coursApresMidiAffiche(jour, date) && repas !== 'dillendapp') return null
   return enfant.dillendappJusqua?.[jour] ?? null
 }
 
@@ -108,8 +108,8 @@ export function midiDuJour(enfant: Enfant, jour: Jour): ChoixMidi {
   return midi && enfant.repas[jour] === 'dillendapp' ? 'relais' : 'maison'
 }
 
-export function soirDuJour(enfant: Enfant, jour: Jour): ChoixSoir {
-  if (heureSoir(enfant, jour)) return 'relais'
+export function soirDuJour(enfant: Enfant, jour: Jour, date: string): ChoixSoir {
+  if (heureSoir(enfant, jour, date)) return 'relais'
   return prendLeBus(usageDuJour(enfant, jour)).retour ? 'bus' : 'voiture'
 }
 
@@ -127,7 +127,7 @@ export interface JourneeReglee {
 }
 
 /** Toute la semaine, lue comme le parent l'a décrite. */
-export function semaineReglee(enfant: Enfant): JourneeReglee[] {
+export function semaineReglee(enfant: Enfant, date: string): JourneeReglee[] {
   return JOURS.map((jour) => {
     const duJour = enfant.adresses?.[jour]
     const adresses: Partial<Record<SensAdresse, string>> = {}
@@ -137,10 +137,10 @@ export function semaineReglee(enfant: Enfant): JourneeReglee[] {
     return {
       jour,
       matin: matinDuJour(enfant, jour),
-      midi: coursApresMidi(jour) ? midiDuJour(enfant, jour) : null,
-      soir: soirDuJour(enfant, jour),
+      midi: coursApresMidiAffiche(jour, date) ? midiDuJour(enfant, jour) : null,
+      soir: soirDuJour(enfant, jour, date),
       heureMatin: heureMatin(enfant, jour),
-      heureSoir: heureSoir(enfant, jour),
+      heureSoir: heureSoir(enfant, jour, date),
       adresses,
     }
   })
@@ -299,10 +299,15 @@ export function avecMatin(
  * les autres, c'est la réponse du soir qui décide du repas, et deux écritures
  * concurrentes finiraient par se contredire.
  */
-export function avecMidi(enfant: Enfant, jours: readonly Jour[], choix: ChoixMidi): Enfant {
+export function avecMidi(
+  enfant: Enfant,
+  jours: readonly Jour[],
+  choix: ChoixMidi,
+  date: string,
+): Enfant {
   let e = enfant
   for (const jour of jours) {
-    if (!coursApresMidi(jour)) continue
+    if (!coursApresMidiAffiche(jour, date)) continue
     const repas: RepasMidi = choix === 'relais' ? 'dillendapp' : 'maison'
     e = { ...e, repas: { ...e.repas, [jour]: repas } }
     // Déjeuner au Dillendapp, c'est déjeuner au Dillendapp : l'adresse de midi n'a
@@ -325,10 +330,11 @@ export function avecSoir(
   jours: readonly Jour[],
   choix: ChoixSoir,
   ctx: ContexteEnfant | null,
+  date: string,
 ): Enfant {
   let e = enfant
   for (const jour of jours) {
-    const apresMidi = coursApresMidi(jour)
+    const apresMidi = coursApresMidiAffiche(jour, date)
     if (choix === 'relais') {
       if (!apresMidi) {
         e = { ...e, repas: { ...e.repas, [jour]: 'dillendapp' } }
@@ -383,11 +389,16 @@ export function avecHeureSoir(enfant: Enfant, jours: readonly Jour[], heure: str
  * part ni n'arrive de nulle part ailleurs. Laisser le champ ouvert reviendrait à
  * proposer deux réponses inconciliables à la même question.
  */
-export function adresseProposable(enfant: Enfant, jour: Jour, sens: SensAdresse): boolean {
+export function adresseProposable(
+  enfant: Enfant,
+  jour: Jour,
+  sens: SensAdresse,
+  date: string,
+): boolean {
   if (sens === 'matin') return matinDuJour(enfant, jour) === 'bus'
-  if (sens === 'soir') return soirDuJour(enfant, jour) === 'bus'
+  if (sens === 'soir') return soirDuJour(enfant, jour, date) === 'bus'
   // Le déjeuner ailleurs ne se pose que les jours avec cours l'après-midi — sinon le
   // retour de midi est le retour de la journée, réglé par le soir — et à condition que
   // l'enfant ne mange pas au Dillendapp.
-  return coursApresMidi(jour) && midiDuJour(enfant, jour) === 'maison'
+  return coursApresMidiAffiche(jour, date) && midiDuJour(enfant, jour) === 'maison'
 }

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useT } from '../i18n'
+import { useDateDuJour } from '../horloge'
 import { cleHorsLimites, dateLisible, nomArret, sensTrajet } from '../lib/affichage'
 import { ecoleAPiedMaxMinutesDeclaree, incertitude } from '../lib/donnees'
 import {
@@ -147,14 +148,15 @@ export function LigneTrajet({
  */
 export function IncertitudesDuJour({ ids }: { ids: string[] }) {
   const { t } = useT()
+  const date = useDateDuJour()
   return (
     <>
       {ids.map((id) => (
         <div className="encart encart--info" key={id}>
           <div className="encart__titre">{t('incertitudes.titre')}</div>
           {t(`incertitudes.${id}`, { max: ecoleAPiedMaxMinutesDeclaree() ?? '' })}
-          {incertitude(id)?.aVerifierAupres && (
-            <p className="champ__aide">{incertitude(id)!.aVerifierAupres}</p>
+          {incertitude(id, date)?.aVerifierAupres && (
+            <p className="champ__aide">{incertitude(id, date)!.aVerifierAupres}</p>
           )}
         </div>
       ))}
