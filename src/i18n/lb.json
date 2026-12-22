@@ -37,7 +37,7 @@
   },
   "onboarding": {
     "bienvenue": "Wëllkomm",
-    "intro": "Gitt Är Adress an Är Kanner un. D'App fënnt doraus fir all Kand déi nooste Statioun an d'Ziichten. Alles bleift op Ärem Apparat.",
+    "intro": "Gitt Är Adress an Är Kanner un. D'App fënnt doraus fir all Kand déi nooste Statioun an d'Zäiten. Alles bleift op Ärem Apparat.",
     "etapeAdresse": "Är Adress",
     "etapeEnfants": "Är Kanner",
     "commencer": "Ufänken",
@@ -294,7 +294,7 @@
     "raisonVacances": "Vakanz: {periode}.",
     "raisonFerie": "Feierdag: {jour}.",
     "raisonInconnue": "De Schoulkalenner vun dësem Joer ass an der App nach net hannerluecht. Kuckt w.e.g. den offizielle Kalenner.",
-    "horaireDuJour": "Ziichte vum Dag",
+    "horaireDuJour": "Zäite vum Dag",
     "aucunTrajet": "Keng Fahrt virgesinn."
   },
   "vacances": {
@@ -463,7 +463,7 @@
   },
   "plan": {
     "titre": "Offizielle Plang",
-    "intro": "D'Ziichten hei drënner sinn d'Iwwerdroung vum offizielle Gemengeplang. Bei Ofwäichungen gëllt dat originalt Dokument.",
+    "intro": "D'Zäiten hei drënner sinn d'Iwwerdroung vum offizielle Gemengeplang. Bei Ofwäichungen gëllt dat originalt Dokument.",
     "telecharger": "Offizielle Plang eroflueden (PDF)",
     "voirEnLigne": "Offiziell Säit vun der Schoul kucken",
     "anneeScolaire": "Schouljoer {annee}",
@@ -496,9 +496,9 @@
     "arretsTitre": "E puer Statiounspositioune sinn ongeféier",
     "arretsCorps": "Net all Statioune vum Gemengeplang stinn an ëffentlechen Datebanken. Positiounen, déi net nogepréift konnte ginn, ginn an der App als sou markéiert.",
     "tempsReelTitre": "Keng Informatiounen an Echtzäit",
-    "tempsReelCorps": "D'Säit weist déi theoretesch Ziichten. Si weess näischt vu Verspéidungen, Ëmleedungen, Pannen, Streik oder Wieder.",
+    "tempsReelCorps": "D'Säit weist déi theoretesch Zäiten. Si weess näischt vu Verspéidungen, Ëmleedungen, Pannen, Streik oder Wieder.",
     "planTitre": "De Plang kann änneren, ouni datt d'Säit et gewuer gëtt",
-    "planCorps": "D'Gemeng kann d'Ziichten zu all Moment änneren. D'Säit gëtt vun Hand nogefouert, mam beschten Effort, mee eng Verspéidung ass méiglech.",
+    "planCorps": "D'Gemeng kann d'Zäiten zu all Moment änneren. D'Säit gëtt vun Hand nogefouert, mam beschten Effort, mee eng Verspéidung ass méiglech.",
     "incertitudesTitre": "E puer Regele vum Plang bleiwen zweideiteg",
     "incertitudesCorps": "Wou dat offiziellt Dokument net kloer ass, weist d'Säit hir Unhuelung a weist drop hin, amplaz eng Äntwert als sécher duerzestellen.",
     "dillendappTitre": "Moies ass d'Maison Relais net iwwerall d'selwecht ugebonnen",
@@ -578,13 +578,13 @@
   "maj": {
     "miseAJour": "Nei Versioun — gëtt aktualiséiert…",
     "version": "Versioun {version}",
-    "horsLigne": "Offline — d'Ziichte bleiwen ofrufbar."
+    "horsLigne": "Offline — d'Zäite bleiwen ofrufbar."
   },
   "panne": {
     "titre": "D'Applikatioun ass ofgebrach",
     "explication": "E Feeler beim Uweisen huet d'Säit ofgebrach. Är Donnéeë sinn onverännert: si leien op dësem Apparat, a näischt gouf geschéckt.",
     "recharger": "Säit nei lueden",
-    "horaires": "Offiziell Ziichte kucken",
+    "horaires": "Offiziell Zäite kucken",
     "detail": "Technesch Detailer",
     "effacer": "Wann de Feeler bei all Opmaachen erëmkënnt",
     "effacerConfirmation": "Adress, Kanner an Astellungen op dësem Apparat läschen? Alles muss dann nei agitipt ginn. Notifikatiounen, och Noutfallmeldungen, ginn op dësem Apparat ausgeschalt.",
@@ -872,7 +872,7 @@
     "titre": "De ganze Plang aktualiséieren",
     "aide": "Ersetzt de Referenzplang duerch eng nei JSON-Datei. Den Dateinumm bleift, nëmmen den Inhalt ännert.",
     "prudence": "Déi riskantst Operatioun vun der Säit",
-    "prudenceDetail": "E falsche Plang géif d'Ziichte vun alle Familljen op eemol verfälschen. Sou laang en Feeler do ass, gëtt näischt publizéiert, an d'Tester préifen nach eng Kéier virun der Verëffentlechung.",
+    "prudenceDetail": "E falsche Plang géif d'Zäite vun alle Familljen op eemol verfälschen. Sou laang en Feeler do ass, gëtt näischt publizéiert, an d'Tester préifen nach eng Kéier virun der Verëffentlechung.",
     "actuel": "Aktuelle Plang: {annee} — {lignes} Linnen, {courses} Fahrten, {arrets} bedéngte Statiounen.",
     "publie": "Plang publizéiert. D'Tester lafen, dann aktualiséiert sech d'Säit.",
     "fichier": "Datei wielen",
