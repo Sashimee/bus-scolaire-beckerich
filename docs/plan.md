@@ -119,7 +119,7 @@ perdue. Elle se raye quand la vérification a été faite, pas avant.
 | ~~R49~~ | 2026-09-07 | ~~La charte graphique n'est pas déployée, et `dev` ne la porte plus.~~ **Tranchée le 2026-09-07** : la charte est abandonnée. `dev` a été remise sur `main` par avance rapide (`db3173e` → `18549fa`, aucun commit perdu) et les quatre commits de `charte-et-pile-dev-2026-08-25` — refonte de `src/index.css`, `LogoBus`, icônes régénérées, `src/contraste.test.ts`, `src/style.test.ts`, pile dev du compose — ne seront pas repris. La branche reste sur GitHub comme trace. L'agent communal verra donc l'apparence actuelle, et c'est assumé. |
 | R82 | #49 | **Le changement de plan de l'agenda n'a pas été joué contre un vrai Google Agenda.** L'export est découpé à chaque plan (`UNTIL` la veille du suivant), les identifiants ne dépendent plus d'un rang, et la synchronisation retire ce que l'application a écrit et ne produit plus (propriété privée `busScolaireEnfant`, ou, pour les versions d'avant, identifiant positionnel + titre « Prénom — »). Tout est testé contre un Google simulé, qui ne dit rien de : `events.list` sous la portée `calendar.app.created`, `PUT` sur un identifiant supprimé puis recréé (un événement annulé garde son identifiant), ni du comportement des propriétés étendues privées. | Recette de 10 minutes avec un compte de test (jeton OAuth du bac à sable Google, `curl`, agenda créé par l'application) : (1) synchroniser avec la version précédente, puis avec celle-ci : les événements positionnels disparaissent, ceux du plan courant apparaissent, un événement ajouté à la main reste ; une seconde synchronisation supprime zéro. (2) `GET /calendars/{id}/events` sous la portée `calendar.app.created` : renvoie-t-il bien les événements de l'application ? (3) Modifier une occurrence dans l'interface Google (changer l'heure du 14 janvier) puis relister : l'exception (`<série>_20270114T…Z`, `recurringEventId`) porte-t-elle `extendedProperties.private.busScolaireEnfant` ? Le code ne la supprime de toute façon jamais. (4) `DELETE` d'un événement puis `PUT` sur son identifiant avec `status: confirmed` : 404 d'abord ? 200 ensuite ? `POST` du même identifiant : 409 ? Le code gère 404 → `POST` → 409 → `PUT`, mais ce parcours n'est testé que contre le simulé. |
 | R83 | #49 | **Limites assumées de la correction de l'agenda.** (a) L'UID d'un fichier `.ics` change à chaque correction d'horaire (il contient la période de plan, les arrêts et l'heure) : un parent qui a importé le fichier doit supprimer l'ancien import puis importer le nouveau ; l'application ne peut pas savoir qu'un fichier a été importé, la consigne est donc dite à tous (`agenda.remarqueMiseAJour`, et `changement.agendaIcs` sur l'avis du campus). Les événements de l'ancienne version (UID positionnels) ne sont jamais retirés d'un agenda importé : décision de l'agent, à réviser par Alex. (b) Côté Google, un seul appui sur « Mettre à jour l'agenda » suffit ; l'avis du campus (`changement.agendaGoogle`) ne le demande qu'aux appareils qui ont un agenda connu. (c) Une occurrence modifiée par le parent n'est jamais supprimée, même si sa série disparaît : elle reste orpheline dans l'agenda. | Si des familles s'en plaignent : un UID stable par enfant et par rôle (aller/retour, jour) mettrait le fichier à jour à l'import, au prix d'un horaire corrigé qui remplace l'ancien sans trace. |
-| R84 | T20, #31 | **Les décisions des retards signalés sont celles de l'agent, révisées après le refus de la porte vie privée sur #82.** Qui signale, fenêtre, plafonds, ce qui sort de l'appareil (l'arrêt ne part pas ; la liste est faite de bus entiers et laisse deviner le secteur d'habitation, parfois le nombre d'enfants et leurs cycles), conservation (Traefik, sauvegardes, journaux de `envois.ts`), libellés, consentement et retrait, migration 006 : tout est dans « Retards signalés — décisions », avec dix réserves. Aucune décision n'est validée par Alex, lb et pt ne sont pas relus, et ni le journal d'accès de Traefik, ni `log_statement` de PostgreSQL, ni la rotation des journaux Docker ne sont constatés sur la VPS. | Alex relit la section, accepte ou non ce que la liste de bus laisse deviner, et vérifie l'`accessLog` de Traefik, `log_statement` et la rotation des journaux Docker, **avant que T21 commence**. Un locuteur relit lb et pt avant T25. |
+| R84 | T20, #31 | **Les décisions des retards signalés sont celles de l'agent, révisées après les refus des portes vie privée et données des familles sur #82.** Qui signale, fenêtre, plafonds, ce qui sort de l'appareil (l'arrêt ne part pas ; la liste est faite de bus entiers et laisse deviner le secteur d'habitation, parfois le nombre d'enfants et leurs cycles), conservation (Traefik, sauvegardes, journaux de `envois.ts`), libellés, consentement et retrait, migration 006 : tout est dans « Retards signalés — décisions », avec dix réserves. Aucune décision n'est validée par Alex, lb et pt ne sont pas relus, et ni le journal d'accès de Traefik, ni `log_statement` de PostgreSQL, ni la rotation des journaux Docker ne sont constatés sur la VPS. | Alex relit la section, accepte ou non ce que la liste de bus laisse deviner, et vérifie l'`accessLog` de Traefik, `log_statement` et la rotation des journaux Docker, **avant que T21 commence**. Un locuteur relit lb et pt avant T25. |
 
 ### Mise en service — faite
 
@@ -3351,6 +3351,15 @@ quatre bloquants et les onze remarques sont intégrés. Les passages modifiés p
 - les comptes par bus par tranches (G) ;
 - PostgreSQL et Docker à la réserve 9 (H).
 
+**Troisième révision, après le FAIL de la porte données des familles** (points 1 à 6,
+marqués *révisé, familles N*) :
+- un `POST /abonner` sans `bus` ne touche pas la liste (1, bloquant) ;
+- le retour arrière vide les listes sur-le-champ (2) ;
+- la péremption est une requête bornée, sous un invariant (3) ;
+- `bus` reste facultatif dans `validerPlan` (4) ;
+- les clés de l'appareil sont nommées (5) ;
+- un changement de plan renvoie la liste (6).
+
 Mêmes marques *(révisé)*, même statut : décidé par l'agent, Alex peut revoir.
 
 **Ce que c'est, et ce que ce n'est pas.** Un parent à l'arrêt dit « le bus n'est pas
@@ -3473,6 +3482,18 @@ la semaine** *(révisé)* :
   2025/2026, `aller-dillendapp-midi` et `retour-dillendapp-apres-midi`, propres au cycle 4
   et à la maison relais) n'entrent dans aucun bus. Un service ou une navette propre à un
   cycle trahirait ce cycle.
+- **L'absence de `bus` sur une ligne n'est jamais une erreur** *(révisé, familles 4)*.
+  Seule une valeur présente et malformée (hors `bus-N`) l'est. `validerPlan` voit des
+  plans sans `bus` à trois endroits :
+  - le cache `bus-beckerich.horaires` d'un appareil (`src/lib/horaires.ts:56-59`) ;
+  - le document `horaires` publié en base avant T21 (`routes/publiques.ts:57-59`), que
+    `/edition` reprend ;
+  - l'éditeur (`EditeurHoraires.tsx:112`), puis `routes/edition.ts:182`.
+
+  Une absence devenue erreur ferait rejeter en silence un plan publié par la commune :
+  tous les appareils retomberaient sur l'embarqué, donc sur d'autres horaires, et la
+  commune ne pourrait plus publier, puisque l'éditeur ne sait pas poser `bus`. Un
+  service dont la ligne n'a pas de `bus` ne reçoit simplement aucun signalement.
 - **Elle se calcule à partir du cycle et de l'école de chaque enfant seuls**, sur l'union
   de tous les jours de la semaine du plan. L'arrêt du domicile sert sur l'appareil à
   savoir quel bus dessert le foyer, et ne part pas. Elle ne dépend **jamais** :
@@ -3653,15 +3674,49 @@ dans le bandeau :
   coche.
 - **Signaler fait partie du même consentement** : sans interrupteur, pas de bouton.
 - **La liste suit le foyer, et se périme seule** *(révisé)*. À une ouverture, le client
-  recalcule la liste du § 4 (cycles et écoles, jamais les jours). Il la renvoie si elle a
-  changé ou si son dernier envoi date de plus de 7 jours, en gardant les choix du parent.
-  Chaque envoi met à jour `abonnement.bus_vus_le`. Le balayeur existant remet `bus` à `[]` quand `bus_vus_le` a plus de **60 jours**. C'est le cas d'un
-  parent qui coupe la permission, vide les données du site ou désinstalle l'application :
-  il ne passe jamais par l'interrupteur, et sa liste est une donnée de foyer, pas une
-  préférence. Sans cela, « effaçable » serait faux sur la page Limites.
+  recalcule la liste du § 4 (cycles et écoles, jamais les jours). Il la renvoie, en
+  gardant les choix du parent :
+  - si elle a changé ;
+  - si son dernier envoi date de plus de 7 jours ;
+  - **si le plan en vigueur a changé depuis le dernier envoi**, sans attendre 7 jours
+    *(révisé, familles 6)* : au passage d'un plan à l'autre, la liste stockée change de
+    sens sans que le foyer ait rien fait (réserve 3) ;
+  - si le serveur a répondu une liste différente de la sienne (§ 8, *révisé, familles 1*).
+
+  Chaque envoi met à jour `abonnement.bus_vus_le`. Le balayeur existant périme une liste
+  sans nouvelles depuis plus de **60 jours**, par cette seule requête
+  *(révisé, familles 3)* :
+
+  ```sql
+  update abonnement set bus = '[]', bus_vus_le = null
+   where bus <> '[]' and bus_vus_le < current_date - 60;
+  ```
+
+  Elle ne touche **jamais** `preference`, `cles`, `endpoint`, `cree_le` ni
+  `dernier_succes`, et ne supprime aucune ligne : l'abonnement aux urgences reste. C'est
+  le cas d'un parent qui coupe la permission, vide les données du site ou désinstalle
+  l'application : il ne passe jamais par l'interrupteur, et sa liste est une donnée de
+  foyer, pas une préférence. Sans cela, « effaçable » serait faux sur la page Limites.
+- **Ce que l'appareil garde** *(révisé, familles 5)*, décidé par l'agent :
+  - `bus-beckerich.retards-actif` (`localStorage`, `true`) : l'interrupteur ;
+  - `bus-beckerich.retards-choix` (`localStorage`, JSON `{ "coches": [], "decoches": [] }`) :
+    les bus cochés ou décochés à la main, par-dessus le calcul du § 4 ;
+  - `bus-beckerich.retards-envoi` (`localStorage`, JSON `{ "jour", "plan", "bus" }`) : la
+    date, le plan en vigueur et la liste du dernier envoi accepté ;
+  - la langue rangée pour le service worker (§ 4) : une entrée `/langue` du cache
+    `bus-beckerich.sw` (Cache Storage), seul stockage que `push-handler.js` lit.
+
+  **Leur absence veut dire « interrupteur éteint, rien envoyé »** : un appareil resté sur
+  un état ancien n'envoie rien. Toutes quatre sont des données de famille.
+- **Le consentement ne se transmet pas** *(révisé, familles 5)*. Le lien de partage
+  (`#partage=…`) ne porte ni l'interrupteur ni la liste. Un appareil qui importe un foyer
+  par lien part interrupteur éteint.
 - **Se retirer** *(révisé)* :
   - Éteindre l'interrupteur envoie `bus: []`. L'abonnement aux urgences reste.
   - « Désactiver les notifications » (`/desabonner`) efface la ligne entière.
+  - **« Tout effacer », interrupteur allumé, envoie `bus: []`** *(révisé, familles 5)*,
+    ou le met en attente du réseau. Sinon la liste survivrait jusqu'à 60 jours au foyer
+    que le parent a « tout effacé ».
   - **Dans les deux cas, les voix du jour sont effacées aussitôt** :
     `delete from ephemere where cle like 'retard:%:' || <endpoint_hash>`. Le nombre de
     voix d'un signalement déjà compté reste, il ne nomme personne.
@@ -3680,6 +3735,9 @@ alter table abonnement
     check (jsonb_typeof(bus) = 'array');
 alter table abonnement
   add column if not exists bus_vus_le date;
+alter table abonnement
+  add constraint abonnement_bus_vus_le
+    check ((bus = '[]') = (bus_vus_le is null));
 create index if not exists abonnement_bus on abonnement using gin (bus);
 
 create table if not exists signalement_retard (
@@ -3708,21 +3766,56 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   Le corps de `POST /abonner` dit `bus` lui aussi. `bus_vus_le` est une **date**, pas un
   instant : la péremption à 60 jours n'a pas besoin de l'heure à laquelle un appareil a
   ouvert l'application.
+- *(révisé, familles 3)* L'invariant `abonnement_bus_vus_le` lie les deux colonnes : une
+  liste vide n'a pas de date, une liste pleine en a une. Les lignes existantes le
+  respectent (`'[]'` et `null`), l'image précédente aussi, puisqu'elle n'écrit que les
+  défauts. `add constraint` n'a pas de `if not exists` : la migration ne s'applique
+  qu'une fois, par la table `migration`.
+- **`POST /abonner` et la liste** *(révisé, familles 1, bloquant)*. Trois chemins
+  existants envoient un corps **sans** `bus` :
+  - `changerPreference` (`src/composants/Notifications.tsx:234-238`), dès qu'un parent
+    change de préférence ;
+  - le réabonnement après une rotation de la clé VAPID (`Notifications.tsx:135-136`),
+    qui fait `/desabonner` (ligne supprimée) puis `/abonner` ;
+  - tout client resté sur un ancien bundle en cache.
+
+  Un `bus = excluded.bus` naïf viderait alors la liste, en silence, pour 7 jours. D'où :
+  - (a) un corps **sans clé `bus`** laisse `bus` et `bus_vus_le` **inchangés** (au
+    `on conflict`, `bus = abonnement.bus`). Seul `bus: []` explicite retire la liste ;
+  - (b) un identifiant de bus inconnu ne fait **jamais** échouer la mise à jour de la
+    préférence ou des clés : il est écarté de la liste, et la réponse le dit ;
+  - (c) la réponse est `{ ok, preference, bus }`, `bus` étant la liste retenue. Le client
+    la compare à la sienne et la renvoie si elle diffère ;
+  - (d) interrupteur allumé, le réabonnement après rotation de clé envoie la liste dans
+    le même appel.
 - `signale_le` et `mis_a_jour_le` restent en base pour l'onglet de la commune ;
   `GET /retards` n'en publie qu'une heure à la minute (§ 4).
 - **Retour à l'image précédente** : elle n'applique que les migrations qu'elle connaît et
   ignore la ligne `006` de `migration` ; ses `insert` nomment leurs colonnes, donc la
   valeur par défaut s'applique ; elle ne lit ni la table ni les colonnes. Les retards
-  cessent et reprennent au redéploiement. Le balayeur de l'ancienne image ne périme plus
-  les listes : un retour arrière de plus de quelques jours appelle un
-  `update abonnement set bus = '[]'` à la main. À constater en T25 sur une copie de
-  la sauvegarde, pas à croire.
+  cessent et reprennent au redéploiement.
+- **Mais le retrait y est inopérant** *(révisé, familles 2)* : l'image précédente accepte
+  un `bus: []` en l'ignorant (`{ ok: true }`), et son balayeur ne périme rien. Un parent
+  qui éteint l'interrupteur pendant le retour arrière croirait sa liste effacée. Donc
+  **tout** retour arrière derrière une image qui connaît 006 s'accompagne,
+  **sur-le-champ**, de :
+
+  ```sql
+  update abonnement set bus = '[]', bus_vus_le = null;
+  ```
+
+  Le coût : les foyers inscrits renvoient leur liste au redéploiement, ce que (1c) rend
+  automatique. C'est une étape de la recette de retour arrière de T25, à constater sur
+  une copie de la sauvegarde, pas à croire.
 - Les voix vont dans `ephemere`, les compteurs d'IP et d'endpoint dans `debit` : **aucune
   autre table**.
 
 #### Exigences reportées sur les tâches suivantes *(révisé)*
 
-- **T21** : champ `bus` des plans et son contrôle dans `validerPlan` (§ 4, *révisé, B*) ;
+- **T21** : champ `bus` des plans et son contrôle dans `validerPlan`, **absence
+  permise** (§ 4, *révisé, B et familles 4*) ;
+  `POST /abonner` selon (a) à (d) du § 8 (*révisé, familles 1*) ; péremption par la
+  seule requête du § 7 et invariant `abonnement_bus_vus_le` (*révisé, familles 3*) ;
   plafond par IP avant ceux d'endpoint, et effacement des compteurs `retard-service:` au
   retrait (§ 1, § 7, *révisé, C*) ; colonnes `bus` et `bus_vus_le` (date) (§ 8) ;
   inscrits par bus par tranches de 5 (§ 5, *révisé, G*) ;
@@ -3731,9 +3824,39 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   `:147` neutralisées pour les retards, avec un test sur `console` (§ 5) ; effacement
   des voix au retrait et périmé à 60 jours (§ 7) ; aucune route d'édition ne renvoie
   `bus` ni `endpoint_hash` (§ 5) ; `GET /retards` à la minute avec `plusieurs` (§ 4).
+
+  **Tests exigés de T21** *(révisé, familles 1, 3, 4)*, contre une vraie base :
+  - un abonnement portant `bus: ["bus-1"]`, puis un `POST /abonner` avec la seule
+    `preference` : `bus` vaut toujours `["bus-1"]`, `bus_vus_le` n'a pas bougé ;
+  - un `POST /abonner` avec `bus: ["bus-9"]` change quand même la préférence, et la
+    réponse rend `bus` sans `bus-9` ;
+  - `bus: []` explicite vide la liste et remet `bus_vus_le` à `null` ;
+  - trois abonnements (liste périmée, liste fraîche, `'[]'`), un balayage, puis une
+    comparaison ligne à ligne : seuls `bus` et `bus_vus_le` de la première changent ;
+    aucune ligne ne disparaît ;
+  - les deux `src/data/plan-*.json` privés de tout champ `bus` passent `validerPlan`
+    sans erreur ; un `bus` malformé y échoue ;
+  - un plan publié sans `bus`, retouché dans l'éditeur, se publie ;
+  - ajouter `bus` aux données ne change ni les identifiants de service ni les UID
+    d'agenda (R82, R83).
 - **T22** : liste calculée à partir du
   cycle et de l'école seuls ; `GET /retards` sans condition et `NetworkOnly` ; seule la
   langue rangée pour le service worker ; écran de consentement du § 7 ; CSP inchangée.
+  Et *(révisé, familles 1, 5, 6)* :
+  - les clés du § 7 inscrites dans `src/lib/fixtures-etat/reglages.ts`. Le type
+    `stockage` y gagne une valeur pour le cache du service worker ;
+  - le test de rechargement des fixtures constate qu'un état ancien, sans ces clés,
+    n'envoie rien ;
+  - ces clés et la copie de la langue du service worker effacées par `toutEffacer()`
+    (`src/lib/stockage.ts:141-155`), qui envoie `bus: []` si l'interrupteur était
+    allumé ;
+  - le lien de partage ne porte aucune d'elles : un test d'aller-retour par
+    `src/lib/partage.ts` le constate ;
+  - le réabonnement après rotation de clé, interrupteur allumé, renvoie `bus` : un test
+    le constate ;
+  - `changerPreference` n'envoie pas `bus` (a) ; le client renvoie sa liste quand la
+    réponse en diffère (c) ;
+  - la liste repart à la première ouverture sous un nouveau plan (§ 7).
 - **T23**, page Limites et texte de confidentialité. Ils disent :
   - le responsable du traitement et un contact ;
   - que le endpoint est un identifiant d'appareil persistant, que le serveur ne peut
@@ -3764,8 +3887,10 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
 2. **lb et pt** du libellé et des notifications : à relire par un locuteur.
 3. **Numéros de bus réutilisés d'un plan à l'autre** : `bus-1` du plan 2025/2026 et
    `bus-1` du campus ne passent pas par les mêmes arrêts. Une liste envoyée sous l'ancien
-   plan vise le bus du même numéro dans le nouveau, jusqu'à la prochaine ouverture qui la
-   renvoie (au plus 7 jours, ou 60 avant péremption). Un bus qui disparaît reste inerte.
+   plan vise le bus du même numéro dans le nouveau, jusqu'à la première ouverture sous le
+   nouveau plan, qui la renvoie aussitôt *(révisé, familles 6)* ; un appareil qui ne
+   s'ouvre pas la garde jusqu'à sa péremption à 60 jours. Un bus qui disparaît reste
+   inerte.
    Acceptable ? Sinon, préfixer par la période du plan, au prix d'un réabonnement à
    chaque plan.
 4. ~~Empreinte d'IP sans sel~~ *(révisé)* : **tranchée** pour les retards (sel par jour,
