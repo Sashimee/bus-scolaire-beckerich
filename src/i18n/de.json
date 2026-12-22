@@ -356,7 +356,7 @@
     "atoutVacances": "Schulferien und Feiertage sind bereits ausgeschlossen: kein Bus im Februar angekündigt.",
     "atoutRappel": "Eine Erinnerung erfolgt einige Minuten bevor Sie das Haus verlassen müssen.",
     "atoutSupprimer": "Alles liegt in einem eigenen Kalender, den Sie ausblenden oder mit einem Griff löschen können.",
-    "remarqueMiseAJour": "Der Kalender aktualisiert sich nicht von selbst: nach einem Zyklus- oder Fahrplanwechsel die Datei erneut herunterladen und importieren.",
+    "remarqueMiseAJour": "Der Kalender aktualisiert sich nicht von selbst. Nach einem Zyklus- oder Fahrplanwechsel: bei einer Datei den alten Import (oder den angelegten Kalender) löschen und die neue Datei importieren; bei Google auf „Kalender aktualisieren“ tippen.",
     "nomCalendrier": "Schulbus",
     "exempleTrajet": "Abfahrt",
     "ios": "iPhone oder iPad",
@@ -390,6 +390,8 @@
     "googleDeconnexion": "Google-Konto trennen",
     "googleSynchroniser": "Kalender aktualisieren",
     "googleFait": "{nombre} Termine für {enfants} Kind(er) geschrieben.",
+    "googleSupprimes": "{nombre} veraltete Termine entfernt.",
+    "googleNettoyageEchec": "Der Kalender ist aktuell, aber die alten Termine konnten nicht entfernt werden für: {prenoms}. Starten Sie die Aktualisierung erneut.",
     "googleErreur": "Die Synchronisierung ist fehlgeschlagen. Konto erneut verbinden und nochmals versuchen.",
     "googleConnexionEchec": "Die Verbindung zu Google ist fehlgeschlagen. Das Detail unten stammt von Google; melden Sie es, wenn Sie damit nichts anfangen können.",
     "icsTitre": "Oder die Datei einmalig importieren",
@@ -1069,7 +1071,9 @@
     "depuis": "{heure} ab {arret}",
     "arrivee": "{heure}, Ankunft in {arret}",
     "pasDeBus": "kein Bus",
-    "trajetJours": "{trajet} ({jours})"
+    "trajetJours": "{trajet} ({jours})",
+    "agendaGoogle": "Ihr Google-Kalender enthält alte Termine: tippen Sie einmal auf „Kalender aktualisieren“ (Seite Kalender), nach dem 4. Januar oder gleich jetzt.",
+    "agendaIcs": "Wenn Sie die Kalenderdatei importiert haben: den alten Import (oder seinen Kalender) löschen und die neue Datei importieren."
   },
   "joursEnLigne": {
     "lundi": "Montag",

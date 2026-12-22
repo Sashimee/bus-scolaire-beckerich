@@ -49,6 +49,12 @@ export function planAu(date: string): Plan {
   return enVigueur.length ? enVigueur[enVigueur.length - 1] : parDebut[0]
 }
 
+/** Les plans connus, du plus ancien au plus récent, pour ce qui doit raisonner sur
+ *  toutes les périodes d'un coup (l'export vers un agenda). */
+export function plansConnus(): Plan[] {
+  return [...plans].sort((a, b) => a.valideDu.localeCompare(b.valideDu))
+}
+
 /** Un plan couvre-t-il cette date ? Hors de toute validité, `planAu` rend le plus proche,
  *  ce qui est mieux que rien mais ne doit pas passer pour une réponse. */
 export function planCouvre(date: string): boolean {

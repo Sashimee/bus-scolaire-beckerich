@@ -356,7 +356,7 @@
     "atoutVacances": "School holidays and public holidays are already excluded: no bus announced in February.",
     "atoutRappel": "A reminder goes off a few minutes before you need to leave the house.",
     "atoutSupprimer": "Everything sits in a separate calendar you can hide or delete in one move.",
-    "remarqueMiseAJour": "The calendar does not update itself: after a change of cycle or timetable, download the file again and re-import it.",
+    "remarqueMiseAJour": "The calendar does not update itself. After a change of cycle or timetable: for a file, delete the old import (or the calendar it created) then import the new file; for Google, press “Update the calendar”.",
     "nomCalendrier": "School bus",
     "exempleTrajet": "departure",
     "ios": "iPhone or iPad",
@@ -390,6 +390,8 @@
     "googleDeconnexion": "Disconnect my Google account",
     "googleSynchroniser": "Update the calendar",
     "googleFait": "{nombre} appointments written for {enfants} child(ren).",
+    "googleSupprimes": "{nombre} outdated appointments removed.",
+    "googleNettoyageEchec": "The calendar is up to date, but the old appointments could not be removed for: {prenoms}. Run the update again.",
     "googleErreur": "Synchronisation failed. Reconnect your account and try again.",
     "googleConnexionEchec": "Connecting to Google failed. The detail below comes from Google; report it if it means nothing to you.",
     "icsTitre": "Or import the file once",
@@ -1069,7 +1071,9 @@
     "depuis": "{heure} from {arret}",
     "arrivee": "{heure}, arrival at {arret}",
     "pasDeBus": "no bus",
-    "trajetJours": "{trajet} ({jours})"
+    "trajetJours": "{trajet} ({jours})",
+    "agendaGoogle": "Your Google calendar holds old appointments: press “Update the calendar” once (Calendar page), after 4 January or right now.",
+    "agendaIcs": "If you imported the calendar file: delete the old import (or its calendar), then import the new file."
   },
   "joursEnLigne": {
     "lundi": "Monday",

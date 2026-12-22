@@ -356,7 +356,7 @@
     "atoutVacances": "Les vacances scolaires et les jours fériés sont déjà exclus : aucun bus annoncé en février.",
     "atoutRappel": "Un rappel se déclenche quelques minutes avant qu'il faille partir de la maison.",
     "atoutSupprimer": "Tout est dans un calendrier à part, que vous pouvez masquer ou supprimer d'un geste.",
-    "remarqueMiseAJour": "L'agenda ne se met pas à jour tout seul : après un changement de cycle ou d'horaires, retéléchargez le fichier et réimportez-le.",
+    "remarqueMiseAJour": "L'agenda ne se met pas à jour tout seul. Après un changement de cycle ou d'horaires : pour un fichier, supprimez l'ancien import (ou le calendrier créé) puis importez le nouveau fichier ; pour Google, appuyez sur « Mettre à jour l'agenda ».",
     "nomCalendrier": "Bus scolaire",
     "exempleTrajet": "départ",
     "ios": "iPhone ou iPad",
@@ -390,6 +390,8 @@
     "googleDeconnexion": "Déconnecter mon compte Google",
     "googleSynchroniser": "Mettre à jour l'agenda",
     "googleFait": "{nombre} rendez-vous écrits pour {enfants} enfant(s).",
+    "googleSupprimes": "{nombre} rendez-vous périmés retirés.",
+    "googleNettoyageEchec": "L'agenda est à jour, mais les anciens rendez-vous n'ont pas pu être retirés pour : {prenoms}. Relancez la mise à jour.",
     "googleErreur": "La synchronisation a échoué. Reconnectez votre compte et réessayez.",
     "googleConnexionEchec": "La connexion à Google a échoué. Le détail ci-dessous vient de Google ; signalez-le si vous ne savez pas quoi en faire.",
     "icsTitre": "Ou importer le fichier une fois",
@@ -1069,7 +1071,9 @@
     "depuis": "{heure} depuis {arret}",
     "arrivee": "{heure}, arrivée à {arret}",
     "pasDeBus": "pas de bus",
-    "trajetJours": "{trajet} ({jours})"
+    "trajetJours": "{trajet} ({jours})",
+    "agendaGoogle": "Votre agenda Google contient d'anciens rendez-vous : appuyez une fois sur « Mettre à jour l'agenda » (page Agenda) après le 4 janvier, ou dès maintenant.",
+    "agendaIcs": "Si vous avez importé le fichier d'agenda : supprimez l'ancien import (ou son calendrier), puis importez le nouveau fichier."
   },
   "joursEnLigne": {
     "lundi": "lundi",

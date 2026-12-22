@@ -288,7 +288,9 @@ async function appeler<T>(jeton: string, chemin: string, options: RequestInit = 
     ;(erreur as Error & { statut?: number }).statut = rep.status
     throw erreur
   }
-  return (await rep.json()) as T
+  // `events.delete` répond 204 sans corps : lire du JSON y levait une erreur sur un succès.
+  const texte = await rep.text()
+  return (texte ? JSON.parse(texte) : {}) as T
 }
 
 /**
@@ -313,6 +315,11 @@ function retenirAgenda(nom: string, id: string): void {
     /* Sans mémoire, la prochaine synchronisation créera un agenda de plus : gênant,
        mais sans perte. Mieux vaut cela qu'une synchronisation qui échoue. */
   }
+}
+
+/** Cet appareil a-t-il déjà un agenda Google créé par l'application ? */
+export function agendaGoogleConnu(): boolean {
+  return Object.keys(agendasConnus()).length > 0
 }
 
 /** Appelée à l'effacement des données locales : ces identifiants en font partie. */
@@ -362,8 +369,23 @@ async function agendaDeLEnfant(jeton: string, nom: string): Promise<string> {
   return cree.id
 }
 
+/**
+ * La propriété privée qui marque un événement comme écrit par cette application, pour CET
+ * enfant. Deux enfants de même prénom partagent un agenda (il porte le prénom) : sans
+ * l'identifiant de l'enfant dans la marque, la synchronisation de l'un effacerait les
+ * rendez-vous de l'autre.
+ */
+const PROPRIETE_ENFANT = 'busScolaireEnfant'
+
+/**
+ * L'identifiant que Google accepte : base32hex, `[a-v0-9]`, 5 à 1024 caractères. Tout autre
+ * caractère devient `0` — l'encodage d'origine, à garder tel quel : la reconnaissance des
+ * événements des versions précédentes le rejoue.
+ */
+export const identifiantGoogle = (id: string): string => id.toLowerCase().replace(/[^a-v0-9]/g, '0')
+
 /** Convertit un `EvenementRecurrent` en événement Google. */
-function versEvenementGoogle(e: EvenementRecurrent) {
+function versEvenementGoogle(e: EvenementRecurrent, enfantId: string) {
   const [h, m] = e.heure.split(':')
   const debut = `${e.debut}T${h}:${m}:00`
   const finMinutes = Number(h) * 60 + Number(m) + e.duree
@@ -372,9 +394,13 @@ function versEvenementGoogle(e: EvenementRecurrent) {
     `:${String(finMinutes % 60).padStart(2, '0')}:00`
 
   return {
-    // Identifiant stable, dérivé de l'enfant et du trajet : une resynchronisation
+    // Identifiant stable, dérivé de ce qu'est le rendez-vous : une resynchronisation
     // remplace l'événement au lieu d'en créer un second.
-    id: e.id.toLowerCase().replace(/[^a-v0-9]/g, '0'),
+    id: identifiantGoogle(e.id),
+    // Un événement supprimé garde son identifiant côté Google : sans statut explicite, une
+    // mise à jour le laisserait annulé.
+    status: 'confirmed' as const,
+    extendedProperties: { private: { [PROPRIETE_ENFANT]: enfantId } },
     summary: e.titre,
     location: e.lieu,
     description: e.description,
@@ -393,6 +419,8 @@ function versEvenementGoogle(e: EvenementRecurrent) {
   }
 }
 
+const statutDe = (erreur: unknown) => (erreur as { statut?: number })?.statut
+
 /**
  * Écrit un événement à un identifiant choisi par nous, qu'il existe déjà ou non.
  *
@@ -410,39 +438,113 @@ async function ecrireEvenement(
   corps: ReturnType<typeof versEvenementGoogle>,
 ): Promise<void> {
   const base = `/calendars/${encodeURIComponent(agenda)}/events`
+  const mettreAJour = () =>
+    appeler(jeton, `${base}/${corps.id}`, { method: 'PUT', body: JSON.stringify(corps) })
   try {
-    await appeler(jeton, `${base}/${corps.id}`, { method: 'PUT', body: JSON.stringify(corps) })
+    await mettreAJour()
   } catch (e) {
-    if ((e as { statut?: number })?.statut !== 404) throw e
-    await appeler(jeton, base, { method: 'POST', body: JSON.stringify(corps) })
+    if (statutDe(e) !== 404) throw e
+    try {
+      await appeler(jeton, base, { method: 'POST', body: JSON.stringify(corps) })
+    } catch (f) {
+      // 409 : l'identifiant existe encore comme événement supprimé, que `insert` refuse.
+      // Il se ressuscite par une mise à jour au statut `confirmed`.
+      if (statutDe(f) !== 409) throw f
+      await mettreAJour()
+    }
   }
 }
 
 export interface ResultatSynchronisation {
   agenda: string
   ecrits: number
+  /** Événements de l'application que l'export ne produit plus, retirés de l'agenda. */
+  supprimes: number
   echecs: number
+  /** Le listage de l'agenda a échoué : les écritures sont faites, le nettoyage ne l'est pas. */
+  nettoyageEchoue?: boolean
+}
+
+export interface EvenementListe {
+  id: string
+  summary?: string
+  /** Présent sur une occurrence modifiée d'une série : celle-là est au parent, pas à nous. */
+  recurringEventId?: string
+  extendedProperties?: { private?: Record<string, string> }
+}
+
+async function listerEvenements(jeton: string, agenda: string): Promise<EvenementListe[]> {
+  const evenements: EvenementListe[] = []
+  let page: string | undefined
+  do {
+    const params = new URLSearchParams({ maxResults: '2500', showDeleted: 'false' })
+    if (page) params.set('pageToken', page)
+    const rep = await appeler<{ items?: EvenementListe[]; nextPageToken?: string }>(
+      jeton,
+      `/calendars/${encodeURIComponent(agenda)}/events?${params}`,
+    )
+    evenements.push(...(rep.items ?? []))
+    page = rep.nextPageToken
+  } while (page)
+  return evenements
 }
 
 /**
- * Écrit les rendez-vous d'un enfant dans son agenda dédié.
+ * Cet événement a-t-il été écrit par l'application pour cet enfant ?
+ *
+ * Les événements actuels portent une propriété privée à l'identifiant de l'enfant. Ceux des
+ * versions d'avant n'en portent pas : on les reconnaît à la forme exacte de leur
+ * identifiant positionnel (l'enfant, un type de trajet, un entier — ou « depose » /
+ * « recuperation » et une heure) ET à un titre qui commence par le prénom suivi du tiret
+ * long que l'application met toujours. Un événement que le parent a créé lui-même dans cet
+ * agenda n'a ni l'un ni l'autre : il n'est jamais touché.
+ */
+export function appartientALApplication(
+  e: EvenementListe,
+  enfantId: string,
+  prenom: string,
+  enfantsConnus: string[] = [enfantId],
+): boolean {
+  const marque = e.extendedProperties?.private?.[PROPRIETE_ENFANT]
+  // Une marque d'un enfant que cet appareil ne connaît plus (lien de partage importé,
+  // enfant recréé) est tout aussi écrite par nous, et plus personne ne la mettra à jour.
+  if (marque !== undefined) return marque === enfantId || !enfantsConnus.includes(marque)
+
+  const prefixe = identifiantGoogle(enfantId)
+  const ancien = new RegExp(`^${prefixe}0(?:(?:depose|recuperation)0\\d{4}|[a-v0-9]+0\\d+)$`)
+  return ancien.test(e.id) && (e.summary ?? '').startsWith(`${prenom} — `)
+}
+
+/**
+ * Écrit les rendez-vous d'un enfant dans son agenda dédié, et retire ceux que l'application
+ * y avait écrits et que l'export ne produit plus.
  *
  * Les identifiants étant stables, une seconde synchronisation met à jour au lieu de
- * dupliquer — c'est ce qui rend le bouton « mettre à jour l'agenda » utilisable après
- * un changement de cycle ou de plan.
+ * dupliquer. Ce qui n'est plus produit — un trajet que le plan du campus supprime, un jour
+ * retiré, ou un identifiant positionnel d'une ancienne version — est supprimé : sans cela,
+ * l'ancien rendez-vous continuait de sonner à l'heure d'un bus qui n'existe plus.
+ *
+ * Sans rendez-vous à écrire et sans agenda déjà créé, rien n'est fait : un enfant sans bus
+ * n'a pas à recevoir un agenda vide.
  */
 export async function synchroniserEnfant(
   jeton: string,
-  prenom: string,
+  enfant: { id: string; prenom: string },
   evenements: EvenementRecurrent[],
+  enfantsConnus: string[] = [enfant.id],
 ): Promise<ResultatSynchronisation> {
-  const nom = `Bus scolaire — ${prenom}`
+  const nom = `Bus scolaire — ${enfant.prenom}`
+  if (!evenements.length && !agendasConnus()[nom]) {
+    return { agenda: nom, ecrits: 0, supprimes: 0, echecs: 0 }
+  }
   const agenda = await agendaDeLEnfant(jeton, nom)
 
   let ecrits = 0
   let echecs = 0
+  const produits = new Set<string>()
   for (const e of evenements) {
-    const corps = versEvenementGoogle(e)
+    const corps = versEvenementGoogle(e, enfant.id)
+    produits.add(corps.id)
     try {
       await ecrireEvenement(jeton, agenda, corps)
       ecrits++
@@ -451,11 +553,46 @@ export async function synchroniserEnfant(
       // autres écritures échoueront toutes de la même façon, et le compte rendu
       // annoncerait « 0 rendez-vous écrits » comme une réussite. On remonte pour que
       // l'écran dise quoi faire.
-      if ((erreur as { statut?: number })?.statut === 401) throw erreur
+      if (statutDe(erreur) === 401) throw erreur
       if (erreur instanceof Error && erreur.message === 'portee-absente') throw erreur
       echecs++
     }
   }
 
-  return { agenda: nom, ecrits, echecs }
+  // On garde ce que l'export PRODUIT, pas ce qui a été écrit : un rendez-vous dont
+  // l'écriture a échoué garde sa version précédente au lieu de disparaître.
+  let supprimes = 0
+  let existants: EvenementListe[]
+  try {
+    existants = await listerEvenements(jeton, agenda)
+  } catch (erreur) {
+    if (statutDe(erreur) === 401) throw erreur
+    if (erreur instanceof Error && erreur.message === 'portee-absente') throw erreur
+    // Les écritures sont passées : un listage refusé ne doit pas empêcher les autres
+    // enfants d'être synchronisés. On le dit enfant par enfant.
+    return { agenda: nom, ecrits, supprimes, echecs, nettoyageEchoue: true }
+  }
+  for (const existant of existants) {
+    if (produits.has(existant.id)) continue
+    // Une occurrence modifiée (note, changement d'heure du parent) hérite de la marque et
+    // d'un identifiant `<série>_<date>` : la supprimer ferait disparaître le travail du
+    // parent. Aucun de nos identifiants ne contient de `_`.
+    if (existant.recurringEventId || existant.id.includes('_')) continue
+    if (!appartientALApplication(existant, enfant.id, enfant.prenom, enfantsConnus)) continue
+    try {
+      await appeler(
+        jeton,
+        `/calendars/${encodeURIComponent(agenda)}/events/${encodeURIComponent(existant.id)}`,
+        { method: 'DELETE' },
+      )
+      supprimes++
+    } catch (erreur) {
+      if (statutDe(erreur) === 401) throw erreur
+      if (erreur instanceof Error && erreur.message === 'portee-absente') throw erreur
+      // Déjà parti entre-temps (404, 410) : c'est le résultat voulu.
+      if (statutDe(erreur) !== 404 && statutDe(erreur) !== 410) echecs++
+    }
+  }
+
+  return { agenda: nom, ecrits, supprimes, echecs }
 }
