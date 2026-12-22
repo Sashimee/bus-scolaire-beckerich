@@ -30,20 +30,25 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   `changement-campus` du 2026-12-21 au 2027-01-31 avec jours par trajet partiel, heures
   SEA hors bornes signalées sans réécriture. Suites : #56 (avis : stabilité, ordre,
   tests ; avant T15), #54 (ajustement SEA silencieux au changement de cycle), #55 (perf).
-- **En cours (2 agents)** : #56 puis #42 (developpeur-interface), #51
-  (developpeur-serveur). Chaque PR passe ses portes avant fusion.
-- **À solder avant T15** (liste sur #30) : #56, #42 (perturbation → page blanche), #49 (agenda
-  Google **et** `.ics` figés sur l'ancien plan), #51 (serveur : plan figé au démarrage —
-  repli : redémarrer `bus-api` le 2027-01-04), #52 (onglet ouvert à minuit garde l'ancien
-  plan). #48 (termes pt) : basse priorité.
-- Next : fusionner #56 #42 #51 après portes ; #49 ; T03 (#23) ; T14 (#29, banc — créneau
-  Orchestrator ; réserve : fiche du foyer sur une page A4 avec 3 enfants) ; T15 (#30, **en production le 2026-12-30 au plus tard**).
+- **Fusionnées le 2026-12-22** : #58 (#51, plan du serveur choisi par date) → 31c8704,
+  #60 (#42, perturbation à arrêt inconnu) → a7a9006, #59 (#56, avis du campus stable)
+  → 89bb8ed. Suites : #61 (éditeur : 409 sans issue), #63 (tests et sens de
+  `jourDEcoleDuCampus`).
+- **En cours (2 agents)** : PR #62 (#61, developpeur-serveur) — porte auditeur-serveur
+  en ÉCHEC sur une confirmation périmée (`remplacerPlanDu` vérifié atomiquement), en
+  correction ; #49 (developpeur-interface, agenda Google et `.ics` coupés au changement
+  de plan, identifiants stables).
+- **À solder avant T15** (liste sur #30) : #62/#61, #49, #52 (onglet ouvert à minuit garde
+  l'ancien plan), #63. #48 (termes pt) : basse priorité.
+- Next : porte et fusion de #62 ; #49 → portes (gardien-donnees-familles, auditeur-moteur) ;
+  #52 ; #63 ; T03 (#23) ; T14 (#29, banc — créneau Orchestrator ; réserve : fiche du foyer
+  sur une page A4 avec 3 enfants) ; T15 (#30, **en production le 2026-12-30 au plus tard**).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 672ca25, `dev` = 559da68. PR #50 (T12) fusionnée.
+- `main` = 672ca25, `dev` = 89bb8ed. PR ouvertes : #62. Issues ouvertes avant T15 : #49 #52 #61 #63.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
