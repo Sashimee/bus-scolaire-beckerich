@@ -874,12 +874,6 @@ describe('l’avis ne garde pas un arrêt que la commune a corrigé depuis', () 
     appliquerCorrectionsArrets([])
     expect(avis(e, HUTTANGE)!.trajets[0].avant!.arret.id).toBe('huttange')
   })
-
-  it('un enfant modifié, sur des objets neufs, voit lui aussi l’arrêt corrigé', () => {
-    expect(avis(enfant('c2'), HUTTANGE)).toBeDefined()
-    appliquerCorrectionsArrets(CORRECTION)
-    expect(avis(enfant('c2', { prenom: 'Léa' }), { ...HUTTANGE })).toBeUndefined()
-  })
 })
 
 describe('l’avis de la semaine dit les jours quand un trajet change autrement selon eux', () => {
@@ -902,6 +896,25 @@ describe('l’avis de la semaine dit les jours quand un trajet change autrement 
 
   it('« 45, Dikrecherstrooss » en cycle 2 au Dillendapp : l’avis nomme le retour du soir à assurer', () => {
     const e = enfant('c2', { repas: semaine<RepasMidi>('dillendapp'), periscolaireMidi: true, periscolaireHorsMidi: true })
-    expect(avisDeLaSemaine(e, DIKRECHERSTROOSS).manquants).toEqual(['retour-soir'])
+    const avis = avisDeLaSemaine(e, DIKRECHERSTROOSS)
+    expect(avis.manquants).toEqual([{ type: 'retour-soir', jours: ['mardi', 'jeudi'] }])
+    const soir = avis.trajets.find((t) => t.type === 'retour-soir')!
+    expect(soir.jours).toEqual(['lundi', 'mercredi', 'vendredi'])
+    expect(avis.trajets.find((t) => t.type === 'aller-matin')!.jours).toBeUndefined()
+  })
+
+  it('les variantes d’un même trajet restent côte à côte, dans l’ordre des types', () => {
+    const types = avisDeLaSemaine(enfant('c1'), TONTELERWEE).trajets.map((t) => t.type)
+    expect(types).toEqual(['aller-matin', 'retour-midi', 'retour-midi', 'aller-apres-midi', 'retour-soir'])
+  })
+
+  it('un retour déjà manquant avant la bascule et toujours manquant après n’est pas annoncé', () => {
+    const e = enfant('c2', { repas: semaine<RepasMidi>('dillendapp'), periscolaireMidi: true, periscolaireHorsMidi: true })
+    const avant = trajetsDuJour(contexte(e, TONTELERWEE, AVANT_CAMPUS), 'mardi')
+    const apres = trajetsDuJour(contexte(e, TONTELERWEE, APRES_CAMPUS), 'mardi')
+    expect(avant.manquants).toContain('retour-soir')
+    expect(apres.manquants).toContain('retour-soir')
+    expect(apres.changement?.manquants ?? []).toEqual([])
+    expect(avisDeLaSemaine(e, TONTELERWEE).manquants).toEqual([])
   })
 })

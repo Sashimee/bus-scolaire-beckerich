@@ -3447,10 +3447,14 @@ Décisions de l'agent (Alex peut les revoir) :
   (`ContexteEnfant.consultation`), non sur la semaine affichée : elle court du 21 décembre
   au 31 janvier. Quand un même trajet change à des heures différentes selon les jours
   (cycle 1 d'Oberpallen : retour de midi à 12:05 le mardi et le jeudi, 12:39 les autres
-  jours), chaque ligne porte ses jours : « Retour à la maison, midi (Mardi, Jeudi) ». Le
-  trajet qui change toute la semaine pareil n'en porte pas. Les trajets que le parent doit
+  jours), chaque ligne porte ses jours : « Retour à la maison, midi (mardi, jeudi) ». Tout trajet
+  ou déplacement à assurer qui ne vaut pas pour tous les jours d'école de la semaine porte
+  ses jours (45 Dikrecherstrooss, cycle 2 au SEA : bus le lundi, mercredi, vendredi ;
+  parent le mardi et le jeudi) ; celui de toute la semaine n'en porte pas. Les noms de
+  jours entre parenthèses sont dans `joursEnLigne` (minuscules en fr et pt ; majuscules
+  en de, lb et en, où le nom de jour en porte). Les variantes d'un trajet restent côte à côte. Les trajets que le parent doit
   désormais assurer lui-même sont nommés (« Dès le 4 janvier, à votre charge : retour du
-  soir »). L'ouverture
+  soir (mardi, jeudi) »). L'ouverture
   du campus reste « sous réserve » (`campus-ouverture-sous-reserve`), avant comme après la
   date. L'en-tête de la fiche et de l'écran d'accueil un jour sans école se calcule sur le
   premier jour d'école de la semaine affichée (`contexteDeLaSemaine`) : le samedi

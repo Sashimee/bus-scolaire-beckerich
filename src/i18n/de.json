@@ -1066,5 +1066,12 @@
     "arrivee": "{heure}, Ankunft in {arret}",
     "pasDeBus": "kein Bus",
     "trajetJours": "{trajet} ({jours})"
+  },
+  "joursEnLigne": {
+    "lundi": "Montag",
+    "mardi": "Dienstag",
+    "mercredi": "Mittwoch",
+    "jeudi": "Donnerstag",
+    "vendredi": "Freitag"
   }
 }

@@ -12,6 +12,7 @@ import type {
   ArretDesservi,
   ChangementBascule,
   JourneeEnfant,
+  Jour,
   TrajetAvantApres,
   Ligne,
   PresenceHorsLimites,
@@ -28,6 +29,11 @@ import type {
 export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBascule | undefined {
   const avis = journees.flatMap((j) => (j.changement ? [j.changement] : []))
   if (!avis.length) return undefined
+  // Un jour d'école est un jour où l'enfant a un trajet ou un avis : une journée vide
+  // (vacances, férié) ne doit pas faire passer un trajet pour partiel.
+  const joursDEcole = journees.filter((j) => j.trajets.length || j.changement).map((j) => j.jour)
+  const completes = (jours: Jour[]) => joursDEcole.every((j) => jours.includes(j))
+
   const variantes = new Map<string, TrajetAvantApres>()
   for (const j of journees) {
     for (const t of j.changement?.trajets ?? []) {
@@ -37,17 +43,26 @@ export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBasc
       else variantes.set(cle, { ...t, jours: [j.jour] })
     }
   }
-  const parType = new Map<string, number>()
-  for (const t of variantes.values()) parType.set(t.type, (parType.get(t.type) ?? 0) + 1)
-  const trajets = [...variantes.values()].map(({ jours, ...t }) =>
-    (parType.get(t.type) ?? 0) > 1 ? { ...t, jours } : t,
-  )
+  // Les variantes d'un même trajet restent côte à côte, dans l'ordre où le type apparaît.
+  const ordreDesTypes = [...new Set([...variantes.values()].map((t) => t.type))]
+  const trajets = [...variantes.values()]
+    .sort((x, y) => ordreDesTypes.indexOf(x.type) - ordreDesTypes.indexOf(y.type))
+    .map(({ jours, ...t }) => (completes(jours!) ? t : { ...t, jours }))
+
+  const joursDesManquants = new Map<TypeTrajet, Jour[]>()
+  for (const j of journees) {
+    for (const m of j.changement?.manquants ?? []) {
+      joursDesManquants.set(m.type, [...(joursDesManquants.get(m.type) ?? []), j.jour])
+    }
+  }
+  const manquants = [...joursDesManquants].map(([type, jours]) => (completes(jours) ? { type } : { type, jours }))
+
   return {
     ...avis[0],
     mode: avis.find((a) => a.mode)?.mode ?? null,
     ecole: avis.find((a) => a.ecole)?.ecole ?? null,
     trajets,
-    manquants: [...new Set(avis.flatMap((a) => a.manquants))],
+    manquants,
   }
 }
 

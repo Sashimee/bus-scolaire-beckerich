@@ -903,7 +903,7 @@ function changementDuJour(
     mode,
     ecole,
     trajets,
-    manquants: manquantsDesormais,
+    manquants: manquantsDesormais.map((type) => ({ type })),
   }
 }
 

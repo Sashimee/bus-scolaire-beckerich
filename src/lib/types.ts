@@ -394,7 +394,13 @@ export interface TrajetAvantApres {
   cote: 'depart' | 'arrivee'
   avant: CoteFamille | null
   apres: CoteFamille | null
-  /** Renseigné quand le même trajet change autrement selon les jours de la semaine. */
+  /** Renseigné quand le trajet ne vaut pas pour tous les jours d'école de la semaine. */
+  jours?: Jour[]
+}
+
+/** Un déplacement que le parent assure désormais lui-même, avec ses jours s'il n'est pas de tous. */
+export interface ManquantBascule {
+  type: TypeTrajet
   jours?: Jour[]
 }
 
@@ -417,7 +423,7 @@ export interface ChangementBascule {
   ecole: { avant: Arret; apres: Arret } | null
   trajets: TrajetAvantApres[]
   /** Les trajets que le parent doit désormais assurer lui-même et que le bus couvrait avant. */
-  manquants: TypeTrajet[]
+  manquants: ManquantBascule[]
 }
 
 export interface JourneeEnfant {

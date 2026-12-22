@@ -83,8 +83,8 @@ describe('AvisChangement, sur toute la semaine', () => {
     habille(<AvisChangement changement={changement} />)
 
     const midi = fr.trajets['retour-midi']
-    expect(screen.getByText(`${midi} (${fr.jours.mardi}, ${fr.jours.jeudi})`)).toBeDefined()
-    expect(screen.getByText(`${midi} (${fr.jours.lundi}, ${fr.jours.mercredi}, ${fr.jours.vendredi})`)).toBeDefined()
+    expect(screen.getByText(`${midi} (${fr.joursEnLigne.mardi}, ${fr.joursEnLigne.jeudi})`)).toBeDefined()
+    expect(screen.getByText(`${midi} (${fr.joursEnLigne.lundi}, ${fr.joursEnLigne.mercredi}, ${fr.joursEnLigne.vendredi})`)).toBeDefined()
     expect(screen.getByText(fr.trajets['aller-matin'])).toBeDefined()
   })
 
@@ -99,9 +99,15 @@ describe('AvisChangement, sur toute la semaine', () => {
     const e: Enfant = { ...enfant('c2'), repas: semaine<RepasMidi>('dillendapp'), periscolaireMidi: true, periscolaireHorsMidi: true }
     habille(<AvisChangement changement={changementDeLaSemaine(semaineEnfant(contexteEnfant(e, dikrecher, '2027-01-04')!))} />)
 
+    const soir = fr.trajets['retour-soir']
+    const jours = (...j: ('lundi' | 'mardi' | 'mercredi' | 'jeudi' | 'vendredi')[]) =>
+      j.map((x) => fr.joursEnLigne[x]).join(', ')
+    expect(screen.getByText(`${soir} (${jours('lundi', 'mercredi', 'vendredi')})`)).toBeDefined()
     expect(
       screen.getByText(
-        fr.changement.manquants.replace('{date}', '4 janvier 2027').replace('{trajets}', fr.trajets['retour-soir']),
+        fr.changement.manquants
+          .replace('{date}', '4 janvier 2027')
+          .replace('{trajets}', `${soir} (${jours('mardi', 'jeudi')})`),
       ),
     ).toBeDefined()
   })

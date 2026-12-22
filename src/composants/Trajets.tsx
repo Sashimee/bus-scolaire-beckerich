@@ -244,7 +244,7 @@ export function AvisChangement({ changement }: { changement?: ChangementBascule 
             x.jours
               ? t('changement.trajetJours', {
                   trajet: t(`trajets.${x.type}`),
-                  jours: x.jours.map((j) => t(`jours.${j}`)).join(', '),
+                  jours: x.jours.map((j) => t(`joursEnLigne.${j}`)).join(', '),
                 })
               : t(`trajets.${x.type}`),
             cote(x.cote, x.avant, changement.modes.avant),
@@ -256,7 +256,16 @@ export function AvisChangement({ changement }: { changement?: ChangementBascule 
           <li>
             {t('changement.manquants', {
               date: dateLisible(changement.du, langue),
-              trajets: changement.manquants.map((m) => t(`trajets.${m}`)).join(', '),
+              trajets: changement.manquants
+                .map((m) =>
+                  m.jours
+                    ? t('changement.trajetJours', {
+                        trajet: t(`trajets.${m.type}`),
+                        jours: m.jours.map((j) => t(`joursEnLigne.${j}`)).join(', '),
+                      })
+                    : t(`trajets.${m.type}`),
+                )
+                .join(', '),
             })}
           </li>
         )}

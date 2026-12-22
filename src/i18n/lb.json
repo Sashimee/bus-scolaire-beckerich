@@ -1066,5 +1066,12 @@
     "arrivee": "{heure}, Ukunft zu {arret}",
     "pasDeBus": "kee Bus",
     "trajetJours": "{trajet} ({jours})"
+  },
+  "joursEnLigne": {
+    "lundi": "Méindeg",
+    "mardi": "Dënschdeg",
+    "mercredi": "Mëttwoch",
+    "jeudi": "Donneschdeg",
+    "vendredi": "Freideg"
   }
 }
