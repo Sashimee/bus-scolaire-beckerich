@@ -10,7 +10,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { chargerFoyer, enfantCalqueSur, enfantVierge, enregistrerFoyer } from './lib/stockage'
 import { useDateDuJour } from './horloge'
-import { ajusterDillendapp, contexteEnfant, type ContexteEnfant } from './lib/plan'
+import {
+  ajusterDillendapp,
+  ajustementsDillendapp,
+  contexteEnfant,
+  type AjustementDillendapp,
+  type ContexteEnfant,
+} from './lib/plan'
 import {
   avecHeureMatin,
   avecHeureSoir,
@@ -26,6 +32,12 @@ import type { Adresse, Cycle, Enfant, Foyer, Jour, SensAdresse } from './lib/typ
 
 export type Theme = 'auto' | 'clair' | 'sombre'
 
+/** Une heure du Dillendapp corrigée à la place du parent ; éphémère, jamais stocké. */
+export interface AvisAjustement {
+  prenom: string
+  ajustements: AjustementDillendapp[]
+}
+
 interface EtatFoyer {
   foyer: Foyer
   /** Contexte de calcul par enfant, `null` si aucun arrêt ne dessert son école. */
@@ -33,6 +45,9 @@ interface EtatFoyer {
   configure: boolean
   /** Le jour du calcul (AAAA-MM-JJ), simulé le cas échéant : il choisit plan et écoles. */
   date: string
+  /** Le dernier ajustement d'heures, tant que le parent ne l'a pas lu. */
+  avisAjustement: AvisAjustement | null
+  fermerAvisAjustement: () => void
   definirAdresse: (a: Adresse) => void
   /**
    * Renvoie l'identifiant du nouvel enfant, pour enchaîner sur son assistant.
@@ -76,6 +91,7 @@ function themeInitial(): Theme {
 export function FournisseurFoyer({ children }: { children: ReactNode }) {
   const [foyer, setFoyer] = useState<Foyer>(chargerFoyer)
   const [theme, setThemeEtat] = useState<Theme>(themeInitial)
+  const [avisAjustement, setAvisAjustement] = useState<AvisAjustement | null>(null)
   // Une correction de position d'arrêt doit relancer le calcul des trajets.
   const { versionArrets } = useUrgences()
   const date = useDateDuJour()
@@ -110,12 +126,20 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
     }))
   }, [])
 
+  const signalerAjustement = useCallback((prenom: string, avant: Enfant, apres: Enfant) => {
+    const ajustements = ajustementsDillendapp(avant, apres)
+    setAvisAjustement(ajustements.length > 0 ? { prenom, ajustements } : null)
+  }, [])
+
   const valeur = useMemo<EtatFoyer>(
     () => ({
       foyer,
       contextes,
       configure: foyer.adresse !== null && foyer.enfants.length > 0,
       date,
+
+      avisAjustement,
+      fermerAvisAjustement: () => setAvisAjustement(null),
 
       definirAdresse: (adresse) => setFoyer((f) => ({ ...f, adresse })),
 
@@ -131,16 +155,13 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
         // L'identifiant est forgé ici, et non dans le `setFoyer`, pour pouvoir être
         // renvoyé à l'appelant : c'est lui qui enchaîne sur l'assistant du nouvel enfant.
         const id = `${Date.now().toString(36)}-${foyer.enfants.length}`
-        setFoyer((f) => {
-          const source = modele ? f.enfants.find((e) => e.id === modele) : undefined
-          const neuf = source
-            ? enfantCalqueSur(source, id, prenom, cycle)
-            : enfantVierge(id, prenom, cycle)
-          return {
-            ...f,
-            enfants: [...f.enfants, f.adresse ? ajusterDillendapp(neuf, f.adresse, date) : neuf],
-          }
-        })
+        const source = modele ? foyer.enfants.find((e) => e.id === modele) : undefined
+        const neuf = source
+          ? enfantCalqueSur(source, id, prenom, cycle)
+          : enfantVierge(id, prenom, cycle)
+        const ajuste = foyer.adresse ? ajusterDillendapp(neuf, foyer.adresse, date) : neuf
+        signalerAjustement(prenom, neuf, ajuste)
+        setFoyer((f) => ({ ...f, enfants: [...f.enfants, ajuste] }))
         return id
       },
 
@@ -149,12 +170,19 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
        * présence encore possibles au Dillendapp. Les laisser telles quelles décrirait
        * un dépôt que plus aucune navette ne prolonge.
        */
-      modifierEnfant: (id, champs) =>
+      modifierEnfant: (id, champs) => {
+        const adresse = foyer.adresse
+        const actuel = foyer.enfants.find((e) => e.id === id)
+        if (champs.cycle && actuel && champs.cycle !== actuel.cycle && adresse) {
+          const modifie = { ...actuel, ...champs }
+          signalerAjustement(modifie.prenom, modifie, ajusterDillendapp(modifie, adresse, date))
+        }
         majEnfant(id, (e) => {
           const modifie = { ...e, ...champs }
-          if (!champs.cycle || champs.cycle === e.cycle || !foyer.adresse) return modifie
-          return ajusterDillendapp(modifie, foyer.adresse, date)
-        }),
+          if (!champs.cycle || champs.cycle === e.cycle || !adresse) return modifie
+          return ajusterDillendapp(modifie, adresse, date)
+        })
+      },
 
       definirMatin: (id, jours, choix) =>
         majEnfant(id, (e) => avecMatin(e, jours, choix, contextes.get(id) ?? null)),
@@ -192,7 +220,7 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
       theme,
       definirTheme: setThemeEtat,
     }),
-    [foyer, contextes, majEnfant, theme, date],
+    [foyer, contextes, majEnfant, signalerAjustement, avisAjustement, theme, date],
   )
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>

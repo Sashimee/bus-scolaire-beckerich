@@ -211,6 +211,12 @@
     "horsLimitesMatin": "Eine Ankunft um {heure} ist an diesem Tag nicht möglich: Für den letzten Bus muss man spätestens um {limite} im Dillendapp sein. Solange die Uhrzeit nicht korrigiert ist, wird der Morgentransfer nicht berechnet.",
     "horsLimitesSoir": "Eine Abholung um {heure} ist an diesem Tag nicht möglich: frühestens um {limite}. Solange die Uhrzeit nicht korrigiert ist, wird die Rückfahrt am Abend nicht berechnet.",
     "horsLimitesAucune": "Eine Anwesenheit im Dillendapp um {heure} ist an diesem Tag nicht möglich. Solange die Uhrzeit nicht korrigiert ist, werden die Fahrten des Dillendapp nicht berechnet.",
+    "avisTitre": "Dillendapp-Uhrzeit für {prenom} angepasst",
+    "avisExplication": "Der neue Zyklus erlaubt die eingegebenen Uhrzeiten nicht mehr: Sie wurden in die Grenzen zurückgesetzt. Bitte prüfen.",
+    "avisArrivee": "Ankunft",
+    "avisRecuperation": "Abholung",
+    "avisLigne": "{sens} ({jours}): {avant} → {apres}",
+    "avisRetiree": "{sens} ({jours}): {avant} entfernt, in diesem Zyklus ist keine Uhrzeit möglich",
     "corrigerHeure": "Diese Uhrzeit korrigieren"
   },
   "bus": {

@@ -211,6 +211,12 @@
     "horsLimitesMatin": "Eng Arrivée um {heure} ass un deem Dag net méiglech: fir de leschte Bus ze huelen, muss ee spéitstens um {limite} am Dillendapp sinn. Esou laang d'Auerzäit net korrigéiert ass, gëtt d'Moiesfaart net berechent.",
     "horsLimitesSoir": "Eng Ofhuelung um {heure} ass un deem Dag net méiglech: fréistens um {limite}. Esou laang d'Auerzäit net korrigéiert ass, gëtt d'Owesfaart net berechent.",
     "horsLimitesAucune": "Eng Präsenz am Dillendapp um {heure} ass un deem Dag net méiglech. Esou laang d'Auerzäit net korrigéiert ass, gi keng Fahrten um Dillendapp berechent.",
+    "avisTitre": "Dillendapp-Auerzäit fir {prenom} ugepasst",
+    "avisExplication": "Den neie Cycle erlaabt d'agedroen Auerzäiten net méi: si goufen an d'Grenze gesat. Kuckt se w.e.g. no.",
+    "avisArrivee": "Ukunft",
+    "avisRecuperation": "Ofhuelen",
+    "avisLigne": "{sens} ({jours}): {avant} → {apres}",
+    "avisRetiree": "{sens} ({jours}): {avant} ewechgeholl, an dësem Cycle ass keng Auerzäit méiglech",
     "corrigerHeure": "Dës Auerzäit korrigéieren"
   },
   "bus": {

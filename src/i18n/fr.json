@@ -211,6 +211,12 @@
     "horsLimitesMatin": "Une arrivée à {heure} n'est pas possible ce jour-là : pour prendre le dernier bus, il faut être au Dillendapp à {limite} au plus tard. Tant que l'heure n'est pas corrigée, la navette du matin n'est pas calculée.",
     "horsLimitesSoir": "Une récupération à {heure} n'est pas possible ce jour-là : l'heure la plus tôt permise est {limite}. Tant que l'heure n'est pas corrigée, le retour du soir n'est pas calculé.",
     "horsLimitesAucune": "Une présence au Dillendapp à {heure} n'est pas possible ce jour-là. Tant que l'heure n'est pas corrigée, les trajets du Dillendapp ne sont pas calculés.",
+    "avisTitre": "Heure du Dillendapp ajustée pour {prenom}",
+    "avisExplication": "Le nouveau cycle ne permet plus les heures saisies : elles ont été ramenées dans les limites. Vérifiez-les.",
+    "avisArrivee": "Arrivée",
+    "avisRecuperation": "Récupération",
+    "avisLigne": "{sens} ({jours}) : {avant} → {apres}",
+    "avisRetiree": "{sens} ({jours}) : {avant} retirée, aucune heure n'est possible dans ce cycle",
     "corrigerHeure": "Corriger cette heure"
   },
   "bus": {

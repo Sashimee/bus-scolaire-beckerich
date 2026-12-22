@@ -211,6 +211,12 @@
     "horsLimitesMatin": "Chegar às {heure} não é possível nesse dia: para apanhar o último autocarro, é preciso estar no Dillendapp o mais tardar às {limite}. Enquanto a hora não for corrigida, a viagem da manhã não é calculada.",
     "horsLimitesSoir": "Ir buscar às {heure} não é possível nesse dia: o mais cedo permitido é às {limite}. Enquanto a hora não for corrigida, a viagem do fim do dia não é calculada.",
     "horsLimitesAucune": "Uma presença no Dillendapp às {heure} não é possível nesse dia. Enquanto a hora não for corrigida, as viagens do Dillendapp não são calculadas.",
+    "avisTitre": "Hora do Dillendapp ajustada para {prenom}",
+    "avisExplication": "O novo ciclo já não permite as horas indicadas: foram colocadas dentro dos limites. Verifique-as.",
+    "avisArrivee": "Chegada",
+    "avisRecuperation": "Recolha",
+    "avisLigne": "{sens} ({jours}): {avant} → {apres}",
+    "avisRetiree": "{sens} ({jours}): {avant} retirada, nenhuma hora é possível neste ciclo",
     "corrigerHeure": "Corrigir esta hora"
   },
   "bus": {
