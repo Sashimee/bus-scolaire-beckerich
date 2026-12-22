@@ -356,7 +356,7 @@
     "atoutVacances": "As férias escolares e os feriados já estão excluídos: nenhum autocarro anunciado em fevereiro.",
     "atoutRappel": "Um lembrete toca alguns minutos antes de ser preciso sair de casa.",
     "atoutSupprimer": "Está tudo num calendário à parte, que pode ocultar ou apagar num gesto.",
-    "remarqueMiseAJour": "A agenda não se atualiza sozinha: após uma mudança de ciclo ou de horários, volte a descarregar o ficheiro e a importá-lo.",
+    "remarqueMiseAJour": "A agenda não se atualiza sozinha. Após uma mudança de ciclo ou de horários: para um ficheiro, apague a importação antiga (ou o calendário criado) e importe o novo ficheiro; para o Google, prima «Atualizar a agenda».",
     "nomCalendrier": "Autocarro escolar",
     "exempleTrajet": "partida",
     "ios": "iPhone ou iPad",
@@ -390,6 +390,8 @@
     "googleDeconnexion": "Desligar a minha conta Google",
     "googleSynchroniser": "Atualizar a agenda",
     "googleFait": "{nombre} compromissos escritos para {enfants} criança(s).",
+    "googleSupprimes": "{nombre} compromissos desatualizados removidos.",
+    "googleNettoyageEchec": "A agenda está atualizada, mas os compromissos antigos não puderam ser removidos para: {prenoms}. Volte a atualizar.",
     "googleErreur": "A sincronização falhou. Volte a ligar a conta e tente de novo.",
     "googleConnexionEchec": "A ligação ao Google falhou. O detalhe abaixo vem do Google; comunique-o se não souber o que fazer com ele.",
     "icsTitre": "Ou importar o ficheiro uma vez",
@@ -1065,7 +1067,9 @@
     "depuis": "{heure} de {arret}",
     "arrivee": "{heure}, chegada a {arret}",
     "pasDeBus": "sem autocarro",
-    "trajetJours": "{trajet} ({jours})"
+    "trajetJours": "{trajet} ({jours})",
+    "agendaGoogle": "A sua agenda Google tem compromissos antigos: prima uma vez «Atualizar a agenda» (página Agenda), depois de 4 de janeiro ou já.",
+    "agendaIcs": "Se importou o ficheiro da agenda: apague a importação antiga (ou o seu calendário) e importe o novo ficheiro."
   },
   "joursEnLigne": {
     "lundi": "segunda-feira",

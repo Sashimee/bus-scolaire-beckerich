@@ -11,6 +11,7 @@ import {
 import { useFoyer } from '../etat'
 import { useUrgences } from '../urgences-contexte'
 import { etatDuJour, isoDate, jourDeSemaine } from '../lib/calendrier'
+import { agendaGoogleConnu } from '../lib/agenda/google'
 import { aucunBus, contexteAu, contexteDeLaSemaine, semaineEnfant, trajetsDuJour } from '../lib/plan'
 import {
   estPassee,
@@ -228,7 +229,10 @@ function CarteEnfant({
 
       {/* L'avis de bascule vaut aussi un week-end ou un jour férié : c'est la veille
           que le parent prépare sa semaine, pas le lundi matin. */}
-      <AvisChangement changement={changementDeLaSemaine(semaineEnfant(contexteDeLaSemaine(ctx)))} />
+      <AvisChangement
+        changement={changementDeLaSemaine(semaineEnfant(contexteDeLaSemaine(ctx)))}
+        agenda={agendaGoogleConnu() ? 'google' : 'ics'}
+      />
 
       {journee && ecole && (
         <>

@@ -160,6 +160,10 @@ describe('identifiants stables', () => {
  */
 function googleEnMemoire() {
   const store = new Map<string, Record<string, unknown>>()
+  // Un événement supprimé garde son identifiant : `insert` le refuse en 409, et la première
+  // mise à jour répond encore 404 (cache de Google), la suivante le ressuscite — mais
+  // seulement si le corps dit `confirmed`.
+  const tombes = new Map<string, number>()
   const appels: string[] = []
   const reponse = (statut: number, corps?: unknown) =>
     new Response(corps === undefined ? null : JSON.stringify(corps), { status: statut })
@@ -185,24 +189,33 @@ function googleEnMemoire() {
       const id = m[1] ? decodeURIComponent(m[1]) : undefined
       if (methode === 'GET') return reponse(200, { items: [...store.values()] })
       if (methode === 'PUT') {
-        if (!store.has(id!)) return reponse(404, { error: { message: 'Not Found' } })
-        store.set(id!, JSON.parse(init.body as string))
+        const corps = JSON.parse(init.body as string) as { status?: string }
+        if (!store.has(id!)) {
+          if (!tombes.has(id!)) return reponse(404, { error: { message: 'Not Found' } })
+          const essais = (tombes.get(id!) ?? 0) + 1
+          tombes.set(id!, essais)
+          if (essais === 1) return reponse(404, { error: { message: 'Not Found' } })
+          if (corps.status !== 'confirmed') return reponse(200, { status: 'cancelled' })
+          tombes.delete(id!)
+        }
+        store.set(id!, corps as Record<string, unknown>)
         return reponse(200, {})
       }
       if (methode === 'POST') {
         const corps = JSON.parse(init.body as string) as { id: string }
-        if (store.has(corps.id)) return reponse(409, { error: { message: 'identifier already exists' } })
+        if (store.has(corps.id) || tombes.has(corps.id)) return reponse(409, { error: { message: 'identifier already exists' } })
         store.set(corps.id, corps)
         return reponse(200, {})
       }
       if (methode === 'DELETE') {
         if (!store.delete(id!)) return reponse(404, { error: { message: 'Not Found' } })
+        tombes.set(id!, 0)
         return reponse(204)
       }
       return reponse(500, {})
     }),
   )
-  return { store, appels }
+  return { store, appels, tombes }
 }
 
 const marque = (e: EvenementRecurrent) => ({ id: e.id, titre: e.titre })
@@ -343,6 +356,7 @@ describe('migration des événements des versions précédentes', () => {
         { ...ancien('aller-matin-0'), extendedProperties: { private: { busScolaireEnfant: 'autre' } } },
         lea.id,
         'Léa',
+        [lea.id, 'autre'],
       ),
     ).toBe(false)
   })
@@ -378,10 +392,11 @@ describe('migration des événements des versions précédentes', () => {
   it('ne touche pas aux événements d’un autre enfant du même prénom', async () => {
     const { store } = googleEnMemoire()
     const sosie = enfant({ id: 'zz-1', prenom: 'Léa' })
-    await synchroniserEnfant('jeton', { id: sosie.id, prenom: sosie.prenom }, evenementsEnfant(contexte(sosie, HOVELANGE), options))
+    const ids = [lea.id, sosie.id]
+    await synchroniserEnfant('jeton', { id: sosie.id, prenom: sosie.prenom }, evenementsEnfant(contexte(sosie, HOVELANGE), options), ids)
     const duSosie = [...store.keys()]
 
-    await sync(evenementsEnfant(contexte(lea, HOVELANGE), options))
+    await synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenementsEnfant(contexte(lea, HOVELANGE), options), ids)
     expect(duSosie.every((id) => store.has(id))).toBe(true)
   })
 
@@ -401,5 +416,88 @@ describe('migration des événements des versions précédentes', () => {
     )
     const r = await sync([])
     expect(r).toMatchObject({ supprimes: 1, echecs: 1 })
+  })
+})
+
+describe('ce que la synchronisation ne doit jamais retirer, ou doit retirer en plus', () => {
+  const lea = enfant()
+  const sync = (evenements: EvenementRecurrent[], connus: string[] = [lea.id]) =>
+    synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenements, connus)
+  const marqueDe = (enfantId: string) => ({ private: { busScolaireEnfant: enfantId } })
+
+  it('laisse l’occurrence modifiée par le parent, qui hérite de la marque de sa série', async () => {
+    const { store } = googleEnMemoire()
+    const evenements = evenementsEnfant(contexte(lea, HOVELANGE), options)
+    await sync(evenements)
+    const serie = identifiantGoogle(evenements[0].id)
+    // La note du parent sur le bus du 14 janvier : une exception, avec son identifiant
+    // dérivé de la série et la propriété privée recopiée.
+    const exception = { id: `${serie}_20270114T063400Z`, summary: 'Léa — note', recurringEventId: serie, extendedProperties: marqueDe(lea.id) }
+    // Même chose si Google ne renvoie pas `recurringEventId` : le `_` suffit.
+    const sansLien = { id: `${serie}_20270121T063400Z`, summary: 'Léa — autre', extendedProperties: marqueDe(lea.id) }
+    store.set(exception.id, exception)
+    store.set(sansLien.id, sansLien)
+
+    const r = await sync(evenements)
+    expect(r.supprimes).toBe(0)
+    expect(store.has(exception.id) && store.has(sansLien.id)).toBe(true)
+  })
+
+  it('retire les événements marqués d’un enfant que l’appareil ne connaît plus', async () => {
+    const { store } = googleEnMemoire()
+    const evenements = evenementsEnfant(contexte(lea, HOVELANGE), options)
+    await sync(evenements)
+    store.set('fantome0aller', { id: 'fantome0aller', summary: 'Zoé — aller', extendedProperties: marqueDe('fantome') })
+    store.set('frere0aller', { id: 'frere0aller', summary: 'Noé — aller', extendedProperties: marqueDe('frere') })
+
+    const r = await sync(evenements, [lea.id, 'frere'])
+    expect(r.supprimes).toBe(1)
+    expect(store.has('fantome0aller')).toBe(false)
+    expect(store.has('frere0aller')).toBe(true)
+  })
+
+  it('envoie un statut confirmé à chaque écriture', async () => {
+    const { store } = googleEnMemoire()
+    await sync(evenementsEnfant(contexte(lea, HOVELANGE), options))
+    expect([...store.values()].every((e) => e.status === 'confirmed')).toBe(true)
+  })
+
+  it('ressuscite un événement supprimé quand sa série revient', async () => {
+    const { store, tombes } = googleEnMemoire()
+    const evenements = evenementsEnfant(contexte(lea, HOVELANGE), options)
+    await sync(evenements)
+    await sync([])
+    expect(store.size).toBe(0)
+    expect(tombes.size).toBe(evenements.length)
+
+    const r = await sync(evenements)
+    expect(r).toMatchObject({ ecrits: evenements.length, echecs: 0 })
+    expect(store.size).toBe(evenements.length)
+    expect([...store.values()].every((e) => e.status === 'confirmed')).toBe(true)
+  })
+
+  it('un listage refusé pour un enfant ne bloque pas le suivant, et le dit', async () => {
+    const { store } = googleEnMemoire()
+    const noe = enfant({ id: 'e2', prenom: 'Noé' })
+    const reel = fetch
+    let listages = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? 'GET') === 'GET' && String(url).includes('/events?') && ++listages === 1) {
+          return new Response(JSON.stringify({ error: { message: 'Backend Error' } }), { status: 500 })
+        }
+        return reel(url, init)
+      }),
+    )
+    const connus = [lea.id, noe.id]
+    const premier = await synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenementsEnfant(contexte(lea, HOVELANGE), options), connus)
+    store.set('fantome0aller', { id: 'fantome0aller', summary: 'Zoé — aller', extendedProperties: marqueDe('fantome') })
+    const second = await synchroniserEnfant('jeton', { id: noe.id, prenom: noe.prenom }, evenementsEnfant(contexte(noe, HOVELANGE), options), connus)
+
+    expect(premier).toMatchObject({ nettoyageEchoue: true, echecs: 0 })
+    expect(premier.ecrits).toBeGreaterThan(0)
+    expect(second.nettoyageEchoue).toBeUndefined()
+    expect(second.supprimes).toBe(1)
   })
 })

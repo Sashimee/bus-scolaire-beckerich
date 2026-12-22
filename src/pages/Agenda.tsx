@@ -16,7 +16,7 @@ import {
   terminerConnexion,
 } from '../lib/agenda/google'
 import { nomArretParId } from '../lib/affichage'
-import { aucunBus, type ContexteEnfant } from '../lib/plan'
+import type { ContexteEnfant } from '../lib/plan'
 
 type Plateforme = 'ios' | 'android' | 'google' | 'outlook'
 
@@ -85,6 +85,8 @@ function BlocGoogle() {
    * trompeur le jour où quelque chose échoue.
    */
   const [echecs, setEchecs] = useState(0)
+  /** Les enfants dont l'agenda a été écrit mais pas nettoyé : Google a refusé le listage. */
+  const [nettoyagesEchoues, setNettoyagesEchoues] = useState<string[]>([])
   /**
    * Ce qui a échoué : la connexion, ou l'écriture dans l'agenda.
    *
@@ -132,7 +134,6 @@ function BlocGoogle() {
   const tous = foyer.enfants
     .map((e) => contextes.get(e.id))
     .filter((c): c is ContexteEnfant => c !== null && c !== undefined)
-  const enfants = tous.filter((c) => !aucunBus(c))
 
   const synchroniser = async () => {
     if (!jeton) return
@@ -140,6 +141,7 @@ function BlocGoogle() {
     setErreur(null)
     setResultat(null)
     setEchecs(0)
+    setNettoyagesEchoues([])
     try {
       const options = {
         libelleTrajet: (trajet: { type: string }) => t(`trajets.${trajet.type}`),
@@ -153,15 +155,34 @@ function BlocGoogle() {
       const actif = (await jetonValide()) ?? jeton
       let total = 0
       let refuses = 0
+      let retires = 0
+      let enfantsEcrits = 0
+      const sansNettoyage: string[] = []
+      const idsConnus = foyer.enfants.map((e) => e.id)
       // Tous les enfants, même sans bus aujourd'hui : celui dont les trajets disparaissent
       // au plan du campus doit voir ses anciens rendez-vous retirés, pas oubliés.
       for (const ctx of tous) {
-        const r = await synchroniserEnfant(actif, ctx.enfant, evenementsEnfant(ctx, options))
+        const r = await synchroniserEnfant(
+          actif,
+          ctx.enfant,
+          evenementsEnfant(ctx, options),
+          idsConnus,
+        )
         total += r.ecrits
         refuses += r.echecs
+        retires += r.supprimes
+        if (r.ecrits > 0) enfantsEcrits++
+        if (r.nettoyageEchoue) sansNettoyage.push(ctx.enfant.prenom)
       }
-      setResultat(t('agenda.googleFait', { nombre: total, enfants: enfants.length }))
+      const compteRendu = [
+        total > 0 || retires === 0
+          ? t('agenda.googleFait', { nombre: total, enfants: enfantsEcrits })
+          : null,
+        retires > 0 ? t('agenda.googleSupprimes', { nombre: retires }) : null,
+      ]
+      setResultat(compteRendu.filter(Boolean).join(' '))
       setEchecs(refuses)
+      setNettoyagesEchoues(sansNettoyage)
     } catch (e) {
       // On ne jette le jeton que s'il est VRAIMENT refusé. Le jeter à la moindre
       // erreur ramenait le bouton « Connecter » après une portée manquante ou une API
@@ -217,6 +238,11 @@ function BlocGoogle() {
 
       {/* Une synchronisation à moitié passée n'est pas une réussite : elle se dit à
           part, et sur le ton de l'avertissement. */}
+      {!erreur && nettoyagesEchoues.length > 0 && (
+        <div className="encart encart--attention">
+          <p>{t('agenda.googleNettoyageEchec', { prenoms: nettoyagesEchoues.join(', ') })}</p>
+        </div>
+      )}
       {!erreur && echecs > 0 && (
         <div className="encart encart--attention">
           <div className="encart__titre">{t('agenda.googleEchecsTitre')}</div>
@@ -229,7 +255,7 @@ function BlocGoogle() {
           <button
             type="button"
             className="bouton bouton--primaire"
-            disabled={occupe || enfants.length === 0}
+            disabled={occupe || tous.length === 0}
             onClick={() => void synchroniser()}
           >
             {occupe ? t('commun.chargement') : t('agenda.googleSynchroniser')}

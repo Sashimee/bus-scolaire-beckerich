@@ -317,6 +317,11 @@ function retenirAgenda(nom: string, id: string): void {
   }
 }
 
+/** Cet appareil a-t-il déjà un agenda Google créé par l'application ? */
+export function agendaGoogleConnu(): boolean {
+  return Object.keys(agendasConnus()).length > 0
+}
+
 /** Appelée à l'effacement des données locales : ces identifiants en font partie. */
 export function oublierAgendas(): void {
   try {
@@ -392,6 +397,9 @@ function versEvenementGoogle(e: EvenementRecurrent, enfantId: string) {
     // Identifiant stable, dérivé de ce qu'est le rendez-vous : une resynchronisation
     // remplace l'événement au lieu d'en créer un second.
     id: identifiantGoogle(e.id),
+    // Un événement supprimé garde son identifiant côté Google : sans statut explicite, une
+    // mise à jour le laisserait annulé.
+    status: 'confirmed' as const,
     extendedProperties: { private: { [PROPRIETE_ENFANT]: enfantId } },
     summary: e.titre,
     location: e.lieu,
@@ -411,6 +419,8 @@ function versEvenementGoogle(e: EvenementRecurrent, enfantId: string) {
   }
 }
 
+const statutDe = (erreur: unknown) => (erreur as { statut?: number })?.statut
+
 /**
  * Écrit un événement à un identifiant choisi par nous, qu'il existe déjà ou non.
  *
@@ -428,11 +438,20 @@ async function ecrireEvenement(
   corps: ReturnType<typeof versEvenementGoogle>,
 ): Promise<void> {
   const base = `/calendars/${encodeURIComponent(agenda)}/events`
+  const mettreAJour = () =>
+    appeler(jeton, `${base}/${corps.id}`, { method: 'PUT', body: JSON.stringify(corps) })
   try {
-    await appeler(jeton, `${base}/${corps.id}`, { method: 'PUT', body: JSON.stringify(corps) })
+    await mettreAJour()
   } catch (e) {
-    if ((e as { statut?: number })?.statut !== 404) throw e
-    await appeler(jeton, base, { method: 'POST', body: JSON.stringify(corps) })
+    if (statutDe(e) !== 404) throw e
+    try {
+      await appeler(jeton, base, { method: 'POST', body: JSON.stringify(corps) })
+    } catch (f) {
+      // 409 : l'identifiant existe encore comme événement supprimé, que `insert` refuse.
+      // Il se ressuscite par une mise à jour au statut `confirmed`.
+      if (statutDe(f) !== 409) throw f
+      await mettreAJour()
+    }
   }
 }
 
@@ -442,11 +461,15 @@ export interface ResultatSynchronisation {
   /** Événements de l'application que l'export ne produit plus, retirés de l'agenda. */
   supprimes: number
   echecs: number
+  /** Le listage de l'agenda a échoué : les écritures sont faites, le nettoyage ne l'est pas. */
+  nettoyageEchoue?: boolean
 }
 
 export interface EvenementListe {
   id: string
   summary?: string
+  /** Présent sur une occurrence modifiée d'une série : celle-là est au parent, pas à nous. */
+  recurringEventId?: string
   extendedProperties?: { private?: Record<string, string> }
 }
 
@@ -480,16 +503,17 @@ export function appartientALApplication(
   e: EvenementListe,
   enfantId: string,
   prenom: string,
+  enfantsConnus: string[] = [enfantId],
 ): boolean {
   const marque = e.extendedProperties?.private?.[PROPRIETE_ENFANT]
-  if (marque !== undefined) return marque === enfantId
+  // Une marque d'un enfant que cet appareil ne connaît plus (lien de partage importé,
+  // enfant recréé) est tout aussi écrite par nous, et plus personne ne la mettra à jour.
+  if (marque !== undefined) return marque === enfantId || !enfantsConnus.includes(marque)
 
   const prefixe = identifiantGoogle(enfantId)
   const ancien = new RegExp(`^${prefixe}0(?:(?:depose|recuperation)0\\d{4}|[a-v0-9]+0\\d+)$`)
   return ancien.test(e.id) && (e.summary ?? '').startsWith(`${prenom} — `)
 }
-
-const statutDe = (erreur: unknown) => (erreur as { statut?: number })?.statut
 
 /**
  * Écrit les rendez-vous d'un enfant dans son agenda dédié, et retire ceux que l'application
@@ -507,6 +531,7 @@ export async function synchroniserEnfant(
   jeton: string,
   enfant: { id: string; prenom: string },
   evenements: EvenementRecurrent[],
+  enfantsConnus: string[] = [enfant.id],
 ): Promise<ResultatSynchronisation> {
   const nom = `Bus scolaire — ${enfant.prenom}`
   if (!evenements.length && !agendasConnus()[nom]) {
@@ -537,9 +562,23 @@ export async function synchroniserEnfant(
   // On garde ce que l'export PRODUIT, pas ce qui a été écrit : un rendez-vous dont
   // l'écriture a échoué garde sa version précédente au lieu de disparaître.
   let supprimes = 0
-  for (const existant of await listerEvenements(jeton, agenda)) {
+  let existants: EvenementListe[]
+  try {
+    existants = await listerEvenements(jeton, agenda)
+  } catch (erreur) {
+    if (statutDe(erreur) === 401) throw erreur
+    if (erreur instanceof Error && erreur.message === 'portee-absente') throw erreur
+    // Les écritures sont passées : un listage refusé ne doit pas empêcher les autres
+    // enfants d'être synchronisés. On le dit enfant par enfant.
+    return { agenda: nom, ecrits, supprimes, echecs, nettoyageEchoue: true }
+  }
+  for (const existant of existants) {
     if (produits.has(existant.id)) continue
-    if (!appartientALApplication(existant, enfant.id, enfant.prenom)) continue
+    // Une occurrence modifiée (note, changement d'heure du parent) hérite de la marque et
+    // d'un identifiant `<série>_<date>` : la supprimer ferait disparaître le travail du
+    // parent. Aucun de nos identifiants ne contient de `_`.
+    if (existant.recurringEventId || existant.id.includes('_')) continue
+    if (!appartientALApplication(existant, enfant.id, enfant.prenom, enfantsConnus)) continue
     try {
       await appeler(
         jeton,

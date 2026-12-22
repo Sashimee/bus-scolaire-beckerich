@@ -70,6 +70,29 @@ describe('EcoleTropLoinAPied', () => {
   })
 })
 
+describe('AvisChangement, consigne pour l’agenda', () => {
+  const changement = () =>
+    changementDeLaSemaine(semaineEnfant(contexteEnfant(enfant('c1'), LEITRENGERHAFF, '2027-01-04')!))
+
+  it('dit de mettre à jour l’agenda quand l’appareil en connaît un chez Google', () => {
+    habille(<AvisChangement changement={changement()} agenda="google" />)
+    expect(screen.getByText(fr.changement.agendaGoogle)).toBeDefined()
+    expect(screen.queryByText(fr.changement.agendaIcs)).toBeNull()
+  })
+
+  it('reste neutre quand rien ne dit si un fichier a été importé', () => {
+    habille(<AvisChangement changement={changement()} agenda="ics" />)
+    expect(screen.getByText(fr.changement.agendaIcs)).toBeDefined()
+    expect(screen.queryByText(fr.changement.agendaGoogle)).toBeNull()
+  })
+
+  it('n’ajoute rien là où aucune consigne d’agenda n’est demandée', () => {
+    habille(<AvisChangement changement={changement()} />)
+    expect(screen.queryByText(fr.changement.agendaGoogle)).toBeNull()
+    expect(screen.queryByText(fr.changement.agendaIcs)).toBeNull()
+  })
+})
+
 describe('AvisChangement, sur toute la semaine', () => {
   it('étiquette de ses jours le trajet dont l’heure change d’un jour à l’autre', () => {
     const tontelerwee = jeu.adresses
