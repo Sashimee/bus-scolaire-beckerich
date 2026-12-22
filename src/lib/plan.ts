@@ -495,6 +495,14 @@ function incertitudePorteSur(id: string, jour: Jour): boolean {
   return !jours || jours.includes(jour)
 }
 
+/** Y a-t-il cours ce jour-là, matin ou après-midi ? Indépendant du bus que prend l'enfant :
+ *  un jour sans bus reste un jour d'école, et le dire autrement ferait lire « Départ »
+ *  comme valable pour ce jour-là aussi. */
+export function coursCeJour(jour: Jour, date: string): boolean {
+  const { matin, apresMidi } = planAu(date).horairesEcole.jours
+  return matin.includes(jour) || apresMidi.includes(jour)
+}
+
 /** Y a-t-il cours l'après-midi ce jour-là ? Les jours sont les mêmes pour tous les
  *  cycles, seules les heures diffèrent d'un site à l'autre. */
 export function coursApresMidi(jour: Jour, date: string = isoDate(new Date())): boolean {
@@ -846,13 +854,13 @@ function changementDuJour(
   jour: Jour,
   bascule: { du: string; jusquau: string },
 ): { changement?: ChangementBascule; jourDEcole: boolean } {
+  const jourDEcole = coursCeJour(jour, bascule.du)
   const veilleDuChangement = veille(bascule.du)
   const ctxAvant = contexteMemorise(ctx.enfant, ctx.adresse, veilleDuChangement)
   const ctxApres = contexteMemorise(ctx.enfant, ctx.adresse, bascule.du)
-  if (!ctxAvant || !ctxApres) return { jourDEcole: false }
+  if (!ctxAvant || !ctxApres) return { jourDEcole }
   const avant = journeeBrute(ctxAvant, jour)
   const apres = journeeBrute(ctxApres, jour)
-  const jourDEcole = apres.trajets.length > 0
   const marge = maisonRelaisAu(bascule.du).horaires.margeAvantBusMinutes
 
   const indexer = (j: JourneeEnfant) => {

@@ -24,7 +24,15 @@ Object.defineProperty(navigator, 'language', { value: 'fr', configurable: true }
  * Google. On garde `evenementsEnfant`, qui est du calcul pur, et on ne remplace que la
  * couche réseau — ce qu'on veut éprouver ici est la page, pas le protocole.
  */
-const resultat = vi.hoisted(() => ({ agenda: 'Bus scolaire — Léa', ecrits: 3, echecs: 0 }))
+const resultat = vi.hoisted(
+  (): { agenda: string; ecrits: number; supprimes: number; echecs: number; nettoyageEchoue?: boolean } => ({
+    agenda: 'Bus scolaire — Léa',
+    ecrits: 3,
+    supprimes: 0,
+    echecs: 0,
+  }),
+)
+const appelsSynchro = vi.hoisted(() => [] as { id: string; evenements: number; connus: string[] }[])
 
 vi.mock('../lib/agenda/google', () => ({
   googleConfigure: () => true,
@@ -33,7 +41,11 @@ vi.mock('../lib/agenda/google', () => ({
   terminerConnexion: async () => false,
   oublierJeton: () => {},
   demarrerConnexion: async () => {},
-  synchroniserEnfant: async () => resultat,
+  synchroniserEnfant: async (_jeton: string, enfant: { id: string }, evenements: unknown[], connus: string[]) => {
+    appelsSynchro.push({ id: enfant.id, evenements: evenements.length, connus })
+    // Noé (précoce) n'a rien à écrire : seul son nettoyage compte.
+    return enfant.id === 'b' ? { ...resultat, ecrits: 0 } : resultat
+  },
 }))
 
 const HOVELANGE: Adresse = { libelle: 'Hovelange 1', localite: 'Hovelange', coord: [49.7228, 5.9049] }
@@ -56,8 +68,10 @@ const LEA: Enfant = {
 const FOYER: Foyer = { adresse: HOVELANGE, enfants: [LEA] }
 
 /** Pose le foyer avant le montage : `etat.tsx` le relit depuis `localStorage`. */
-function monter() {
-  const contenu = new Map<string, string>([['bus-beckerich.foyer', JSON.stringify(FOYER)]])
+function monter(foyer: Foyer = FOYER) {
+  appelsSynchro.length = 0
+  Object.assign(resultat, { ecrits: 3, supprimes: 0, echecs: 0, nettoyageEchoue: undefined })
+  const contenu = new Map<string, string>([['bus-beckerich.foyer', JSON.stringify(foyer)]])
   vi.stubGlobal('localStorage', {
     getItem: (c: string) => contenu.get(c) ?? null,
     setItem: (c: string, v: string) => void contenu.set(c, v),
@@ -120,5 +134,43 @@ describe('compte rendu de la synchronisation Google', () => {
 
     expect(screen.getByText(fr.agenda.googleEchecsTitre)).toBeDefined()
     expect(screen.getByText(attendu(fr.agenda.googleEchecs, 2))).toBeDefined()
+  })
+
+  it('reste utilisable pour un foyer dont plus aucun enfant n’a de bus, pour retirer ses séries', async () => {
+    // L'enfant du précoce n'a pas de bus : c'est le cas du foyer qui perd le sien au campus.
+    monter({ ...FOYER, enfants: [{ ...LEA, cycle: 'precoce' }] })
+    Object.assign(resultat, { ecrits: 0, supprimes: 2, echecs: 0 })
+    await afficher()
+
+    const bouton = screen.getByRole('button', { name: fr.agenda.googleSynchroniser }) as HTMLButtonElement
+    expect(bouton.disabled).toBe(false)
+    await synchroniser()
+
+    expect(appelsSynchro).toEqual([{ id: 'a', evenements: 0, connus: ['a'] }])
+    expect(screen.getByText(attendu(fr.agenda.googleSupprimes, 2))).toBeDefined()
+    // Rien n'a été écrit : on ne dit pas « 0 rendez-vous écrits pour 0 enfant ».
+    expect(screen.queryByText(/0 rendez-vous écrits/)).toBeNull()
+  })
+
+  it('ne compte que les enfants dont des rendez-vous ont été écrits', async () => {
+    monter({ ...FOYER, enfants: [LEA, { ...LEA, id: 'b', prenom: 'Noé', cycle: 'precoce' }] })
+    Object.assign(resultat, { ecrits: 3, supprimes: 1, echecs: 0 })
+    await afficher()
+    await synchroniser()
+
+    expect(appelsSynchro.map((a) => a.id)).toEqual(['a', 'b'])
+    expect(appelsSynchro[0].connus).toEqual(['a', 'b'])
+    const compteRendu = screen.getByText(/rendez-vous écrits/).textContent
+    expect(compteRendu).toContain(attendu(fr.agenda.googleFait, 3, { enfants: 1 }))
+    expect(compteRendu).toContain(attendu(fr.agenda.googleSupprimes, 2))
+  })
+
+  it('dit pour quel enfant le nettoyage a échoué', async () => {
+    monter()
+    Object.assign(resultat, { ecrits: 3, nettoyageEchoue: true })
+    await afficher()
+    await synchroniser()
+
+    expect(screen.getByText(attendu(fr.agenda.googleNettoyageEchec, 0, { prenoms: 'Léa' }))).toBeDefined()
   })
 })

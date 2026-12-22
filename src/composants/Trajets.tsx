@@ -200,7 +200,18 @@ export function PresencesHorsLimites({
  * incertitudes : ce changement est un fait du plan, seule l'ouverture du campus reste
  * sous réserve.
  */
-export function AvisChangement({ changement }: { changement?: ChangementBascule }) {
+export function AvisChangement({
+  changement,
+  agenda,
+}: {
+  changement?: ChangementBascule
+  /**
+   * Ce que le parent doit faire de son agenda : `google` si l'appareil en connaît un, `ics`
+   * (formulation neutre) sinon, car un fichier importé ne laisse aucune trace ici. Absent
+   * sur la fiche imprimée, où une consigne d'écran n'a rien à faire.
+   */
+  agenda?: 'google' | 'ics'
+}) {
   const { t, langue } = useT()
   if (!changement) return null
   const mode = (m: ModeDeplacement) => t(`changement.mode${m[0].toUpperCase()}${m.slice(1)}`)
@@ -270,6 +281,7 @@ export function AvisChangement({ changement }: { changement?: ChangementBascule 
           </li>
         )}
       </ul>
+      {agenda && <p>{t(agenda === 'google' ? 'changement.agendaGoogle' : 'changement.agendaIcs')}</p>}
       <p className="champ__aide">
         {t('changement.fenetre', { date: dateLisible(changement.jusquau, langue) })}
       </p>
