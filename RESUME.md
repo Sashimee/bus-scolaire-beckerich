@@ -20,31 +20,31 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - **/loop autonome lancé le 2026-12-22** (Orchestrator) : décisions tranchées par l'agent,
   notées « decided-by-agent, Alex may revise » dans l'issue ou la PR ; au plus 2 agents ;
   travail lourd seulement quand la charge ≤ 12.
-- En cours (2026-12-22) : **PR #40** = T01 (#21) + T02 (#22). nodemailer 10.6.7 typé par
-  ses propres déclarations (3423dfe) ; local : typecheck propre, serveur 166/166 sur
-  PostgreSQL réel, build OK. Reste : CI verte, banc navigateur, puis fusion squash.
-- **PR #41** (T10, #25, plan campus) : porte `verificateur-donnees` FAIL sur un point —
-  textes i18n des trois incertitudes manquants ; l'agent T10 les ajoute avec un test.
-  Puis porte `gardien-donnees-familles`. Fusion après #40.
-- **PR #44** (T04, #24, fixtures) : porte `auditeur-moteur` en cours. Fusion après #40.
-  Trouvailles déposées : #42 (perturbation → arrêt inconnu → page blanche), #43 (cache
-  d'horaires ancien masque le plan 2027) ; note `ecoles.json` sur #26. **#42 et #43
-  avant T15.**
-- Next : T03 (#23, sauvegarde base — accès prod), T11 → T12 → T13 → T14 → T15 (**en
-  production le 2026-12-30 au plus tard**, rentrée le 2027-01-04).
+- **Vague 0 presque faite (2026-12-22)** : T01 + T02 (#40 → 8e292f9), T10 (#41 → f9d6241),
+  T04 (#44 → fce66a6) fusionnées dans `dev`, issues #21 #22 #24 #25 closes à la main
+  (`Closes` ne joue que sur `main`). Portes : auditeur-serveur PASS (mineurs corrigés),
+  banc-navigateur PASS partiel — **réserve** : la continuité des foyers sous le *nouveau*
+  bundle n'est pas prouvée (horloge figée du banc) → à rejouer sans `setFixedTime` au banc
+  de T15. Ce que T12 doit protéger : commentaire sur #27.
+- Trouvailles à solder **avant T15** : #42 (perturbation → arrêt inconnu → page blanche),
+  #43 (cache d'horaires ancien masque le plan 2027).
+- Next : T11 (#26, releveur-brochure) et T13 (#28, developpeur-interface) — débloquées ;
+  T03 (#23, sauvegarde — accès prod) ; puis T12 → T14 → T15 (**en production le
+  2026-12-30 au plus tard**, rentrée le 2027-01-04).
+- Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
+  répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 672ca25, `dev` = 20552ba. Branches : `fix/22-vulnerabilites` (PR #40, 3423dfe),
-  `feat/25-plan-campus-2027` (PR #41), `test/24-fixtures-etat` (PR #44).
+- `main` = 672ca25, `dev` = fce66a6. Aucune PR ouverte.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
   `python3 donnees.py <dépôt> out "<phase>" "<maintenant>" <tâches-agents>` (script hors
   dépôt, scratchpad de session `tableau/`), téléverser les 4 JSON (`asset: true`), puis
   mettre à jour `datasets/<id>.source.url` + `updated` par ArtifactData.
-- Les agents de `.claude/agents/` nouveaux (sur `dev`) ne sont pas encore chargés comme
-  types : ils sont lancés en `general-purpose` avec leur fichier comme consigne.
+- Les agents de `.claude/agents/` sont chargés comme types (banc-navigateur,
+  releveur-brochure, developpeur-interface, …).
 
 ## Blockers
 
