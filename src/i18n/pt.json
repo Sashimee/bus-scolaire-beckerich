@@ -385,7 +385,7 @@
     ],
     "googleTitre": "Escrever diretamente no Google Agenda",
     "googleAide": "Sem ficheiro a importar: a aplicação cria uma agenda por criança e escreve lá os trajetos.",
-    "googlePortee": "A autorização pedida só dá acesso às agendas criadas por esta aplicação. A sua agenda pessoal continua fora de alcance, mesmo para leitura. O que vai para o Google: o nome próprio da criança, a designação do percurso, o nome da paragem e os horários, bem como o nome da agenda criada, que leva também o nome próprio.",
+    "googlePortee": "A autorização pedida só dá acesso às agendas criadas por esta aplicação. A sua agenda pessoal continua fora de alcance, mesmo para leitura. O que vai para o Google: o nome próprio da criança, a designação do percurso, o nome da paragem, os horários, o tempo estimado a pé até à paragem e um identificador interno da criança (sem nome nem morada), bem como o nome da agenda criada, que leva também o nome próprio.",
     "googleConnexion": "Ligar a minha conta Google",
     "googleDeconnexion": "Desligar a minha conta Google",
     "googleSynchroniser": "Atualizar a agenda",

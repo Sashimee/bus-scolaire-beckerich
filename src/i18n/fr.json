@@ -385,7 +385,7 @@
     ],
     "googleTitre": "Écrire directement dans Google Agenda",
     "googleAide": "Sans fichier à importer : l'application crée un agenda par enfant et y écrit les trajets.",
-    "googlePortee": "L'autorisation demandée ne donne accès qu'aux agendas créés par cette application. Votre agenda personnel reste hors de portée, même en lecture. Ce qui part chez Google : le prénom de l'enfant, le libellé du trajet, le nom de l'arrêt et les horaires, ainsi que le nom de l'agenda créé, qui porte lui aussi le prénom.",
+    "googlePortee": "L'autorisation demandée ne donne accès qu'aux agendas créés par cette application. Votre agenda personnel reste hors de portée, même en lecture. Ce qui part chez Google : le prénom de l'enfant, le libellé du trajet, le nom de l'arrêt, les horaires, le temps de marche estimé jusqu'à l'arrêt et un identifiant interne de l'enfant (sans nom ni adresse), ainsi que le nom de l'agenda créé, qui porte lui aussi le prénom.",
     "googleConnexion": "Connecter mon compte Google",
     "googleDeconnexion": "Déconnecter mon compte Google",
     "googleSynchroniser": "Mettre à jour l'agenda",

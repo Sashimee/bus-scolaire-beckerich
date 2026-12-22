@@ -385,7 +385,7 @@
     ],
     "googleTitre": "Direkt in Google Kalender schreiben",
     "googleAide": "Ohne Datei-Import: die App erstellt einen Kalender pro Kind und trägt die Fahrten ein.",
-    "googlePortee": "Die angeforderte Berechtigung gilt nur für Kalender, die diese App erstellt hat. Ihr persönlicher Kalender bleibt unerreichbar, auch lesend. Was zu Google geht: der Vorname des Kindes, die Bezeichnung der Fahrt, der Name der Haltestelle und die Uhrzeiten sowie der Name des angelegten Kalenders, der ebenfalls den Vornamen trägt.",
+    "googlePortee": "Die angeforderte Berechtigung gilt nur für Kalender, die diese App erstellt hat. Ihr persönlicher Kalender bleibt unerreichbar, auch lesend. Was zu Google geht: der Vorname des Kindes, die Bezeichnung der Fahrt, der Name der Haltestelle, die Uhrzeiten, die geschätzte Gehzeit zur Haltestelle und eine interne Kennung des Kindes (ohne Namen oder Adresse) sowie der Name des angelegten Kalenders, der ebenfalls den Vornamen trägt.",
     "googleConnexion": "Google-Konto verbinden",
     "googleDeconnexion": "Google-Konto trennen",
     "googleSynchroniser": "Kalender aktualisieren",
