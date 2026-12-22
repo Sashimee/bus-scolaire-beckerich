@@ -175,11 +175,34 @@ async function publierHoraires(c: Context) {
   const r = await exigerCapacite(c, 'horaires')
   if ('refus' in r) return r.refus
 
-  const charge = await corpsJson<{ plan?: unknown; resume?: string }>(c, TAILLE_PLAN_MAX)
+  const charge = await corpsJson<{ plan?: unknown; resume?: string; remplacerAutrePlan?: boolean }>(
+    c,
+    TAILLE_PLAN_MAX,
+  )
   const problemes = validerPlan(charge?.plan as never)
   const erreurs = problemes.filter((x) => x.gravite === 'erreur')
   if (erreurs.length) {
     return c.json({ erreur: 'plan-invalide', problemes: erreurs.slice(0, 30) }, 400)
+  }
+
+  // Le document `horaires` ne porte qu'UN plan. Écrire un plan de dates différentes
+  // effacerait en silence celui qui est publié (un plan 2025/26 édité par-dessus celui du
+  // campus lui rendrait les horaires d'usine). On refuse, sauf demande explicite.
+  const publie = (await lireDocument('horaires'))?.contenu as { valideDu?: string } | undefined
+  const nouveauDu = (charge.plan as { valideDu: string }).valideDu
+  if (publie?.valideDu && publie.valideDu !== nouveauDu && !charge.remplacerAutrePlan) {
+    return c.json(
+      {
+        erreur: 'plan-different-publie',
+        publieDepuis: publie.valideDu,
+        recu: nouveauDu,
+        quoiFaire:
+          `Le plan publié commence le ${publie.valideDu}, celui reçu le ${nouveauDu} : l'écrire ` +
+          'remplacerait le premier. Éditez le plan publié, ou renvoyez avec ' +
+          '« remplacerAutrePlan »: true si ce remplacement est voulu.',
+      },
+      409,
+    )
   }
 
   // Écrit en base, versionné par horodatage : le client compare la version pour décider
