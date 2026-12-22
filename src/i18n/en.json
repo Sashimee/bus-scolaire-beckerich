@@ -471,7 +471,7 @@
   "limites": {
     "titre": "What this site can do, and what it cannot",
     "intro": "This site is a convenience. It does not replace the official plan and guarantees nothing. Here are its limits, precisely.",
-    "reglementLien": "New school transport rules: 2026/2027 brochure, pages {pages} (official text, not copied)",
+    "reglementLien": "New school transport rules: pages {pages} of the 2026/2027 brochure (official text, not copied)",
     "marcheTitre": "Walking times are estimates",
     "marcheCorps": "The distance is measured as the crow flies, then increased by a third to account for the layout of the streets, at 4.5 km/h. The site knows nothing of pavements, gradients or road crossings. Allow yourself a margin.",
     "arretsTitre": "Some stop positions are approximate",

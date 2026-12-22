@@ -471,7 +471,7 @@
   "limites": {
     "titre": "Was diese Website kann — und was nicht",
     "intro": "Diese Website ist eine Erleichterung. Sie ersetzt den offiziellen Plan nicht und garantiert nichts. Hier sind ihre Grenzen im Einzelnen.",
-    "reglementLien": "Neue Schulbusordnung: Broschüre 2026/2027, Seiten {pages} (offizieller Text, nicht abgeschrieben)",
+    "reglementLien": "Neue Schulbusordnung: Seiten {pages} der Broschüre 2026/2027 (offizieller Text, nicht abgeschrieben)",
     "marcheTitre": "Die Gehzeiten sind Schätzungen",
     "marcheCorps": "Die Entfernung wird in Luftlinie berechnet, um ein Drittel für den Straßenverlauf erhöht, bei 4,5 km/h. Die Website kennt weder Gehwege noch Steigungen noch Straßenquerungen. Planen Sie Puffer ein.",
     "arretsTitre": "Einige Haltestellenpositionen sind ungefähr",

@@ -10,7 +10,7 @@
     "document": "D'Suebelmouk spezial — Schoulorganisatioun 2026 | 2027, pages 10 à 12 (bus), page 4 (campus et horaires de cours)",
     "url": "https://kanner.beckerich.lu/infos/horaires-de-bus",
     "pdf": "plan-bus-2027-campus.pdf",
-    "$notePdf": "Le PDF joint est l'extrait des pages 10 à 12 de la brochure, copie conservée dans docs/sources/suebelmouk-spezial-2026-2027.pdf. La page 12 porte aussi le début du règlement du transport scolaire (pages 12 à 15) : l'application y RENVOIE, elle ne le recopie ni ne le résume.",
+    "$notePdf": "Le PDF joint est l’extrait des pages 10 à 15 de la brochure (numérotation de la brochure : plan p. 10 à 12, règlement p. 12 à 15), copie conservée dans docs/sources/suebelmouk-spezial-2026-2027.pdf. La page 12 porte aussi le début du règlement du transport scolaire (pages 12 à 15, toutes dans le PDF) : l'application y RENVOIE, elle ne le recopie ni ne le résume.",
     "dateReleve": "2026-12-22",
     "confirmePar": "la commune de Beckerich",
     "confirmeLe": "2026-12",
@@ -79,7 +79,7 @@
     {
       "id": "reglement-transport-non-publie-en-ligne",
       "portee": "plan",
-      "question": "La brochure annonce un nouveau règlement du transport scolaire (pp. 12 à 15) et y renvoie. Ni la brochure ni les pages de la commune relevées le 2026-12-22 n'en donnent d'adresse en ligne stable ; l'extrait PDF servi par l'application n'en porte que le début (p. 12).",
+      "question": "La brochure annonce un nouveau règlement du transport scolaire (pp. 12 à 15) et y renvoie. Ni la brochure ni les pages de la commune relevées le 2026-12-22 n'en donnent d'adresse en ligne stable ; le PDF servi par l'application les reproduit (pages 12 à 15 de la brochure).",
       "hypothese": "L'application indique où lire le règlement (brochure, pages 12 à 15) sans le recopier ni le résumer : une règle disciplinaire qui dériverait est pire que pas de résumé.",
       "aVerifierAupres": "Commune de Beckerich"
     }
