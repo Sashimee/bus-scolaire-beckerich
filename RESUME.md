@@ -20,21 +20,29 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - **/loop autonome lancé le 2026-12-22** (Orchestrator) : décisions tranchées par l'agent,
   notées « decided-by-agent, Alex may revise » dans l'issue ou la PR ; au plus 2 agents ;
   travail lourd seulement quand la charge ≤ 12.
-- En cours (2026-12-22) : **PR #40** = lot T01 (#21, CI sur PR/dev) + T02 (#22,
-  vulnérabilités ; nodemailer 10.6.7, audit 0 en local). PR #39 fermée, reprise dans #40.
-  Avant fusion : CI verte, suites locales + banc navigateur quand la charge le permet.
-- En cours : agent T10 (#25, relevé plan campus) sur `feat/25-plan-campus-2027`, agent
-  T04 (#24, fixtures d'état familial) sur `test/24-fixtures-etat`, tous deux depuis
-  `origin/dev`. Leurs PR s'ouvrent à leur retour.
+- En cours (2026-12-22) : **PR #40** = T01 (#21) + T02 (#22). nodemailer 10.6.7 typé par
+  ses propres déclarations (3423dfe) ; local : typecheck propre, serveur 166/166 sur
+  PostgreSQL réel, build OK. Reste : CI verte, banc navigateur, puis fusion squash.
+- **PR #41** (T10, #25, plan campus) : porte `verificateur-donnees` FAIL sur un point —
+  textes i18n des trois incertitudes manquants ; l'agent T10 les ajoute avec un test.
+  Puis porte `gardien-donnees-familles`. Fusion après #40.
+- **PR #44** (T04, #24, fixtures) : porte `auditeur-moteur` en cours. Fusion après #40.
+  Trouvailles déposées : #42 (perturbation → arrêt inconnu → page blanche), #43 (cache
+  d'horaires ancien masque le plan 2027) ; note `ecoles.json` sur #26. **#42 et #43
+  avant T15.**
 - Next : T03 (#23, sauvegarde base — accès prod), T11 → T12 → T13 → T14 → T15 (**en
   production le 2026-12-30 au plus tard**, rentrée le 2027-01-04).
 
 ## State
 
-- `main` = 672ca25, `dev` = 20552ba. Branches : `fix/22-vulnerabilites` (PR #40,
-  contient `ci/21-controles-pr-dev`).
+- `main` = 672ca25, `dev` = 20552ba. Branches : `fix/22-vulnerabilites` (PR #40, 3423dfe),
+  `feat/25-plan-campus-2027` (PR #41), `test/24-fixtures-etat` (PR #44).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
+- Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
+  `python3 donnees.py <dépôt> out "<phase>" "<maintenant>" <tâches-agents>` (script hors
+  dépôt, scratchpad de session `tableau/`), téléverser les 4 JSON (`asset: true`), puis
+  mettre à jour `datasets/<id>.source.url` + `updated` par ArtifactData.
 - Les agents de `.claude/agents/` nouveaux (sur `dev`) ne sont pas encore chargés comme
   types : ils sont lancés en `general-purpose` avec leur fichier comme consigne.
 
