@@ -53,6 +53,13 @@ export function Limites() {
           <li>
             {vacances.source.intitule} — <a href={vacances.source.url}>men.public.lu</a>
           </li>
+          {plan.source.reglement && (
+            <li>
+              <a href={`${import.meta.env.BASE_URL}${plan.source.pdf}`}>
+                {t('limites.reglementLien', { pages: plan.source.reglement.pages })}
+              </a>
+            </li>
+          )}
           <li>OpenStreetMap (ODbL)</li>
         </ul>
       </section>

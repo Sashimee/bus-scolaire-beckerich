@@ -326,7 +326,8 @@
     "depart-midi-vendredi-hall-sportif": "Der vorherige Plan nannte freitags eine Abfahrt an der Sporthalle; der Plan 2026/2027 sagt das nicht mehr. Die Anwendung folgt dem geltenden Plan: Abfahrt an der Schule Noerdange. Bei der Gemeinde nachzufragen.",
     "aller-3-horaires-non-publies": "Der offizielle Plan nennt für den „Aller Bus 3“ nur die Abfahrtszeit in Huttange, nicht die Zeiten am Campus, in Elvange und in Noerdange. Die Anwendung errät sie nicht. Bei der Gemeinde nachzufragen.",
     "huttange-aller-1-tous-cycles": "Der vorherige Plan behielt die Haltestelle Huttange des „Aller Bus 1“ den Kindern des Zyklus 3 vor; der Campus-Plan sagt das nicht mehr. Die Anwendung öffnet sie deshalb allen Zyklen. Bei der Gemeinde nachzufragen.",
-    "fin-de-validite-non-publiee": "Die Broschüre kündigt eine zweite Phase des Campus an, ohne Datum. Die Anwendung nimmt an, dass dieser Plan bis zum Ende des Schuljahres am 15. Juli 2027 gilt. Bei der Gemeinde nachzufragen."
+    "fin-de-validite-non-publiee": "Die Broschüre kündigt eine zweite Phase des Campus an, ohne Datum. Die Anwendung nimmt an, dass dieser Plan bis zum Ende des Schuljahres am 15. Juli 2027 gilt. Bei der Gemeinde nachzufragen.",
+    "reglement-transport-non-publie-en-ligne": "Der offizielle Plan verweist auf die neue Schulbusordnung (Broschüre 2026/2027), doch die Gemeinde veröffentlicht sie unseres Wissens unter keiner beständigen Online-Adresse. Die Anwendung gibt sie weder wieder noch fasst sie zusammen: Maßgeblich ist allein der offizielle Text. Bei der Gemeinde nachzufragen."
   },
   "calendrier": {
     "titre": "Zum Kalender hinzufügen",
@@ -470,6 +471,7 @@
   "limites": {
     "titre": "Was diese Website kann — und was nicht",
     "intro": "Diese Website ist eine Erleichterung. Sie ersetzt den offiziellen Plan nicht und garantiert nichts. Hier sind ihre Grenzen im Einzelnen.",
+    "reglementLien": "Neue Schulbusordnung: Broschüre 2026/2027, Seiten {pages} (offizieller Text, nicht abgeschrieben)",
     "marcheTitre": "Die Gehzeiten sind Schätzungen",
     "marcheCorps": "Die Entfernung wird in Luftlinie berechnet, um ein Drittel für den Straßenverlauf erhöht, bei 4,5 km/h. Die Website kennt weder Gehwege noch Steigungen noch Straßenquerungen. Planen Sie Puffer ein.",
     "arretsTitre": "Einige Haltestellenpositionen sind ungefähr",

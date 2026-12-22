@@ -15,7 +15,8 @@
     "confirmePar": "la commune de Beckerich",
     "confirmeLe": "2026-12",
     "confirmationOrale": false,
-    "noteConfirmation": "Brochure publiée par la commune en décembre 2026, relevée deux fois indépendamment (couche texte du PDF, puis lecture de la page) : les 110 heures concordent."
+    "noteConfirmation": "Brochure publiée par la commune en décembre 2026, relevée deux fois indépendamment (couche texte du PDF, puis lecture de la page) : les 110 heures concordent.",
+    "reglement": { "pages": "12 à 15" }
   },
 
   "horairesEcole": {
@@ -73,6 +74,13 @@
       "portee": "plan",
       "question": "La brochure ne dit pas jusqu'à quand ces horaires valent. Elle annonce seulement que la planification d'une seconde phase du campus, qui accueillera « à terme » les cycles 2 à 4, débutera « prochainement » (p. 6).",
       "hypothese": "Le plan est tenu pour valable jusqu'à la fin de l'année scolaire, le 15 juillet 2027. Au-delà, l'application se déclare périmée plutôt que de supposer que rien n'a changé.",
+      "aVerifierAupres": "Commune de Beckerich"
+    },
+    {
+      "id": "reglement-transport-non-publie-en-ligne",
+      "portee": "plan",
+      "question": "La brochure annonce un nouveau règlement du transport scolaire (pp. 12 à 15) et y renvoie. Ni la brochure ni les pages de la commune relevées le 2026-12-22 n'en donnent d'adresse en ligne stable ; l'extrait PDF servi par l'application n'en porte que le début (p. 12).",
+      "hypothese": "L'application indique où lire le règlement (brochure, pages 12 à 15) sans le recopier ni le résumer : une règle disciplinaire qui dériverait est pire que pas de résumé.",
       "aVerifierAupres": "Commune de Beckerich"
     }
   ],
