@@ -8,6 +8,7 @@ import type { Cycle, Enfant, Foyer, Jour, RepasMidi, UsageBus } from './types'
 import { JOURS } from './types'
 import { deduireInscriptions } from './plan'
 import { oublierAgendas, oublierJeton } from './agenda/google'
+import { CLE_PREFERENCE, resilierAbonnementAppareil } from './notifications'
 
 const CLE_FOYER = 'bus-beckerich.foyer'
 const CLE_LANGUE = 'bus-beckerich.langue'
@@ -138,18 +139,26 @@ export const avertissementAccepte = (): boolean => lire(CLE_AVERTISSEMENT, false
 export const accepterAvertissement = (): void => ecrire(CLE_AVERTISSEMENT, true)
 
 /** Efface toutes les données locales, sur demande explicite du parent. */
-export function toutEffacer(): void {
+export async function toutEffacer(): Promise<void> {
   // Les agendas Google créés par l'application ne vivent pas ici, mais leurs
   // identifiants sont bien des données locales : les laisser derrière ferait réécrire
   // dans des agendas dont le parent croyait avoir coupé tout lien. La session Google
   // aussi : depuis qu'elle survit à la fermeture, l'oublier fait partie de l'effacement.
   oublierAgendas()
   oublierJeton()
-  for (const cle of [CLE_FOYER, CLE_LANGUE, CLE_AVERTISSEMENT]) {
+  for (const cle of [CLE_FOYER, CLE_LANGUE, CLE_AVERTISSEMENT, CLE_PREFERENCE]) {
     try {
       localStorage.removeItem(cle)
     } catch {
       /* rien à faire */
     }
+  }
+  // Après l'effacement local, jamais avant : une panne réseau ne doit pas le retarder.
+  // La promesse ne rejette pas, pour que l'appelant recharge quoi qu'il arrive — c'est
+  // le cas de la barrière d'erreur, où rien d'autre ne se rattrape.
+  try {
+    await resilierAbonnementAppareil()
+  } catch (erreur) {
+    console.error('Abonnement aux notifications non résilié', erreur)
   }
 }

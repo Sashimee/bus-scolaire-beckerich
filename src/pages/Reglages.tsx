@@ -156,8 +156,9 @@ export function Reglages() {
           className="bouton bouton--danger"
           onClick={() => {
             if (confirm(t('reglages.effacerConfirmation'))) {
-              toutEffacer()
-              window.location.href = import.meta.env.BASE_URL
+              void toutEffacer().then(() => {
+                window.location.href = import.meta.env.BASE_URL
+              })
             }
           }}
         >
