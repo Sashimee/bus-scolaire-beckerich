@@ -1,7 +1,7 @@
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
-import { AvisChangement, PresencesHorsLimites } from './Trajets'
-import { arretCoteFamille, changementDeLaSemaine, destinationTrajet, nomArret } from '../lib/affichage'
+import { PresencesHorsLimites } from './Trajets'
+import { arretCoteFamille, avisDuFoyer, dateLisible, destinationTrajet, nomArret } from '../lib/affichage'
 import { siteDuCycle } from '../lib/donnees'
 import { usePlanDuJour } from '../horloge'
 import { aucunBus, contexteDeLaSemaine, semaineEnfant, type ContexteEnfant } from '../lib/plan'
@@ -40,15 +40,20 @@ function grouper<T>(elements: T[]): T[][] {
   return pages
 }
 
-/** L'avis de bascule d'un enfant, une fois en tête de feuille et non dans chaque cellule. */
-function AvisDeLEnfant({ ctx }: { ctx: ContexteEnfant }) {
-  const avis = changementDeLaSemaine(semaineEnfant(ctx))
+/** Une ligne pour tout le foyer : le détail par enfant ferait déborder la feuille sur une 2e page. */
+function AvisDuFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
+  const { t, langue } = useT()
+  const avis = avisDuFoyer(contextes)
   if (!avis) return null
   return (
-    <div className="fiche__note">
-      <strong>{ctx.enfant.prenom}</strong>
-      <AvisChangement changement={avis} />
-    </div>
+    <p className="fiche__note">
+      <strong>
+        {t('changement.ficheFoyer', {
+          date: dateLisible(avis.du, langue),
+          prenoms: new Intl.ListFormat(langue, { type: 'conjunction' }).format(avis.prenoms),
+        })}
+      </strong>
+    </p>
   )
 }
 
@@ -176,9 +181,7 @@ export function FicheFoyer({ contextes: contextesRecus }: { contextes: ContexteE
             </p>
           </header>
 
-          {page.map((ctx) => (
-            <AvisDeLEnfant ctx={ctx} key={ctx.enfant.id} />
-          ))}
+          <AvisDuFoyer contextes={page} />
 
           <table className="fiche__tableau fiche-foyer__tableau">
             <thead>

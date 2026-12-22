@@ -64,6 +64,7 @@ function monter(adresse: Adresse, enfants: Enfant[], date: string) {
 }
 
 const TITRE_AVIS = fr.changement.titre.replace('{date}', '4 janvier 2027')
+const LIGNE_AVIS = fr.changement.ficheFoyer.replace('{date}', '4 janvier 2027').replace('{prenoms}', 'lea')
 
 const TONTELERWEE: Adresse = { libelle: '1, Tontelerwee', localite: 'Oberpallen', coord: [49.73004, 5.84092] }
 
@@ -73,19 +74,24 @@ describe('la feuille du foyer', () => {
   it('porte l’avis de bascule d’un enfant dont l’école change', () => {
     monter(AM_KIEM, [enfant('lea', 'c1')], '2027-01-05')
 
-    expect(screen.getAllByText(TITRE_AVIS).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(LIGNE_AVIS)).toHaveLength(1)
   })
 
   it('porte l’avis aussi le samedi qui précède la bascule, pour la semaine suivante', () => {
     monter(AM_KIEM, [enfant('lea', 'c1')], '2027-01-02')
 
-    expect(screen.getAllByText(TITRE_AVIS).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(LIGNE_AVIS)).toHaveLength(1)
   })
 
-  it('porte l’avis une seule fois par enfant, en tête, et non dans chaque cellule', () => {
-    monter(AM_KIEM, [enfant('lea', 'c1'), enfant('tom', 'c4')], '2027-01-05')
+  it('porte une seule ligne d’avis pour un foyer de trois enfants, sans le détail de chacun', () => {
+    monter(AM_KIEM, [enfant('lea', 'c1'), enfant('tom', 'c4'), enfant('zoe', 'c2')], '2027-01-05')
 
-    expect(screen.getAllByText(TITRE_AVIS).length).toBeLessThanOrEqual(2)
+    const ligne = fr.changement.ficheFoyer
+      .replace('{date}', '4 janvier 2027')
+      .replace('{prenoms}', 'lea, tom et zoe')
+    expect(screen.getAllByText(ligne)).toHaveLength(1)
+    expect(screen.queryAllByText(TITRE_AVIS)).toHaveLength(0)
+    expect(screen.queryAllByText(/Jusqu'au 18 décembre/)).toHaveLength(0)
   })
 
   it('le samedi 2027-01-02, l’en-tête de l’enfant porte l’arrêt du campus, non « à pied »', () => {
@@ -99,6 +105,7 @@ describe('la feuille du foyer', () => {
   it('ne porte aucun avis hors de la fenêtre', () => {
     monter(AM_KIEM, [enfant('lea', 'c1')], '2026-10-05')
 
+    expect(screen.queryAllByText(LIGNE_AVIS)).toHaveLength(0)
     expect(screen.queryAllByText(TITRE_AVIS)).toHaveLength(0)
   })
 

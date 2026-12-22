@@ -1058,6 +1058,7 @@
     "ayantRecu": "{ayantRecu} ont déjà reçu une notification. Les autres n'ont jamais rien reçu — un abonnement reste enregistré tant que le service de push ne l'a pas déclaré parti."
   },
   "changement": {
+    "ficheFoyer": "Les horaires changent le {date} pour {prenoms}. Détails dans l'application.",
     "titre": "Changement au {date}",
     "mode": "Façon d'aller à l'école",
     "modePied": "à pied",

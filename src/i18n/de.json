@@ -1058,6 +1058,7 @@
     "ayantRecu": "{ayantRecu} haben bereits eine Benachrichtigung erhalten. Die übrigen haben nie etwas erhalten — eine Anmeldung bleibt gespeichert, bis der Push-Dienst sie für beendet erklärt."
   },
   "changement": {
+    "ficheFoyer": "Die Zeiten ändern sich am {date} für {prenoms}. Details in der App.",
     "titre": "Änderung am {date}",
     "mode": "Weg zur Schule",
     "modePied": "zu Fuß",
