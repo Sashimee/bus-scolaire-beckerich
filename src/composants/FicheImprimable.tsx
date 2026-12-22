@@ -7,7 +7,8 @@ import {
   destinationTrajet,
   nomArret,
 } from '../lib/affichage'
-import { ecoleAPiedMaxMinutesDeclaree, siteDuCycle, plan } from '../lib/donnees'
+import { ecoleAPiedMaxMinutesDeclaree, siteDuCycle } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { aucunBus, contexteDeLaSemaine, semaineEnfant, type ContexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { TypeTrajet } from '../lib/types'
@@ -31,6 +32,7 @@ function libelleDestination(type: TypeTrajet): string {
  * une porte de frigo. Ici, tout tient sur une page, sans couleur, lisible de loin.
  */
 export function FicheImprimable({ ctx: contexteRecu }: { ctx: ContexteEnfant }) {
+  const plan = usePlanDuJour()
   const { t, langue } = useT()
   const ctx = contexteDeLaSemaine(contexteRecu)
   const { enfant } = ctx

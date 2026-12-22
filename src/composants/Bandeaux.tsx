@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useT } from '../i18n'
-import { plan } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { planPerime } from '../lib/affichage'
 import { accepterAvertissement, avertissementAccepte } from '../lib/stockage'
 import { AvertissementInitial } from './AvertissementInitial'
@@ -28,6 +28,7 @@ import { ReceptionPartage, usePartageRecu } from './ReceptionPartage'
  * de geste.
  */
 export function PileBandeaux() {
+  const plan = usePlanDuJour()
   const { t, langueChoisie } = useT()
   const [avertissementVu, setAvertissementVu] = useState(avertissementAccepte)
   const partage = usePartageRecu()

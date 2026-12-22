@@ -279,7 +279,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
   // Les jours sans cours l'après-midi ne sont pas dans la grille : la classe s'y
   // arrête à midi et c'est la question suivante qui décide du repas. Le dire, plutôt
   // que de laisser croire à un oubli.
-  const sansApresMidi = JOURS.filter((j) => !coursApresMidi(j))
+  const sansApresMidi = JOURS.filter((j) => !coursApresMidi(j, date))
 
   return (
     <section className="pile">
@@ -309,7 +309,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
 
 export function SectionSoir({ enfant }: { enfant: Enfant }) {
   const { t } = useT()
-  const { contextes, definirSoir, definirHeureSoir } = useFoyer()
+  const { contextes, definirSoir, definirHeureSoir, date } = useFoyer()
   const ctx = contextes.get(enfant.id) ?? null
   const prenom = enfant.prenom.trim() || t('enfant.sansPrenom')
 
@@ -346,7 +346,7 @@ export function SectionSoir({ enfant }: { enfant: Enfant }) {
         // La règle a déjà été appliquée : reste à dire pourquoi le repas de midi a
         // changé tout seul ce jour-là.
         noteDuJour={(jour) =>
-          !coursApresMidi(jour) && soirDuJour(enfant, jour) === 'relais'
+          !coursApresMidi(jour, date) && soirDuJour(enfant, jour) === 'relais'
             ? t('dillendapp.midiObligatoire')
             : null
         }

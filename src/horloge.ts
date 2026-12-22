@@ -13,6 +13,9 @@
  * elles tournent au clocher, pas trente secondes plus tard.
  */
 import { useEffect, useState } from 'react'
+import { isoDate } from './lib/calendrier'
+import { planAu } from './lib/donnees'
+import type { Plan } from './lib/types'
 
 const MINUTE_MS = 60_000
 
@@ -50,4 +53,20 @@ export function useMaintenant(): Date {
   }, [])
 
   return maintenant
+}
+
+/**
+ * La date locale du jour, qui change toute seule à minuit.
+ *
+ * Un onglet laissé ouvert la nuit du 3 au 4 janvier 2027 doit passer du plan d'avant le
+ * campus à celui du campus sans rechargement : c'est la date, et non celle du
+ * chargement, qui choisit le plan.
+ */
+export function useDateDuJour(): string {
+  return isoDate(useMaintenant())
+}
+
+/** Le plan en vigueur aujourd'hui, jamais figé au chargement. */
+export function usePlanDuJour(): Plan {
+  return planAu(useDateDuJour())
 }

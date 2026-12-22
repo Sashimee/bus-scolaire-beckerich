@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
 import { cycleSansBus, cycles, maisonRelais, repartitionAu } from './donnees'
 import planReel from '../data/plan-2025-2026.json'
 import planCampus from '../data/plan-2026-2027-campus.json'
@@ -93,5 +94,24 @@ describe('horaires de cours du précoce et du cycle 1 au campus (p. 4)', () => {
     for (const c of ['precoce', 'c1'] as const) {
       expect(parCycle[c]).toMatchObject({ matin: avant[c].matin, apresMidi: avant[c].apresMidi })
     }
+  })
+})
+
+describe('le plan figé au chargement', () => {
+  // Un onglet ouvert à minuit gardait l'ancien plan sur tout écran qui lisait `plan`.
+  // Le seul lecteur toléré est l'agenda, en cours de réécriture (#49).
+  const LECTEURS_TOLERES = ['src/lib/agenda/evenements.ts']
+  const importeLePlanFige = /import\s*\{[^}]*\bplan\b[^}]*\}\s*from\s*'[^']*\/donnees'/
+
+  const fichiers = (dossier: string): string[] =>
+    readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {
+      const chemin = `${dossier}/${e.name}`
+      if (e.isDirectory()) return fichiers(chemin)
+      return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [chemin] : []
+    })
+
+  it('n’est lu par aucun module de l’application', () => {
+    const lecteurs = fichiers('src').filter((f) => importeLePlanFige.test(readFileSync(f, 'utf8')))
+    expect(lecteurs.filter((f) => !LECTEURS_TOLERES.includes(f))).toEqual([])
   })
 })

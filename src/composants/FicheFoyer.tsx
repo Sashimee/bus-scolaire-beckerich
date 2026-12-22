@@ -2,7 +2,8 @@ import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { AvisChangement, PresencesHorsLimites } from './Trajets'
 import { arretCoteFamille, changementDeLaSemaine, destinationTrajet, nomArret } from '../lib/affichage'
-import { plan, siteDuCycle } from '../lib/donnees'
+import { siteDuCycle } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { aucunBus, contexteDeLaSemaine, semaineEnfant, type ContexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { Jour, TypeTrajet } from '../lib/types'
@@ -150,6 +151,7 @@ function CelluleJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
  * donc sur le nombre d'enfants, par `data-enfants`.
  */
 export function FicheFoyer({ contextes: contextesRecus }: { contextes: ContexteEnfant[] }) {
+  const plan = usePlanDuJour()
   const { t, langue } = useT()
   const { foyer } = useFoyer()
   if (!contextesRecus.length) return null

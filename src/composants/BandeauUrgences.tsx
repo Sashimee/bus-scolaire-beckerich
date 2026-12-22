@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { useT } from '../i18n'
 import { useUrgences } from '../urgences-contexte'
 import { perturbationsDuJour, messagePerturbation, type Perturbation } from '../lib/urgences'
-import { arretSiConnu, plan } from '../lib/donnees'
+import { arretSiConnu } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { nomArret } from '../lib/affichage'
 
 const CLASSE_GRAVITE = {
@@ -13,6 +14,7 @@ const CLASSE_GRAVITE = {
 
 /** Décrit en une ligne ce que la perturbation change concrètement. */
 export function ResumePerturbation({ p }: { p: Perturbation }) {
+  const plan = usePlanDuJour()
   const { t, langue } = useT()
   const ligne = plan.lignes.find((l) => l.id === p.ligne)
 

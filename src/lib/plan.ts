@@ -17,7 +17,6 @@ import {
   horairesDuCycle,
   incertitude,
   maisonRelaisAu,
-  plan,
   planAu,
   planCouvre,
   versionCorrectionsArrets,
@@ -498,8 +497,8 @@ function incertitudePorteSur(id: string, jour: Jour): boolean {
 
 /** Y a-t-il cours l'après-midi ce jour-là ? Les jours sont les mêmes pour tous les
  *  cycles, seules les heures diffèrent d'un site à l'autre. */
-export function coursApresMidi(jour: Jour, date?: string): boolean {
-  return (date ? planAu(date) : plan).horairesEcole.jours.apresMidi.includes(jour)
+export function coursApresMidi(jour: Jour, date: string = isoDate(new Date())): boolean {
+  return planAu(date).horairesEcole.jours.apresMidi.includes(jour)
 }
 
 /**

@@ -19,7 +19,7 @@ import { perturbationsDuJour } from '../lib/urgences'
 export function Semaine() {
   const { t } = useT()
   const { id } = useParams()
-  const { foyer, contextes } = useFoyer()
+  const { foyer, contextes, date } = useFoyer()
   // Posé par `/configurer` quand l'enfant vient d'être calqué sur son aîné.
   const repriseDe = (useLocation().state as { repriseDe?: string } | null)?.repriseDe
   const { urgences } = useUrgences()
@@ -213,7 +213,7 @@ export function Semaine() {
                 {matinDuJour(enfant, jour) !== 'bus' && (
                   <span className="etiquette">{t(`matin.${matinDuJour(enfant, jour)}Court`)}</span>
                 )}
-                {coursApresMidi(jour) && midiDuJour(enfant, jour) !== 'maison' && (
+                {coursApresMidi(jour, date) && midiDuJour(enfant, jour) !== 'maison' && (
                   <span className="etiquette">{t(`midi.${midiDuJour(enfant, jour)}Court`)}</span>
                 )}
                 {soirDuJour(enfant, jour) !== 'bus' && (

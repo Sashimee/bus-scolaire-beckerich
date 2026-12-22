@@ -1,10 +1,12 @@
 import { useT } from '../i18n'
-import { ecoleAPiedMaxMinutesDeclaree, plan, vacances } from '../lib/donnees'
+import { ecoleAPiedMaxMinutesDeclaree, vacances } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { sourceAdresses } from '../lib/adresses'
 import { ADRESSE_CONTACT, lienContact } from '../lib/contact'
 
 /** Ce que le site sait faire, et surtout ce qu'il ne sait pas faire. */
 export function Limites() {
+  const plan = usePlanDuJour()
   const { t } = useT()
 
   const sections = [
@@ -69,6 +71,7 @@ export function Limites() {
 
 /** Mentions d'indépendance. Rendues à partir des données, jamais écrites en dur. */
 export function Independance() {
+  const plan = usePlanDuJour()
   const { t, langue } = useT()
 
   return (

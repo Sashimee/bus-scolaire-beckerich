@@ -102,13 +102,12 @@ export function ecoleAPiedMaxMinutesDeclaree(): number | undefined {
 }
 
 /**
- * Le plan d'aujourd'hui, pour les écrans qui n'ont pas de date à eux (pied de page,
- * page « Plan », éditeurs, serveur). `let` : il change quand un plan est remplacé. Le
- * moteur ne le lit jamais : il passe par `planAu(date)`.
+ * Le plan du jour où il a été calculé (chargement, ou dernier remplacement) : FIGÉ au-delà.
+ * Un onglet ouvert à minuit le garderait, d'où l'interdiction de le lire dans l'interface
+ * (`usePlanDuJour`) comme dans le moteur (`planAu(date)`).
  *
- * Aucun module ne lit `plan` au moment de son chargement : toutes les lectures sont dans
- * des fonctions ou des rendus, postérieures au remplacement, qui a lieu AVANT le montage
- * de React. Un binding `let` d'un module ES est vivant.
+ * Il ne subsiste que pour `agenda/evenements.ts`, que le chantier #49 réécrit : il
+ * disparaîtra avec lui. `donnees.test.ts` interdit à tout autre fichier de le lire.
  */
 export let plan: Plan = planAu(aujourdhuiIso())
 

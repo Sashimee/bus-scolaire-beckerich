@@ -5,7 +5,8 @@ import { Assistant, type Etape } from './Assistant'
 import { ResumePerturbation } from './BandeauUrgences'
 import { useUrgences } from '../urgences-contexte'
 import { useBlocageRechargement } from '../rechargement-contexte'
-import { arrets, plan } from '../lib/donnees'
+import { arrets } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { nomArret } from '../lib/affichage'
 import {
   cleErreur,
@@ -48,6 +49,7 @@ const jourIso = (decalage = 0) => {
  */
 export function EditeurPerturbations({ session }: { session: SessionCompte }) {
   const { t, langue } = useT()
+  const plan = usePlanDuJour()
   const { urgences, rafraichir } = useUrgences()
 
   const [indice, setIndice] = useState(0)
@@ -76,7 +78,7 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
 
   const servicesDeLaLigne = useMemo(
     () => plan.lignes.find((l) => l.id === ligne)?.services ?? [],
-    [ligne],
+    [ligne, plan],
   )
 
   const dates = useMemo(() => {
