@@ -128,7 +128,7 @@ export const ETATS_FOYER: readonly EtatFoyerHistorique[] = [
           periscolaire: true,
           dillendappDepuis: semaine<string | null>(null, { lundi: '07:15' }),
           dillendappJusqua: semaine<string | null>(null, { lundi: '17:30' }),
-          adresses: { mardi: { matin: ARRET_OP_DER_HALTE_COMME_ADRESSE } },
+          adresses: { mardi: { matin: AM_KIEM } },
         },
         {
           id: 'me03d8w1-1',
@@ -150,7 +150,7 @@ export const ETATS_FOYER: readonly EtatFoyerHistorique[] = [
   },
   {
     commit: 'c2513d4',
-    forme: 'un sens revenu au domicile reste écrit `null` à côté de l’autre',
+    forme: 'l’arrêt choisi comme adresse ; un sens revenu au domicile reste écrit `null`',
     stocke: {
       adresse: DIKRECHERSTROOSS,
       enfants: [
@@ -163,7 +163,10 @@ export const ETATS_FOYER: readonly EtatFoyerHistorique[] = [
           periscolaire: false,
           dillendappDepuis: semaine(null),
           dillendappJusqua: semaine(null),
-          adresses: { jeudi: { matin: null, soir: KIERCHEWEE } },
+          adresses: {
+            mardi: { matin: ARRET_OP_DER_HALTE_COMME_ADRESSE },
+            jeudi: { matin: null, soir: KIERCHEWEE },
+          },
         },
       ],
     },
@@ -184,7 +187,7 @@ export const ETATS_FOYER: readonly EtatFoyerHistorique[] = [
           periscolaire: true,
           dillendappDepuis: semaine<string | null>(null, { lundi: '07:15' }),
           dillendappJusqua: semaine<string | null>(null, { lundi: '17:30' }),
-          adresses: { mardi: { matin: ARRET_OP_DER_HALTE_COMME_ADRESSE } },
+          adresses: { mardi: { matin: AM_KIEM } },
           periscolaireMidi: true,
           periscolaireHorsMidi: true,
         },

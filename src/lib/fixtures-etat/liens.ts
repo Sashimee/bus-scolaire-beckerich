@@ -123,7 +123,7 @@ export const LIENS_HISTORIQUES: readonly LienHistorique[] = [
     // Le format 4 est aussi celui que deba430 (lot 11) a durci sans le changer.
     version: 4,
     commit: '546df1e',
-    code: 'WzQsIjIsIFPDq2xsZXJzdHJvb3NzIiwiU2Nod2VpY2giLDQ5LjcyMDkzLDUuOTIxNzcsW1siTm9yYSIsMiwiZG1tbW0iLCJiYmJiYiIsWyIxNzozMCIsbnVsbCxudWxsLG51bGwsbnVsbF0sMSxbIjA3OjE1IixudWxsLG51bGwsbnVsbCxudWxsXSxbbnVsbCxbWyJIb3ZlbGFuZ2UgwrcgT3AgZGVyIEhhbHRlIiwiSG92ZWxhbmdlIiw0OS43MjUsNS45MDAwOV0sbnVsbF0sbnVsbCxbbnVsbCxbIjI4LCBLaWVyY2hld2VlIiwiT2JlcnBhbGxlbiIsNDkuNzMwNzgsNS44NDAyMl1dLG51bGxdXSxbIkpvbmEiLDQsIm1tbW1tIiwiYmJiYmEiLFtudWxsLG51bGwsbnVsbCxudWxsLG51bGxdLDAsW251bGwsbnVsbCxudWxsLG51bGwsbnVsbF0sbnVsbF1dXQ',
+    code: 'WzQsIjIsIFPDq2xsZXJzdHJvb3NzIiwiU2Nod2VpY2giLDQ5LjcyMDkzLDUuOTIxNzcsW1siTm9yYSIsMiwiZG1tbW0iLCJiYmJiYiIsWyIxNzozMCIsbnVsbCxudWxsLG51bGwsbnVsbF0sMSxbIjA3OjE1IixudWxsLG51bGwsbnVsbCxudWxsXSxbbnVsbCxbWyI3NywgQW0gS2llbSIsIkhvdmVsYW5nZSIsNDkuNzI0NzgsNS45MDAzOF0sbnVsbF0sbnVsbCxbbnVsbCxbIjI4LCBLaWVyY2hld2VlIiwiT2JlcnBhbGxlbiIsNDkuNzMwNzgsNS44NDAyMl1dLG51bGxdXSxbIkpvbmEiLDQsIm1tbW1tIiwiYmJiYmEiLFtudWxsLG51bGwsbnVsbCxudWxsLG51bGxdLDAsW251bGwsbnVsbCxudWxsLG51bGwsbnVsbF0sbnVsbF1dXQ',
     adresse: SELLERSTROOSS,
     enfants: [
       {
@@ -134,13 +134,7 @@ export const LIENS_HISTORIQUES: readonly LienHistorique[] = [
         dillendappDepuis: semaine<string | null>(null, { lundi: '07:15' }),
         dillendappJusqua: semaine<string | null>(null, { lundi: '17:30' }),
         adresses: {
-          mardi: {
-            matin: {
-              libelle: 'Hovelange · Op der Halte',
-              localite: 'Hovelange',
-              coord: [49.725, 5.90009],
-            },
-          },
+          mardi: { matin: AM_KIEM },
           jeudi: { soir: KIERCHEWEE },
         },
         inscriptions: { midi: true, horsMidi: true },

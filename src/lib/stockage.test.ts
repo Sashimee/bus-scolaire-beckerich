@@ -160,7 +160,11 @@ describe('foyers enregistrés par les versions antérieures', () => {
 
       it('calcule encore la semaine de chaque enfant', () => {
         const relu = relire()
-        if (relu.adresse) semaineCalculable(relu)
+        // Seul le foyer vide du premier lancement n'a pas d'adresse : l'application n'a
+        // jamais permis d'ajouter un enfant avant le domicile.
+        if (relu.enfants.length === 0) return
+        expect(relu.adresse).not.toBeNull()
+        semaineCalculable(relu)
       })
     })
   }
