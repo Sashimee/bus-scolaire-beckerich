@@ -190,7 +190,7 @@ async function publierHoraires(c: Context) {
   // campus lui rendrait les horaires d'usine). On refuse, sauf demande explicite.
   const publie = (await lireDocument('horaires'))?.contenu as { valideDu?: string } | undefined
   const nouveauDu = (charge.plan as { valideDu: string }).valideDu
-  if (publie?.valideDu && publie.valideDu !== nouveauDu && !charge.remplacerAutrePlan) {
+  if (publie?.valideDu && publie.valideDu !== nouveauDu && charge.remplacerAutrePlan !== true) {
     return c.json(
       {
         erreur: 'plan-different-publie',

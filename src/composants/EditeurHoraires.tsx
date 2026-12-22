@@ -4,7 +4,7 @@ import { useBlocageRechargement } from '../rechargement-contexte'
 import { plan } from '../lib/donnees'
 import { nomArretParId } from '../lib/affichage'
 import { validerPlan, type Probleme } from '../lib/validation'
-import { ErreurEdition, publierPlan, type MotifEdition } from '../lib/edition'
+import { ErreurEdition, publierPlan, type MotifEdition, type PlanAutrePeriode } from '../lib/edition'
 import type { SessionCompte } from '../lib/comptes'
 import type { Plan } from '../lib/types'
 
@@ -31,7 +31,14 @@ const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/
  * `validerPlan()` que celui utilisé ici. La validation côté navigateur sert à montrer
  * les problèmes tout de suite ; c'est celle du serveur qui fait autorité.
  */
-export function EditeurHoraires({ session }: { session: SessionCompte }) {
+export function EditeurHoraires({
+  session,
+  publier: publierAuServeur = publierPlan,
+}: {
+  session: SessionCompte
+  /** Injectable pour les tests ; en production, l'appel réel au serveur. */
+  publier?: typeof publierPlan
+}) {
   const { t } = useT()
 
   const [ligneId, setLigneId] = useState(plan.lignes[0]?.id ?? '')
@@ -40,6 +47,8 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
   const [motif, setMotif] = useState<MotifEdition | null>(null)
   const [problemes, setProblemes] = useState<Probleme[]>([])
   const [publie, setPublie] = useState(false)
+  /** Renseigné quand le serveur refuse d'écraser un plan d'une autre période, en attente du choix de l'agent. */
+  const [autrePeriode, setAutrePeriode] = useState<PlanAutrePeriode | null>(null)
 
   useBlocageRechargement(retouches.length > 0 && !publie, 'commune-horaires')
 
@@ -51,6 +60,8 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
 
   const retoucher = (service: string, indice: number, arret: string, avant: string | null, apres: string) => {
     setPublie(false)
+    // Une confirmation donnée pour d'anciennes retouches ne vaut pas pour les nouvelles.
+    setAutrePeriode(null)
     setRetouches((liste) => {
       const autres = liste.filter((r) => !(r.service === service && r.indice === indice))
       // Revenir à la valeur d'origine efface la retouche : le diff ne doit montrer
@@ -80,9 +91,10 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
 
   const invalides = retouches.filter((r) => !HEURE.test(r.apres))
 
-  const publier = async () => {
+  const publier = async (remplacerAutrePlan = false) => {
     setOccupe(true)
     setMotif(null)
+    setAutrePeriode(null)
     setProblemes([])
 
     // Validation locale d'abord : montrer les problèmes sans attendre l'aller-retour.
@@ -95,10 +107,11 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
     }
 
     try {
-      await publierPlan(
+      await publierAuServeur(
         session,
         planModifie,
         retouches.map((r) => `${r.arret} ${r.avant ?? '—'}→${r.apres}`).join(', '),
+        remplacerAutrePlan,
       )
       setPublie(true)
       setRetouches([])
@@ -106,6 +119,7 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
       if (erreur instanceof ErreurEdition) {
         setMotif(erreur.motif)
         if (erreur.motif === 'plan-invalide') setProblemes((erreur.detail as Probleme[]) ?? [])
+        if (erreur.motif === 'plan-different-publie') setAutrePeriode(erreur.detail as PlanAutrePeriode)
       } else {
         setMotif('inconnu')
       }
@@ -221,7 +235,7 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
           </div>
         )}
 
-        {motif && motif !== 'plan-invalide' && (
+        {motif && motif !== 'plan-invalide' && motif !== 'plan-different-publie' && (
           <div className="encart encart--alerte" role="alert">
             {t(
               `commune.erreur.${
@@ -234,6 +248,31 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
                       : 'inconnu'
               }`,
             )}
+          </div>
+        )}
+
+        {autrePeriode && (
+          <div className="encart encart--attention pile pile--serre" role="alertdialog" aria-labelledby="autre-periode-titre">
+            <div className="encart__titre" id="autre-periode-titre">
+              {t('commune.autrePeriodeTitre')}
+            </div>
+            <p>
+              {t('commune.autrePeriode', {
+                publie: autrePeriode.publieDepuis,
+                edite: autrePeriode.recu,
+              })}
+            </p>
+            <button
+              type="button"
+              className="bouton bouton--primaire"
+              disabled={occupe}
+              onClick={() => void publier(true)}
+            >
+              {t('commune.autrePeriodeRemplacer', { publie: autrePeriode.publieDepuis })}
+            </button>
+            <button type="button" className="bouton bouton--discret" onClick={() => setAutrePeriode(null)}>
+              {t('commune.autrePeriodeRenoncer')}
+            </button>
           </div>
         )}
 
@@ -255,7 +294,10 @@ export function EditeurHoraires({ session }: { session: SessionCompte }) {
         </button>
 
         {retouches.length > 0 && (
-          <button type="button" className="bouton bouton--discret" onClick={() => setRetouches([])}>
+          <button type="button" className="bouton bouton--discret" onClick={() => {
+              setRetouches([])
+              setAutrePeriode(null)
+            }}>
             {t('commune.annulerModifications')}
           </button>
         )}

@@ -228,4 +228,18 @@ describe.skipIf(!avecBase)('le plan se choisit par date, dans le même processus
     expect(((await planEnVigueur('2027-01-04')) as { anneeScolaire?: string }).anneeScolaire).toBe('publie')
     expect(((await planEnVigueur('2027-01-03')) as { anneeScolaire?: string }).anneeScolaire).not.toBe('publie')
   })
+
+  it('un plan publié qui commence STRICTEMENT entre les deux plans embarqués vaut dès sa date', async () => {
+    // Ni égal au plan d'avant le campus ni au campus : seul un `>=` le retient, un `===` le jetterait.
+    await ecrireDocument(
+      'horaires',
+      { ...planAu('2026-12-16'), valideDu: '2026-09-01', anneeScolaire: 'intermediaire' },
+      'v-milieu',
+    )
+    const du = async (date: string) =>
+      (await planEnVigueur(date)) as { valideDu: string; anneeScolaire?: string }
+    expect((await du('2026-12-16')).anneeScolaire).toBe('intermediaire')
+    expect((await du('2026-08-31')).anneeScolaire).not.toBe('intermediaire')
+    expect((await du('2027-01-04')).valideDu).toBe('2027-01-04')
+  })
 })

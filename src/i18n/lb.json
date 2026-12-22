@@ -801,6 +801,10 @@
       "alerte": "Dringend, jidderee bescheeden",
       "alerteAide": "Léist eng Meldung bei den ugemellte Familljen aus."
     },
+    "autrePeriodeTitre": "Dëse Plang ass net dee publizéierten",
+    "autrePeriode": "De Plang, deen elo publizéiert ass, gëllt ab dem {publie}. Dee, deen Dir ännert, gëllt ab dem {edite}. Wann Dir en publizéiert, ERSETZT en de publizéierte Plang: seng Zäiten ginn net méi ugewisen.",
+    "autrePeriodeRemplacer": "Jo, de Plang vum {publie} ersetzen",
+    "autrePeriodeRenoncer": "Neen, näischt publizéieren",
     "erreur": {
       "codeInconnu": "Dëse Code gëtt net erkannt. Kuckt nach eng Kéier no, oder frot e neien un.",
       "tropDeTentatives": "Ze vill Versich. Probéiert an {minutes} Minutten nach eng Kéier.",

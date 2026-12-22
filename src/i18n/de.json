@@ -801,6 +801,10 @@
       "alerte": "Dringend, alle benachrichtigen",
       "alerteAide": "Löst eine Benachrichtigung bei den angemeldeten Familien aus."
     },
+    "autrePeriodeTitre": "Dieser Plan ist nicht der veröffentlichte",
+    "autrePeriode": "Der aktuell veröffentlichte Plan gilt ab dem {publie}. Der Plan, den Sie bearbeiten, gilt ab dem {edite}. Wenn Sie ihn veröffentlichen, ERSETZT er den veröffentlichten Plan: dessen Fahrzeiten werden nicht mehr angezeigt.",
+    "autrePeriodeRemplacer": "Ja, den Plan vom {publie} ersetzen",
+    "autrePeriodeRenoncer": "Nein, nichts veröffentlichen",
     "erreur": {
       "codeInconnu": "Dieser Code wird nicht erkannt. Bitte prüfen oder einen neuen anfordern.",
       "tropDeTentatives": "Zu viele Versuche. Bitte in {minutes} Minuten erneut versuchen.",

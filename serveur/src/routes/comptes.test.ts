@@ -655,6 +655,21 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     expect(apres[0].contenu.valideDu).toBe((ancien as any).valideDu)
   })
 
+  it('ne prend « remplacerAutrePlan » que pour le booléen true, jamais pour une valeur truthy', async () => {
+    const ancien = (await import('../../../src/data/plan-2025-2026.json')).default
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    expect((await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))).status).toBe(200)
+
+    for (const valeur of ['true', 1, 'oui', {}]) {
+      const rep = await poster('/edition/horaires', { plan: ancien, remplacerAutrePlan: valeur }, avecJeton(jeton))
+      expect(rep.status).toBe(409)
+    }
+    const doc = await db`select contenu from document where nom = 'horaires'`
+    expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
+  })
+
   it('refuse un plan invalide sans rien écrire', async () => {
     await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
     const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')

@@ -3,7 +3,7 @@
  * base et non plus depuis des fichiers du dépôt. Contre la vraie application Hono et une
  * vraie base, par `app.request()`.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import postgres from 'postgres'
 
 const SCHEMA = 'essai_publiques'
@@ -70,6 +70,31 @@ describe.skipIf(!avecBase)('lectures publiques', () => {
       const h = await json('/horaires')
       expect(h.version).toBe('embarque')
       expect(h.plan?.lignes?.length ?? 0).toBeGreaterThan(0)
+    })
+
+    describe("plan embarqué choisi à la date d'Europe/Luxembourg", () => {
+      afterEach(() => vi.useRealTimers())
+
+      // Seule `Date` est simulée : le pilote de la base a besoin des vrais minuteurs.
+      const horlogeA = (instant: string) => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date(instant))
+      }
+
+      it("sert l'ancien plan avant le 2027-01-04 et celui du campus ensuite", async () => {
+        horlogeA('2027-01-03T12:00:00Z')
+        expect((await json('/horaires')).plan.valideDu).toBe('2025-09-15')
+        horlogeA('2027-01-04T12:00:00Z')
+        expect((await json('/horaires')).plan.valideDu).toBe('2027-01-04')
+      })
+
+      it('bascule à minuit à Luxembourg, pas à minuit UTC', async () => {
+        // 23:30 UTC le 3 janvier = 00:30 le 4 à Luxembourg : le campus est déjà en vigueur.
+        horlogeA('2027-01-03T23:30:00Z')
+        expect((await json('/horaires')).plan.valideDu).toBe('2027-01-04')
+        horlogeA('2027-01-03T22:59:00Z')
+        expect((await json('/horaires')).plan.valideDu).toBe('2025-09-15')
+      })
     })
 
     it('sert le plan publié, avec sa version', async () => {

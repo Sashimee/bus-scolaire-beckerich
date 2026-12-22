@@ -801,6 +801,10 @@
       "alerte": "Urgent, prévenir tout le monde",
       "alerteAide": "Déclenche une notification chez les familles abonnées."
     },
+    "autrePeriodeTitre": "Ce plan n’est pas celui qui est publié",
+    "autrePeriode": "Le plan actuellement publié commence le {publie}. Celui que vous modifiez commence le {edite}. Le publier REMPLACERA le plan publié : ses horaires ne seront plus servis.",
+    "autrePeriodeRemplacer": "Oui, remplacer le plan du {publie}",
+    "autrePeriodeRenoncer": "Non, ne rien publier",
     "erreur": {
       "codeInconnu": "Ce code n'est pas reconnu. Vérifiez-le, ou demandez-en un nouveau.",
       "tropDeTentatives": "Trop de tentatives. Réessayez dans {minutes} minutes.",
