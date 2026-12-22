@@ -38,18 +38,23 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - **Fusionnées ensuite (2026-12-22)** : #67 (#52, plan du jour vivant à minuit) → eae23f0,
   #72 (#71, une ligne d'avis par foyer, fiche A4 sur une page) → 455adcf, #73 (portée
   Google dite en entier) → 572e3be, #75 (#74) → 1837f8c, #76 (#54, avis d'heure SEA
-  ajustée) → 340f732.
+  ajustée) → 340f732, #78 (#65 m1+m2, tests de publication concurrente) → 031ab57, #79
+  (#55) → cddea8c, #81 (#80, précision d'arrêt redite) → d69a467.
+- **T20 (#31) fait le 2026-12-22 : PR #82 → 1bc0e04** — décisions des retards signalés
+  dans `docs/plan.md` (« Campus 2027 et retards signalés »), portes gardien-vie-privee et
+  gardien-donnees-familles passées en deux tours chacune. T21 et suivantes attendent T15
+  en production. Suite hors champ : #83 (« Tout effacer » garde l'abonnement push).
 - **T14 (#29) fait** : banc 5 PASS + 1 FAIL (#71, corrigé par #72), créneau rendu.
 - **Portes T15 sur `dev`** : gardien-vie-privee PASS (455adcf) ; gardien-donnees-familles
   (572e3be) PASS sur le code, ÉCHEC sur le seul point 5 — aucune sauvegarde de prod récente
   ni restauration éprouvée. 2b levé : la prod sert `version: "embarque"`, aucun plan publié.
-- **En cours (2 agents)** : T03 (#23, developpeur-serveur, sauvegarde et restauration,
-  bloqué sur une invite Docker qui attend Alex) ; #65 m1+m2 (tests de publication
-  concurrente, developpeur-serveur).
+- **En cours (1 agent)** : T03 (#23, developpeur-serveur, sauvegarde et restauration,
+  bloqué sur une invite Docker qui attend Alex). Exigence de la porte vie privée : la
+  sauvegarde exclut `ephemere` et `debit`, rotation sur 14 jours au plus.
 - **Next** : T03 fusionné → sauvegarde de prod + restauration (Alex) → porte
   gardien-mise-en-production → créneau banc T15 auprès de l'Orchestrator → T15 (#30,
-  **en production le 2026-12-30 au plus tard**). Ensuite : #48 (termes pt, locuteur),
-  #55, #65 m3, #69.
+  **en production le 2026-12-30 au plus tard**). Ensuite : T21 (serveur des retards),
+  #83, #48 (termes pt, locuteur), #65 m3, #69.
 - Repli décidé par l'agent (sur #30) : si R82 n'est pas faite le 2026-12-30, T15 part
   avec la suppression d'événements Google désactivée (écritures seules).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
@@ -57,7 +62,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 672ca25, `dev` = 340f732. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
+- `main` = 672ca25, `dev` = 1bc0e04. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
@@ -74,6 +79,12 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   l'agenda des familles.
 - Waiting on Alex: activer la sauvegarde de la base en production et y éprouver une
   restauration (#23 ; la liste sera dans `docs/deploiement.md` une fois la PR fusionnée).
+- Waiting on Alex (avant T21) : réserve 9 de `docs/plan.md` — constater sur la VPS que
+  ni Traefik, ni PostgreSQL (`log_statement = none`), ni la rotation des journaux Docker
+  du conteneur API ne gardent les corps ou adresses des requêtes `/retards`.
+- Waiting on Alex (avant T23) : accepter que la liste de bus d'un abonnement laisse
+  deviner qu'un foyer a des enfants scolarisés et, pour certains bus, son village
+  (décidé par l'agent, R84).
 - Les heures intermédiaires de l'aller bus 3 ne sont pas publiées : incertitude déclarée,
   à confirmer auprès de la commune.
 
