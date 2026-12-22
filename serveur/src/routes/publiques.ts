@@ -17,15 +17,10 @@ import {
   listerPerturbations,
 } from '../stockage/publications.ts'
 import { baseConfiguree } from '../stockage/client.ts'
+import { momentLocal } from '../rappels.js'
 
 /** L'empreinte du plan embarqué, pour que le client distingue « plan d'usine » d'un plan publié. */
 const VERSION_PLAN_EMBARQUE = 'embarque'
-
-/** La date locale du jour, relue à chaque requête : le plan embarqué change le 2027-01-04. */
-function aujourdhuiIso(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 export function monterPubliques(app: Hono): void {
   /**
@@ -62,7 +57,13 @@ export function monterPubliques(app: Hono): void {
   app.get('/horaires', async (c) => {
     const doc = baseConfiguree() ? await lireDocument('horaires') : null
     if (doc) return c.json({ version: doc.version, misAJour: doc.misAJour, plan: doc.contenu })
-    return c.json({ version: VERSION_PLAN_EMBARQUE, misAJour: new Date(0).toISOString(), plan: planAu(aujourdhuiIso()) })
+    // Date d'Europe/Luxembourg, relue à chaque requête : le plan embarqué change le
+    // 2027-01-04, et le fuseau du conteneur (UTC) le ferait basculer une heure trop tard.
+    return c.json({
+      version: VERSION_PLAN_EMBARQUE,
+      misAJour: new Date(0).toISOString(),
+      plan: planAu(momentLocal(new Date()).iso),
+    })
   })
 
   /** Crédits. Le document publié l'emporte ; à défaut, les crédits embarqués. */

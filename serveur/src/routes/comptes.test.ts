@@ -645,14 +645,64 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
 
     const rep = await poster('/edition/horaires', { plan: ancien }, avecJeton(jeton))
     expect(rep.status).toBe(409)
-    expect(((await rep.json()) as any).erreur).toBe('plan-different-publie')
+    const corps = (await rep.json()) as any
+    expect(corps.erreur).toBe('plan-different-publie')
     const doc = await db`select contenu from document where nom = 'horaires'`
     expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
 
-    const voulu = await poster('/edition/horaires', { plan: ancien, remplacerAutrePlan: true }, avecJeton(jeton))
+    expect(corps.publieDepuis).toBe((campus as any).valideDu)
+    const voulu = await poster(
+      '/edition/horaires',
+      { plan: ancien, remplacerPlanDu: corps.publieDepuis },
+      avecJeton(jeton),
+    )
     expect(voulu.status).toBe(200)
     const apres = await db`select contenu from document where nom = 'horaires'`
     expect(apres[0].contenu.valideDu).toBe((ancien as any).valideDu)
+  })
+
+  it("refuse une confirmation périmée : le plan publié a changé depuis, la réponse donne sa nouvelle date", async () => {
+    const ancien = (await import('../../../src/data/plan-2025-2026.json')).default
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    expect((await poster('/edition/horaires', { plan: ancien }, avecJeton(jeton))).status).toBe(200)
+    // L'agent A a lu « plan du 2025-09-15 » ; l'agent B publie ensuite le plan du campus.
+    const intermediaire = { ...(ancien as any), valideDu: '2026-09-01' }
+    const autre = await poster(
+      '/edition/horaires',
+      { plan: intermediaire, remplacerPlanDu: (ancien as any).valideDu },
+      avecJeton(jeton),
+    )
+    expect(autre.status).toBe(200)
+
+    const perime = await poster(
+      '/edition/horaires',
+      { plan: campus, remplacerPlanDu: (ancien as any).valideDu },
+      avecJeton(jeton),
+    )
+    expect(perime.status).toBe(409)
+    expect(((await perime.json()) as any).publieDepuis).toBe('2026-09-01')
+    const doc = await db`select contenu from document where nom = 'horaires'`
+    expect(doc[0].contenu.valideDu).toBe('2026-09-01')
+  })
+
+  it('refuse un « remplacerPlanDu » qui n’est pas une chaîne', async () => {
+    const ancien = (await import('../../../src/data/plan-2025-2026.json')).default
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    expect((await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))).status).toBe(200)
+
+    for (const valeur of [true, 1, {}, ['2027-01-04'], null]) {
+      const rep = await poster('/edition/horaires', { plan: ancien, remplacerPlanDu: valeur }, avecJeton(jeton))
+      expect(rep.status).toBe(400)
+    }
+    // Une chaîne qui n'est pas la date publiée n'ouvre rien non plus.
+    const faux = await poster('/edition/horaires', { plan: ancien, remplacerPlanDu: 'true' }, avecJeton(jeton))
+    expect(faux.status).toBe(409)
+    const doc = await db`select contenu from document where nom = 'horaires'`
+    expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
   })
 
   it('refuse un plan invalide sans rien écrire', async () => {

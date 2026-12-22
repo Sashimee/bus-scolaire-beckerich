@@ -801,6 +801,10 @@
       "alerte": "Urgente, avisar toda a gente",
       "alerteAide": "Desencadeia uma notificação nas famílias inscritas."
     },
+    "autrePeriodeTitre": "Este plano não é o que está publicado",
+    "autrePeriode": "O plano atualmente publicado começa em {publie}. O que está a editar começa em {edite}. Publicá-lo VAI SUBSTITUIR o plano publicado: os seus horários deixam de ser servidos.",
+    "autrePeriodeRemplacer": "Sim, substituir o plano de {publie}",
+    "autrePeriodeRenoncer": "Não, não publicar nada",
     "erreur": {
       "codeInconnu": "Este código não é reconhecido. Verifique-o ou peça um novo.",
       "tropDeTentatives": "Demasiadas tentativas. Tente novamente dentro de {minutes} minutos.",

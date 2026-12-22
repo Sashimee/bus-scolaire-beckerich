@@ -7,7 +7,7 @@
  * l'on était connecté et échoue à la publication suivante.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ErreurEdition, publierPerturbation } from './edition'
+import { ErreurEdition, publierPerturbation, publierPlan } from './edition'
 import type { SessionCompte } from './comptes'
 import type { Perturbation } from './urgences'
 
@@ -79,5 +79,40 @@ describe('publierPerturbation', () => {
       motif: 'reseau',
     })
     expect(sessionStorage.getItem(CLE_SESSION)).not.toBeNull()
+  })
+})
+
+describe('publierPlan, plan d’une autre période', () => {
+  const refus = {
+    erreur: 'plan-different-publie',
+    publieDepuis: '2025-09-15',
+    recu: '2027-01-04',
+  }
+
+  it('distingue le plan d’une autre période d’un conflit à recharger, avec les deux dates', async () => {
+    vi.stubGlobal('fetch', repond(409, refus))
+
+    await expect(publierPlan(session, {}, 'x')).rejects.toMatchObject({
+      motif: 'plan-different-publie',
+      detail: { publieDepuis: '2025-09-15', recu: '2027-01-04' },
+    })
+    expect(sessionStorage.getItem(CLE_SESSION)).not.toBeNull()
+  })
+
+  it('garde « conflit » pour tout autre 409', async () => {
+    vi.stubGlobal('fetch', repond(409, { erreur: 'autre' }))
+    await expect(publierPlan(session, {}, 'x')).rejects.toMatchObject({ motif: 'conflit' })
+  })
+
+  it('n’envoie « remplacerPlanDu » que sur confirmation, avec la date lue', async () => {
+    const envoyer = repond(200, { ok: true })
+    vi.stubGlobal('fetch', envoyer)
+
+    await publierPlan(session, { a: 1 }, 'x')
+    await publierPlan(session, { a: 1 }, 'x', '2025-09-15')
+
+    const corps = envoyer.mock.calls.map((a) => JSON.parse(a[1].body as string))
+    expect(corps[0]).not.toHaveProperty('remplacerPlanDu')
+    expect(corps[1].remplacerPlanDu).toBe('2025-09-15')
   })
 })

@@ -38,6 +38,8 @@ export type MotifEdition =
   | 'charge-invalide'
   | 'plan-invalide'
   | 'conflit'
+  /** Le plan publié couvre une autre période : le remplacer exige une confirmation explicite. */
+  | 'plan-different-publie'
   | 'reseau'
   | 'inconnu'
 
@@ -60,6 +62,12 @@ export function cleErreur(motif: MotifEdition): string {
     default:
       return 'inconnu'
   }
+}
+
+/** Détail d'un `plan-different-publie` : les dates de début (AAAA-MM-JJ) des deux plans. */
+export interface PlanAutrePeriode {
+  publieDepuis: string
+  recu: string
 }
 
 export class ErreurEdition extends Error {
@@ -110,6 +118,14 @@ async function appeler<T>(
   if (motif === 'comptes-non-configures') throw new ErreurEdition('non-activee')
   if (motif === 'charge-invalide') throw new ErreurEdition('charge-invalide', donnees.motifs)
   if (motif === 'plan-invalide') throw new ErreurEdition('plan-invalide', donnees.problemes)
+  // Avant le 409 générique : ce refus-là n'est pas une course entre deux éditeurs, et
+  // « rechargez la page » ne le lèverait jamais.
+  if (motif === 'plan-different-publie') {
+    throw new ErreurEdition('plan-different-publie', {
+      publieDepuis: String(donnees.publieDepuis ?? ''),
+      recu: String(donnees.recu ?? ''),
+    } satisfies PlanAutrePeriode)
+  }
   if (reponse.status === 409) throw new ErreurEdition('conflit')
   throw new ErreurEdition('inconnu', motif)
 }
@@ -134,10 +150,13 @@ export async function publierPlan(
   session: SessionCompte,
   plan: unknown,
   resume: string,
+  remplacerPlanDu?: string,
 ): Promise<void> {
   await appeler('/edition/horaires', session, {
     methode: 'POST',
-    corps: { plan, resume },
+    // La date confirmée ne part que sur confirmation, et c'est celle que l'agent a LUE :
+    // si le plan publié a changé entre-temps, le serveur refuse de nouveau.
+    corps: remplacerPlanDu ? { plan, resume, remplacerPlanDu } : { plan, resume },
   })
 }
 

@@ -801,6 +801,10 @@
       "alerte": "Urgent, tell everyone",
       "alerteAide": "Triggers a notification for subscribed families."
     },
+    "autrePeriodeTitre": "This is not the plan that is published",
+    "autrePeriode": "The plan currently published starts on {publie}. The one you are editing starts on {edite}. Publishing it will REPLACE the published plan: its timetable will no longer be served.",
+    "autrePeriodeRemplacer": "Yes, replace the plan of {publie}",
+    "autrePeriodeRenoncer": "No, publish nothing",
     "erreur": {
       "codeInconnu": "This code is not recognised. Check it, or ask for a new one.",
       "tropDeTentatives": "Too many attempts. Try again in {minutes} minutes.",
