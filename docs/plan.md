@@ -115,7 +115,7 @@ perdue. Elle se raye quand la vérification a été faite, pas avant.
 | R78 | 2026-09-14 | **L'étiquette d'une ligne de bus n'a plus de couleur à elle.** `--accent-2` servait à distinguer « Aller — Bus 1 » d'une étiquette d'heure ; c'était un violet, franchement autre chose que l'accent. La charte de la vitrine n'a pas de troisième couleur à offrir — le corail y est réservé à ce qui presse —, et `--accent-2` prend donc la sarcelle forte : `#a5dedf` en sombre, `#0b3f45` en clair. En thème clair, elle voisine l'encre `#1c2725`. Aucun test ne la garde : `src/contraste.test.ts` ne mesure pas `--accent-2`. | Regarder une semaine réelle en thème clair et dire si la ligne se distingue encore d'une heure. Sinon, lui donner une teinte propre — et l'inscrire dans le test, qui ne la voit pas. |
 | R79 | 2026-09-14 | **Quatre `backdrop-filter` flouttent désormais sous des surfaces opaques.** En reprenant la charte de la vitrine, les cartes cessent d'être des voiles translucides : `--surface` vaut une couleur pleine. Les règles qui posent `backdrop-filter: var(--flou)` sur ces surfaces (quatre endroits dans `src/index.css`) coûtent toujours une couche de composition, pour un effet que plus rien ne laisse voir. Le rail et le voile de dialogue, eux, restent translucides et gardent le leur. | Retirer `backdrop-filter` des règles dont le fond est opaque, puis remesurer au banc que rien ne change à l'écran. Non fait ici : c'est du rendu, pas de la couleur, et le lot ne devait toucher qu'à la palette. |
 | R80 | 2026-09-16 | **Google n'a pas encore vu le site sans `noindex`.** La balise est retirée, `robots.txt` et `sitemap.xml` sont servis, mais l'indexation est un fait que seul Google constate, à son rythme — et Search Console affichait encore le refus au moment du déploiement. Le miroir GitHub Pages, lui, garde `noindex` par `HORS_INDEX=1` : rien ne vérifie que la variable est bien lue par le job `construction`, sinon la CI elle-même. | Dans Search Console, demander l'inspection de `https://app.schoulbus.lu/` après le déploiement, puis soumettre `https://app.schoulbus.lu/sitemap.xml`. Vérifier une fois que `https://sashimee.github.io/bus-scolaire-beckerich/` sert toujours `<meta name="robots" content="noindex">`. |
-| R81 | 2026-12-22 | **La répartition du campus est écrite, datée, mais le moteur ne la lit pas.** `ecoles.json › repartitionsDatees` envoie le précoce, le cycle 1 et le SEA Dillendapp à `beckerich-campus` dès le 2027-01-04 ; `cycles` et `maisonRelais`, que lisent le moteur et `validerPlan`, restent ceux de 2025/2026. Une mise en production sans T12 laisse donc, au 4 janvier, le cycle 1 sur les bus d'Oberpallen. | T12 (#27) fait lire `repartitionAu(date)` au moteur et à `validerPlan` en même temps qu'il passe au plan du campus ; `validation.test.ts` passe alors à `toEqual([])` pour ce plan. |
+| ~~R81~~ | 2026-12-22 | ~~La répartition du campus est écrite, datée, mais le moteur ne la lit pas.~~ **Soldée le 2026-12-22 par T12 (#27)** : le moteur, les recherches après l'école et `validerPlan` lisent `repartitionAu(date)`, et le plan lui-même se choisit par date (`planAu`). Le test du plan du campus passe à `toEqual([])`. | — |
 | ~~R49~~ | 2026-09-07 | ~~La charte graphique n'est pas déployée, et `dev` ne la porte plus.~~ **Tranchée le 2026-09-07** : la charte est abandonnée. `dev` a été remise sur `main` par avance rapide (`db3173e` → `18549fa`, aucun commit perdu) et les quatre commits de `charte-et-pile-dev-2026-08-25` — refonte de `src/index.css`, `LogoBus`, icônes régénérées, `src/contraste.test.ts`, `src/style.test.ts`, pile dev du compose — ne seront pas repris. La branche reste sur GitHub comme trace. L'agent communal verra donc l'apparence actuelle, et c'est assumé. |
 
 ### Mise en service — faite
@@ -3398,3 +3398,117 @@ tranché par T10. Fonction `repartitionAu(date)` dans `src/lib/donnees.ts`, épr
   (règlement, art. 1, p. 13). Ce que cela change aux écrans du précoce relève de T12.
 - Les horaires de cours du précoce et du cycle 1 étaient déjà dans le plan du campus
   (T10) ; ils sont relus et inchangés, et un test les fige.
+
+### T12 — moteur au plan du campus (2026-12-22, #27)
+
+Le moteur choisit le plan ET la répartition des écoles par date : avant le 2027-01-04
+tout foyer calcule comme avant, à partir de ce jour le plan du campus s'applique avec
+`repartitionAu(date)` (cycles et maison relais). `donnees.ts` porte un registre des plans
+embarqués (`planAu`, `remplacerPlan`, `restaurerPlansEmbarques`) ; `contexteEnfant`,
+`arretUtile`, `ajusterDillendapp`, `siteDuCycle`, `arretEcoleDuCycle` et `horairesDuCycle`
+prennent une date **obligatoire**, de sorte que le typecheck trouve chaque appelant.
+Tests : `src/lib/campus.test.ts` (nouveau), plus `validation.test.ts`, `aujourdhui.test.ts`,
+`horaires.test.ts` et `stockage.test.ts` (chaque foyer des fixtures, avant et après).
+
+Décisions de l'agent (Alex peut les revoir) :
+
+- **Un registre de plans, et non un plan unique** : publier un plan 2025/2026 en base ne
+  masque plus celui du campus (remplacement à `valideDu` identique). Sur `version:
+  'embarque'`, le client vide son cache et revient au paquet : #43.
+- **`validerPlan` contrôle toutes les répartitions en vigueur pendant la validité du plan** :
+  un plan qui enjambe le 2027-01-04 doit desservir l'ancienne ET la nouvelle école.
+- **`coursApresMidi` et `horairesDuCycle` lisent le plan de la date** (paramètre de date
+  facultatif pour la première) ; les bornes d'accueil de la maison relais restent celles
+  de `ecoles.json`. Un test avec deux plans aux heures différentes le fige.
+- **La semaine se calcule jour par jour à la date de ce jour** (`semaineEnfant`, via
+  `contexteAu`) : une fiche ouverte le samedi 2027-01-02 montre le lundi 4 au campus. Le
+  contexte porte l'adresse pour pouvoir être recalculé à une autre date.
+- **Règle de la marche, bornée, du plan du campus seulement.** L'enfant va à pied si
+  l'école n'est pas plus loin que l'arrêt le plus proche qui la dessert **et** à au plus
+  T minutes (`marche.ecoleAPiedMaxMinutes` du plan, T = 10, affichée sur « Limites » et
+  déclarée par l'incertitude `marche-a-pied-limite`). Au-delà, il garde le bus et la
+  journée dit « l'école est à N min à pied » (`ecoleTropLoinAPied`). Le plan 2025/2026, qui
+  ne déclare pas `marche`, garde exactement l'ancien comportement (`marcheDirecte`) : un
+  test le fige sur chaque adresse. Au campus : 10 foyers du cycle 1 et 122 du cycle 4
+  marchent (10 minutes au plus). Tranché par l'agent ; **à confirmer par Alex**, ainsi que
+  T = 10.
+- **Un avis de bascule structuré, et non plus une incertitude** (`JourneeEnfant.changement`,
+  titre propre « Changement au 4 janvier »). Il dit, **côté famille seulement**, le mode,
+  l'école et chaque trajet sur deux lignes datées : « Jusqu'au 18 décembre : 07:55 depuis
+  Huttange » puis « Dès le 4 janvier : 07:25 depuis Huttange ». Côté famille : l'arrêt et
+  l'heure de départ à l'aller, l'arrêt et l'heure d'arrivée au retour ; les navettes
+  internes n'y figurent pas. Un côté sans trajet se dit « à pied » ou « pas de bus », plus
+  « aucun trajet ». Un écart d'heure d'au moins 5 minutes (la marge avant le bus) à arrêt
+  identique le déclenche aussi (cycle 2 d'Huttange 07:55 → 07:25). Il est fusionné par
+  semaine (`changementDeLaSemaine`) et affiché **une fois par enfant** : en haut de la
+  semaine, de la fiche imprimable, de chaque enfant de la fiche du foyer, de l'écran du
+  jour. La fenêtre (14 jours avant la bascule au 2027-01-31, `signaler` dans `ecoles.json`,
+  durée choisie par l'agent) se juge sur le jour où l'on **consulte**
+  (`ContexteEnfant.consultation`), non sur la semaine affichée : elle court du 21 décembre
+  au 31 janvier. Quand un même trajet change à des heures différentes selon les jours
+  (cycle 1 d'Oberpallen : retour de midi à 12:05 le mardi et le jeudi, 12:39 les autres
+  jours), chaque ligne porte ses jours : « Retour à la maison, midi (mardi, jeudi) ». Tout trajet
+  ou déplacement à assurer qui ne vaut pas pour tous les jours d'école de la semaine porte
+  ses jours (45 Dikrecherstrooss, cycle 2 au SEA : bus le lundi, mercredi, vendredi ;
+  parent le mardi et le jeudi) ; celui de toute la semaine n'en porte pas. Les noms de
+  jours entre parenthèses sont dans `joursEnLigne` (minuscules en fr et pt ; majuscules
+  en de, lb et en, où le nom de jour en porte). Les variantes d'un trajet restent côte à côte. Les trajets que le parent doit
+  désormais assurer lui-même sont nommés (« Dès le 4 janvier, à votre charge : retour du
+  soir (mardi, jeudi) »). L'ouverture
+  du campus reste « sous réserve » (`campus-ouverture-sous-reserve`), avant comme après la
+  date. L'en-tête de la fiche et de l'écran d'accueil un jour sans école se calcule sur le
+  premier jour d'école de la semaine affichée (`contexteDeLaSemaine`) : le samedi
+  2027-01-02, l'arrêt annoncé est celui du campus. `ecoleTropLoinAPied` se calcule depuis
+  l'adresse du jour (une nounou le mardi), non depuis le domicile. Les bornes du sélecteur
+  d'heure et `ajusterDillendapp` suivent la semaine affichée, ou la prochaine semaine d'école quand celle-ci est
+  entièrement en vacances (`contexteDesLimites`) : le 2026-12-22, le cycle 4 de
+  « 28, Kierchewee » est borné à 07:41, non à 07:50. Le contexte mémorisé de l'avis
+  (`contexteMemorise`) se périme avec le plan et avec les corrections d'arrêts
+  (`versionCorrectionsArrets`). Une date d'école
+  qu'aucun plan ne couvre porte `plan-hors-validite` (`planCouvre`).
+- **Une heure de présence au SEA hors des limites du jour est signalée, jamais recalculée
+  ni réécrite** (`JourneeEnfant.horsLimites`) : aucune navette n'est calculée à partir
+  d'elle (ni retour du soir, ni récupération, ni retour manquant), la valeur stockée reste
+  intacte (stockage local et lien de partage, testés), la marge de 5 minutes avant le bus
+  s'applique toujours. L'écran renvoie vers l'assistant pour corriger l'heure. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
+  cycle 4 à 07:41.
+- **L'écran « Aujourd'hui » garde un trajet sans heure** (l'« Aller Bus 3 ») et l'annonce
+  « horaire non publié » ; il n'est jamais « le prochain départ ». Le moteur ne retient
+  aujourd'hui aucun trajet sans heure pour les 1159 adresses (test sur ce seul état du
+  plan, qui ne dit rien d'un plan futur).
+
+Mesure faite sur les 1159 adresses embarquées, avant/après (`campus.test.ts`). Changements
+de mode à la bascule : précoce 70 de « à pied » à « sans transport » et 11 dans l'autre
+sens ; cycle 1 73 de la marche au bus et 11 du bus à la marche ; cycle 2 8 de la marche au
+bus (Dikrecherstrooss, 11 minutes, au-delà de T) ; cycle 4 122 du bus à la marche ; cycle 3
+aucun. Jours portant l'avis (1159 adresses sur 5 jours) : précoce 5795 (son école change
+chaque jour), cycle 1 5795, cycle 2 1430, cycle 3 2065, cycle 4 1930. Deux choses distinctes
+portent le même nombre : le seuil de 5 minutes qui déclenche l'avis (écart d'heure du côté
+famille) et la marge de sécurité de la maison relais avant le bus
+(`margeAvantBusMinutes`), qui borne la navette interne et les heures de présence. La
+seconde déplace des heures de navette, visibles dans la section interne de la fiche ; son
+effet sur chaque adresse n'a pas été balayé. Le balayage des 1159 adresses
+mémorise les contextes par adresse et par date, et porte un délai explicite de 60 s. Le 2026-10-05 (plan actuel), zéro changement de mode face à origin/dev.
+
+Ce qui n'a pas pu être vérifié, ou reste à faire :
+
+- **Export Google Agenda** (point 4 du gardien) : non traité, #49, **requis avant T15**.
+  Ses identifiants positionnels et l'absence de suppression laissent des événements
+  orphelins au changement de plan ; le correctif n'est ni petit ni sûr.
+- **Les écrans qui affichent « le plan » (page Plan, Infos, pied de page) montrent celui
+  d'aujourd'hui** : avant le 2027-01-04 on n'y voit pas les horaires du campus. La
+  variable `plan` du module est figée à l'ouverture de l'onglet : un onglet ouvert avant
+  minuit au 2027-01-04 garde l'ancien plan jusqu'au rechargement (une dizaine de
+  consommateurs, correctif non trivial : #52). À revoir en T14.
+- **Le serveur est inchangé** : `/horaires` sert un plan seul, que le client ignore quand
+  il vaut `'embarque'` ; `rappels-envoi` lit `plan` à l'import, donc un processus lancé
+  avant le 2027-01-04 garde l'ancien plan jusqu'à son redémarrage. Les rappels, eux, ne
+  dépendent pas des heures d'un service (créneaux fixes selon la période).
+- **Textes lb, pt, en de l'avis de bascule, de la marche et des messages « hors limites »** : les textes lb sont de l'agent et **demandent un locuteur** ; pt et en
+  reprennent le vocabulaire existant et sont à relire.
+- **Les coordonnées du campus sont approximatives** : les marches de 5 minutes (cycle 1,
+  Am Kiem) et de 15 minutes (cycle 4) viennent de ces coordonnées et ne sont pas vérifiées
+  sur le terrain.
+- **L'écran n'a été vu ni dans un navigateur ni sous Safari** : seuls les tests de rendu
+  (jsdom) couvrent l'avis aux familles et les heures hors limites.
+- **Rien n'a été vu dans un navigateur** : banc en T14.

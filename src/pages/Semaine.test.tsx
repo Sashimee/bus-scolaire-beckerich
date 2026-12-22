@@ -7,8 +7,8 @@
  * aucun bus à prendre — ce qui se lit comme une panne, pas comme une bonne nouvelle.
  */
 import { useEffect, useRef } from 'react'
-import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Semaine } from './Semaine'
 import { FournisseurFoyer, useFoyer } from '../etat'
@@ -17,6 +17,8 @@ import { FournisseurUrgences } from '../urgences-contexte'
 import { FournisseurRechargement } from '../rechargement-contexte'
 import { FournisseurInstallation } from '../installation-contexte'
 import fr from '../i18n/fr.json'
+import { AM_KIEM } from '../lib/fixtures-etat/adresses'
+import { contexteEnfant, trajetsDuJour } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { Adresse, Cycle, Enfant, Foyer, Jour, RepasMidi } from '../lib/types'
 
@@ -102,6 +104,12 @@ function monter(foyer: Foyer, id: string) {
 const carteDuJour = (jour: string) =>
   screen.getByRole('heading', { level: 3, name: jour }).closest('section')!
 
+/** Ce que l'écran montre, la fiche imprimable (`.fiche`) exclue : elle porte la même copie. */
+const surEcran = (texte: string) =>
+  screen.queryAllByText(texte).filter((e) => !e.closest('.fiche'))
+
+const TITRE_AVIS = fr.changement.titre.replace('{date}', '4 janvier 2027')
+
 const MIA = enfant('mia', 'Mia', 'c2')
 const TOM = enfant('tom', 'Tom', 'c4')
 const NOE = enfant('noe', 'Noé', 'precoce')
@@ -155,6 +163,78 @@ describe('l’enfant qui va à l’école à pied', () => {
     monter({ adresse: DEVANT_LECOLE, enfants: [TOM] }, 'tom')
 
     expect(screen.queryAllByRole('link', { name: fr.agenda.lienDepuisFiche })).toHaveLength(0)
+  })
+})
+
+/*
+ * Le jour de la bascule, l'enfant qui n'avait pas de bus et n'en a toujours pas n'a rien
+ * à lire : c'est celui dont l'école change sous ses pieds qui doit être prévenu, et il
+ * n'a aucun trajet où l'écrire. L'avis passe donc par la fiche elle-même.
+ */
+describe('l’enfant dont l’école change au campus et qui y va à pied', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('est prévenu du changement, même sans aucun trajet', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 5, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+
+    expect(screen.getByText(fr.enfant.aPied)).toBeDefined()
+    expect(surEcran(TITRE_AVIS)).toHaveLength(1)
+  })
+
+  it('l’est dès 14 jours avant la bascule, pas plus tôt', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 18, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+    expect(surEcran(TITRE_AVIS)).toHaveLength(0)
+    expect(screen.queryAllByText(TITRE_AVIS)).toHaveLength(0)
+    cleanup()
+
+    vi.setSystemTime(new Date(2026, 11, 21, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+    expect(surEcran(TITRE_AVIS)).toHaveLength(1)
+  })
+
+  it('dit ce qui change, avec son propre titre et la fin de l’avis', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 5, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+
+    const avant = (texte: string) =>
+      fr.changement.avant.replace('{date}', '18 décembre 2026').replace('{texte}', texte)
+    const apres = (texte: string) =>
+      fr.changement.apres.replace('{date}', '4 janvier 2027').replace('{texte}', texte)
+    expect(surEcran(avant(fr.changement.modeBus))).not.toHaveLength(0)
+    expect(surEcran(apres(fr.changement.modePied))).not.toHaveLength(0)
+    expect(surEcran(fr.changement.fenetre.replace('{date}', '31 janvier 2027'))).toHaveLength(1)
+  })
+})
+
+/*
+ * Le samedi qui précède la bascule, le parent prépare sa semaine : l'en-tête de la fiche
+ * doit parler de la semaine du lundi 4, pas du samedi 2, qui est encore celui de l'ancien
+ * plan. Un enfant de C1 d'Oberpallen y allait « à pied » faute d'une école plus loin.
+ */
+describe('la fiche lue le samedi avant la bascule', () => {
+  const TONTELERWEE: Adresse = {
+    libelle: '1, Tontelerwee',
+    localite: 'Oberpallen',
+    coord: [49.73004, 5.84092],
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('parle du campus et de ses heures, jamais d’une marche à pied', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 2, 9, 0))
+    monter({ adresse: TONTELERWEE, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+
+    const ctx = contexteEnfant(enfant('lea', 'Léa', 'c1'), TONTELERWEE, '2027-01-04')!
+    const heure = trajetsDuJour(ctx, 'lundi').trajets.find((t) => t.concerneParent)!.depart.heure!
+    expect(screen.queryAllByText(fr.enfant.aPied)).toHaveLength(0)
+    expect(screen.getByText(fr.enfant.arretLePlusProche)).toBeDefined()
+    expect(within(carteDuJour(fr.jours.lundi)).getAllByText(heure).length).toBeGreaterThan(0)
+    expect(screen.queryAllByText(fr.impression.aPied)).toHaveLength(0)
   })
 })
 

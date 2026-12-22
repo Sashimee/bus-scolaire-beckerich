@@ -7,7 +7,76 @@
 import type { Traduction } from '../i18n'
 import { isoDate } from './calendrier'
 import { arret as trouverArret, plan } from './donnees'
-import type { Arret, ArretDesservi, Ligne, Service, Trajet, TypeTrajet } from './types'
+import type {
+  Arret,
+  ArretDesservi,
+  ChangementBascule,
+  JourneeEnfant,
+  Jour,
+  TrajetAvantApres,
+  Ligne,
+  PresenceHorsLimites,
+  Service,
+  Trajet,
+  TypeTrajet,
+} from './types'
+
+/**
+ * L'avis de bascule d'un enfant pour la semaine, en un seul exemplaire : les cinq jours
+ * disent presque toujours la même chose, et un avis par jour ferait déborder la feuille.
+ * Un trajet identique d'un jour à l'autre ne se lit qu'une fois.
+ */
+export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBascule | undefined {
+  const avis = journees.flatMap((j) => (j.changement ? [j.changement] : []))
+  if (!avis.length) return undefined
+  // Un jour d'école est un jour où l'enfant a un trajet ou un avis : une journée vide
+  // (vacances, férié) ne doit pas faire passer un trajet pour partiel.
+  const joursDEcole = journees.filter((j) => j.trajets.length || j.changement).map((j) => j.jour)
+  const completes = (jours: Jour[]) => joursDEcole.every((j) => jours.includes(j))
+
+  const variantes = new Map<string, TrajetAvantApres>()
+  for (const j of journees) {
+    for (const t of j.changement?.trajets ?? []) {
+      const cle = JSON.stringify(t)
+      const connu = variantes.get(cle)
+      if (connu) connu.jours!.push(j.jour)
+      else variantes.set(cle, { ...t, jours: [j.jour] })
+    }
+  }
+  // Les variantes d'un même trajet restent côte à côte, dans l'ordre où le type apparaît.
+  const ordreDesTypes = [...new Set([...variantes.values()].map((t) => t.type))]
+  const trajets = [...variantes.values()]
+    .sort((x, y) => ordreDesTypes.indexOf(x.type) - ordreDesTypes.indexOf(y.type))
+    .map(({ jours, ...t }) => (completes(jours!) ? t : { ...t, jours }))
+
+  const joursDesManquants = new Map<TypeTrajet, Jour[]>()
+  for (const j of journees) {
+    for (const m of j.changement?.manquants ?? []) {
+      joursDesManquants.set(m.type, [...(joursDesManquants.get(m.type) ?? []), j.jour])
+    }
+  }
+  const manquants = [...joursDesManquants].map(([type, jours]) => (completes(jours) ? { type } : { type, jours }))
+
+  return {
+    ...avis[0],
+    mode: avis.find((a) => a.mode)?.mode ?? null,
+    ecole: avis.find((a) => a.ecole)?.ecole ?? null,
+    trajets,
+    manquants,
+  }
+}
+
+/** « 4 janvier 2027 », dans la langue de l'écran. */
+export function dateLisible(iso: string, langue: string): string {
+  const [a, m, j] = iso.split('-').map(Number)
+  return new Date(a, m - 1, j).toLocaleDateString(langue, { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+/** Le texte qui dit pourquoi une heure de présence ne tient pas ce jour-là. */
+export function cleHorsLimites(h: PresenceHorsLimites): string {
+  if (h.limite === null) return 'dillendapp.horsLimitesAucune'
+  return h.moment === 'matin' ? 'dillendapp.horsLimitesMatin' : 'dillendapp.horsLimitesSoir'
+}
 
 /** Vers quoi va ce trajet. */
 export function destinationTrajet(type: TypeTrajet): 'ecole' | 'maison' | 'dillendapp' {

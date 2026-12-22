@@ -2,10 +2,16 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useT } from '../i18n'
 import { FicheFoyer } from '../composants/FicheFoyer'
+import {
+  AvisChangement,
+  EcoleTropLoinAPied,
+  IncertitudesDuJour,
+  PresencesHorsLimites,
+} from '../composants/Trajets'
 import { useFoyer } from '../etat'
 import { useUrgences } from '../urgences-contexte'
-import { etatDuJour, jourDeSemaine } from '../lib/calendrier'
-import { aucunBus, trajetsDuJour } from '../lib/plan'
+import { etatDuJour, isoDate, jourDeSemaine } from '../lib/calendrier'
+import { aucunBus, contexteAu, contexteDeLaSemaine, semaineEnfant, trajetsDuJour } from '../lib/plan'
 import {
   estPassee,
   etapesDuJour,
@@ -13,7 +19,7 @@ import {
   restantes,
   type EtapeDuJour,
 } from '../lib/aujourdhui'
-import { distanceLisible, nomArret } from '../lib/affichage'
+import { changementDeLaSemaine, distanceLisible, nomArret } from '../lib/affichage'
 import { siteDuCycle } from '../lib/donnees'
 import {
   dateSimulee,
@@ -120,8 +126,11 @@ function HoraireDuJour({
                 }`}
                 key={`${e.trajet.type}-${i}`}
               >
-                <span className="sous-tuile__heure">{e.effective}</span>
-                <span>{t(`trajets.${e.trajet.type}`)}</span>
+                <span className="sous-tuile__heure">{e.effective ?? '—'}</span>
+                <span>
+                  {t(`trajets.${e.trajet.type}`)}
+                  {e.effective === null && ` (${t('trajets.heureNonPubliee')})`}
+                </span>
               </li>
             ))}
           </ul>
@@ -132,7 +141,7 @@ function HoraireDuJour({
 }
 
 function CarteEnfant({
-  ctx,
+  ctx: ctxFoyer,
   maintenant,
   ecole,
   raison,
@@ -144,6 +153,8 @@ function CarteEnfant({
 }) {
   const { t } = useT()
   const { urgences } = useUrgences()
+  const { foyer } = useFoyer()
+  const ctx = foyer.adresse ? contexteAu(ctxFoyer, foyer.adresse, isoDate(maintenant)) : ctxFoyer
   const jour = jourDeSemaine(maintenant)
   const journee = jour ? trajetsDuJour(ctx, jour) : null
 
@@ -157,6 +168,10 @@ function CarteEnfant({
   // jours d'école. Elle reparaît sans école, pour porter la raison comme les autres.
   const montrerHoraire = !aucunBus(ctx) || !ecole
 
+  // Un jour sans école, l'en-tête parle de la semaine qui vient : le samedi 2027-01-02,
+  // l'arrêt du lundi est celui du campus, pas celui de l'ancien plan.
+  const entete = ecole ? ctx : contexteDeLaSemaine(ctx)
+
   return (
     <article className="carte pile pile--serre">
       <div className="rangee rangee--espacee">
@@ -165,17 +180,17 @@ function CarteEnfant({
       </div>
 
       <p className="champ__aide">
-        {t('enfant.scolariseA', { site: siteDuCycle(ctx.enfant.cycle).nom })}
+        {t('enfant.scolariseA', { site: siteDuCycle(ctx.enfant.cycle, ctx.date).nom })}
       </p>
 
-      {aucunBus(ctx) ? (
+      {aucunBus(entete) ? (
         <p>
-          <strong>{t(`enfant.${ctx.sansTransport ? 'sansTransport' : 'aPied'}`, {
+          <strong>{t(`enfant.${entete.sansTransport ? 'sansTransport' : 'aPied'}`, {
             cycle: t(`cycles.${ctx.enfant.cycle}`),
           })}</strong>{' '}
-          {!ctx.sansTransport && (
+          {!entete.sansTransport && (
             <span className="champ__aide">
-              · {t('enfant.tempsMarcheEstimation', { minutes: ctx.temps })}
+              · {t('enfant.tempsMarcheEstimation', { minutes: entete.temps })}
             </span>
           )}
         </p>
@@ -194,14 +209,14 @@ function CarteEnfant({
             ))}
 
           <p>
-            <strong>{nomArret(ctx.arretDomicile, t)}</strong>{' '}
+            <strong>{nomArret(entete.arretDomicile, t)}</strong>{' '}
             <span className="champ__aide">
-              · {t('enfant.tempsMarcheEstimation', { minutes: ctx.temps })} ·{' '}
-              {distanceLisible(ctx.distance)}
+              · {t('enfant.tempsMarcheEstimation', { minutes: entete.temps })} ·{' '}
+              {distanceLisible(entete.distance)}
             </span>
           </p>
 
-          {ctx.arretDomicile.precision === 'approximative' && (
+          {entete.arretDomicile.precision === 'approximative' && (
             <p className="champ__aide">⚠ {t('arrets.precisionApproximative')}</p>
           )}
         </>
@@ -209,6 +224,18 @@ function CarteEnfant({
 
       {montrerHoraire && (
         <HoraireDuJour etapes={etapes} maintenant={maintenant} ecole={ecole} raison={raison} />
+      )}
+
+      {/* L'avis de bascule vaut aussi un week-end ou un jour férié : c'est la veille
+          que le parent prépare sa semaine, pas le lundi matin. */}
+      <AvisChangement changement={changementDeLaSemaine(semaineEnfant(contexteDeLaSemaine(ctx)))} />
+
+      {journee && ecole && (
+        <>
+          <PresencesHorsLimites journee={journee} enfantId={ctx.enfant.id} />
+          <EcoleTropLoinAPied journee={journee} />
+          <IncertitudesDuJour ids={journee.incertitudes} />
+        </>
       )}
 
       <Link to={`/enfant/${ctx.enfant.id}`} className="bouton">

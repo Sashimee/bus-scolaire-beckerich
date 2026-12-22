@@ -71,7 +71,7 @@
     "matin": "Le matin",
     "midi": "Le midi",
     "soir": "Après la classe",
-    "aPiedAide": "L'arrêt le plus proche de chez vous est celui de l'école : aucun trajet en bus n'est prévu, il n'y a donc rien à régler ici.",
+    "aPiedAide": "L'école est à portée de marche de chez vous : aucun trajet en bus n'est prévu, il n'y a donc rien à régler ici.",
     "sansTransportAide": "Le {cycle} n'est pas desservi par le transport scolaire : aucun trajet en bus n'est prévu, il n'y a donc rien à régler ici."
   },
   "matin": {
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "Voir la semaine",
     "aucunArret": "Aucun arrêt ne dessert l'école de cet enfant depuis votre adresse. Vérifiez le plan officiel.",
-    "aPied": "Pas de bus : l’école est juste à côté",
-    "aPiedDetail": "Votre adresse se trouve à environ {minutes} min à pied de {site}. Aucun trajet en bus n’est prévu pour {prenom} : l’arrêt le plus proche est celui de l’école elle-même.",
+    "aPied": "Pas de bus : l'école est à portée de marche",
+    "aPiedDetail": "Votre adresse se trouve à environ {minutes} min à pied de {site}, et aucun arrêt qui la dessert n'est plus proche. Aucun trajet en bus n'est prévu pour {prenom}. Temps de marche estimé, à vérifier.",
     "sansTransport": "Pas de bus : le {cycle} n’est pas desservi",
     "sansTransportDetail": "Le transport scolaire ne dessert pas le {cycle}. {prenom} est scolarisé à {site}, mais aucun bus n’y conduit : c’est à vous de l’y amener et de venir le rechercher.",
     "sansPrenom": "Enfant sans prénom",
@@ -206,7 +206,12 @@
     "midiObligatoire": "Ce jour-là, il n'y a pas cours l'après-midi : rester au Dillendapp suppose d'y déjeuner. Le repas de midi a été réglé en conséquence.",
     "transportTitre": "Vous ne pouvez pas venir le chercher ?",
     "transportDetail": "{nom} est un service de transport à la demande qui dessert la région. Il faut le réserver à l'avance — souvent bien avant le jour même : vérifiez le délai et les conditions directement auprès d'eux.",
-    "transportLien": "Voir {nom}"
+    "transportLien": "Voir {nom}",
+    "horsLimites": "Heure à corriger",
+    "horsLimitesMatin": "Une arrivée à {heure} n'est pas possible ce jour-là : pour prendre le dernier bus, il faut être au Dillendapp à {limite} au plus tard. Tant que l'heure n'est pas corrigée, la navette du matin n'est pas calculée.",
+    "horsLimitesSoir": "Une récupération à {heure} n'est pas possible ce jour-là : l'heure la plus tôt permise est {limite}. Tant que l'heure n'est pas corrigée, le retour du soir n'est pas calculé.",
+    "horsLimitesAucune": "Une présence au Dillendapp à {heure} n'est pas possible ce jour-là. Tant que l'heure n'est pas corrigée, les trajets du Dillendapp ne sont pas calculés.",
+    "corrigerHeure": "Corriger cette heure"
   },
   "bus": {
     "aller-retourCourt": "Aller-retour",
@@ -258,7 +263,8 @@
     "concerneParent": "Vos trajets",
     "aucun": "Aucun trajet ce jour-là.",
     "retour-soir-dillendapp": "Retour au Dillendapp, soir",
-    "navette-dillendapp-matin": "Dillendapp → école, matin"
+    "navette-dillendapp-matin": "Dillendapp → école, matin",
+    "ecoleTropLoin": "L'école est à {minutes} min à pied, au-delà des {max} min jusqu'où l'application conclut « à pied » : l'enfant garde son bus."
   },
   "trajetAdresse": {
     "matin": "Départ d'une autre adresse",
@@ -322,12 +328,17 @@
   },
   "incertitudes": {
     "titre": "Point non tranché par le plan officiel",
-    "nouveau-campus-janvier-2027": "La brochure 2026/2027 annonce de nouveaux horaires et itinéraires à l'ouverture du campus, en janvier 2027, sans les publier. L'application tient ce plan pour valable jusqu'au 18 décembre 2026, puis le déclare périmé. À vérifier auprès de la commune.",
+    "nouveau-campus-janvier-2027": "La brochure 2026/2027 annonce de nouveaux horaires et itinéraires à l'ouverture du campus, en janvier 2027. L'application applique ce plan jusqu'au 18 décembre 2026, puis le plan du campus à partir du 4 janvier 2027. À vérifier auprès de la commune.",
     "depart-midi-vendredi-hall-sportif": "Le plan précédent indiquait un départ depuis le hall sportif le vendredi ; celui de 2026/2027 ne le dit plus. L'application suit le plan en vigueur : départ de l'école de Noerdange. À vérifier auprès de la commune.",
     "aller-3-horaires-non-publies": "Le plan officiel ne publie que l'heure de départ de l'« Aller Bus 3 » à Huttange, pas ses heures de passage au campus, à Elvange ni à Noerdange. L'application ne les devine pas. À vérifier auprès de la commune.",
     "huttange-aller-1-tous-cycles": "Le plan précédent réservait l'arrêt de Huttange de l'« Aller Bus 1 » aux enfants du cycle 3 ; le plan du campus ne le dit plus. L'application l'ouvre donc à tous les cycles. À vérifier auprès de la commune.",
     "fin-de-validite-non-publiee": "La brochure annonce une seconde phase du campus sans en donner la date. L'application suppose ce plan valable jusqu'à la fin de l'année scolaire, le 15 juillet 2027. À vérifier auprès de la commune.",
-    "reglement-transport-non-publie-en-ligne": "Le plan officiel renvoie au nouveau règlement du transport scolaire (brochure 2026/2027), mais la commune n'en publie pas, à notre connaissance, d'adresse stable en ligne. L'application ne le recopie ni ne le résume : seul le texte officiel fait foi. À vérifier auprès de la commune."
+    "reglement-transport-non-publie-en-ligne": "Le plan officiel renvoie au nouveau règlement du transport scolaire (brochure 2026/2027), mais la commune n'en publie pas, à notre connaissance, d'adresse stable en ligne. L'application ne le recopie ni ne le résume : seul le texte officiel fait foi. À vérifier auprès de la commune.",
+    "sea-horaires-non-publies": "La brochure ne publie pas les heures d'ouverture du SEA Dillendapp au campus. L'application ne les devine pas : elle borne seulement les entrées de la maison relais entre 07:00 et 18:30. À vérifier auprès de la commune.",
+    "sea-adresse-deduite": "La brochure place le SEA Dillendapp « sur le même site » que le campus (p. 3), sans donner d'adresse. L'application lui attribue celle du campus ; ce n'est pas une adresse publiée. À vérifier auprès de la commune.",
+    "campus-ouverture-sous-reserve": "L'ouverture du campus le 4 janvier 2027 est une date annoncée, pas garantie : un retard de chantier la repousserait. L'application bascule à cette date sans pouvoir le savoir. À vérifier auprès de la commune.",
+    "plan-hors-validite": "Aucun plan de bus connu ne couvre ce jour : l'application affiche le plus proche, qui peut ne plus être exact. À vérifier auprès de la commune.",
+    "marche-a-pied-limite": "Le plan officiel ne dit pas jusqu'où l'école se rejoint à pied. À partir du plan du campus, l'application conclut « à pied » quand l'école n'est pas plus loin que l'arrêt le plus proche qui la dessert et à au plus {max} min de marche estimées ; au-delà, l'enfant garde son bus. À vérifier auprès de la commune."
   },
   "calendrier": {
     "titre": "Ajouter à un agenda",
@@ -473,7 +484,7 @@
     "intro": "Ce site est un outil de confort. Il ne remplace pas le plan officiel et ne garantit rien. Voici précisément ses limites.",
     "reglementLien": "Nouveau règlement du transport scolaire : pages {debut} à {fin} de la brochure 2026/2027 (texte officiel, non recopié)",
     "marcheTitre": "Les temps de marche sont des estimations",
-    "marcheCorps": "La distance est calculée à vol d'oiseau puis majorée d'un tiers pour tenir compte du tracé des rues, à une vitesse de 4,5 km/h. Le site ne connaît ni les trottoirs, ni les dénivelés, ni les traversées de route. Prévoyez une marge.",
+    "marcheCorps": "La distance est calculée à vol d'oiseau puis majorée d'un tiers pour tenir compte du tracé des rues, à une vitesse de 4,5 km/h. Le site ne connaît ni les trottoirs, ni les dénivelés, ni les traversées de route. Prévoyez une marge. À partir du plan du campus, l'école est jointe à pied, sans bus, seulement si elle n'est pas plus loin que l'arrêt le plus proche qui la dessert et à au plus {max} min de marche estimées ; au-delà, le bus reste proposé.",
     "arretsTitre": "Certaines positions d'arrêts sont approximatives",
     "arretsCorps": "Les arrêts du plan communal ne figurent pas tous dans les bases publiques. Ceux dont la position n'a pas pu être vérifiée sont signalés comme tels dans l'application.",
     "tempsReelTitre": "Aucune information en temps réel",
@@ -1039,5 +1050,28 @@
     "periode": "Premier abonnement le {premier}, dernier le {dernier}.",
     "pasDesPersonnes": "Un abonnement est un navigateur, pas une personne : le même parent avec son téléphone et son ordinateur compte deux fois.",
     "ayantRecu": "{ayantRecu} ont déjà reçu une notification. Les autres n'ont jamais rien reçu — un abonnement reste enregistré tant que le service de push ne l'a pas déclaré parti."
+  },
+  "changement": {
+    "titre": "Changement au {date}",
+    "mode": "Façon d'aller à l'école",
+    "modePied": "à pied",
+    "modeBus": "en bus",
+    "modeSans": "sans transport",
+    "ecole": "École",
+    "manquants": "Dès le {date}, à votre charge : {trajets}.",
+    "fenetre": "Cet avis reste affiché jusqu'au {date}.",
+    "avant": "Jusqu'au {date} : {texte}",
+    "apres": "Dès le {date} : {texte}",
+    "depuis": "{heure} depuis {arret}",
+    "arrivee": "{heure}, arrivée à {arret}",
+    "pasDeBus": "pas de bus",
+    "trajetJours": "{trajet} ({jours})"
+  },
+  "joursEnLigne": {
+    "lundi": "lundi",
+    "mardi": "mardi",
+    "mercredi": "mercredi",
+    "jeudi": "jeudi",
+    "vendredi": "vendredi"
   }
 }

@@ -152,6 +152,11 @@ export interface Plan {
     reglement?: { debut: number; fin: number }
   }
   horairesEcole: HorairesEcole
+  /**
+   * Jusqu'où l'école se rejoint à pied. Absent, le plan garde la règle d'origine :
+   * à pied seulement quand l'école est elle-même l'arrêt le plus proche.
+   */
+  marche?: { ecoleAPiedMaxMinutes: number }
   incertitudes: Incertitude[]
   lignes: Ligne[]
 }
@@ -164,6 +169,7 @@ export interface SiteScolaire {
   localite: string
   coord: Coord
   precision: Precision
+  source?: string
 }
 
 export interface CycleScolaire {
@@ -207,6 +213,13 @@ export interface MaisonRelais extends SiteScolaire {
  */
 export interface RepartitionDatee {
   du: string
+  /**
+   * La fenêtre où l'application dit à chaque famille ce que le changement lui fait : de
+   * `avantJours` jours avant la date jusqu'à `jusquau`. Passé ce délai, le parent a vu la
+   * nouvelle façon d'aller à l'école et l'avis ne ferait que répéter. `incertitude` est
+   * celle que la bascule laisse ouverte, rattachée aux journées de la fenêtre qu'elle change.
+   */
+  signaler?: { avantJours: number; jusquau: string; incertitude: string }
   cycles: Pick<CycleScolaire, 'id' | 'site' | 'arretEcole'>[]
   maisonRelais?: Partial<Omit<MaisonRelais, 'id' | 'nom' | 'horaires'>>
 }
@@ -356,6 +369,63 @@ export interface Trajet {
 }
 
 /** Ce que l'application sait d'une journée pour un enfant donné. */
+export interface PresenceHorsLimites {
+  moment: 'matin' | 'soir'
+  heure: string
+  /** La limite franchie, ou `null` quand aucune présence n'est possible ce jour-là. */
+  limite: string | null
+}
+
+export type ModeDeplacement = 'pied' | 'bus' | 'sans'
+
+/**
+ * Un trajet vu du côté de la famille : l'arrêt où le parent accompagne ou attend l'enfant
+ * (le départ le matin, l'arrivée au retour) et l'heure à cet arrêt.
+ */
+export interface CoteFamille {
+  arret: Arret
+  heure: string | null
+}
+
+/** Un trajet de part et d'autre de la bascule ; `null` quand il n'existe pas de ce côté. */
+export interface TrajetAvantApres {
+  type: TypeTrajet
+  /** L'arrêt de la famille est celui où l'enfant monte (`depart`) ou celui où il descend (`arrivee`). */
+  cote: 'depart' | 'arrivee'
+  avant: CoteFamille | null
+  apres: CoteFamille | null
+  /** Renseigné quand le trajet ne vaut pas pour tous les jours d'école de la semaine. */
+  jours?: Jour[]
+}
+
+/** Un déplacement que le parent assure désormais lui-même, avec ses jours s'il n'est pas de tous. */
+export interface ManquantBascule {
+  type: TypeTrajet
+  jours?: Jour[]
+}
+
+/**
+ * Ce que la bascule vers le plan du campus change pour cette journée-là. Présent
+ * seulement quand quelque chose change, et seulement dans la fenêtre où l'application
+ * prévient les familles : le parent doit lire l'ancien et le nouveau côte à côte, jamais
+ * deviner ce qui a bougé.
+ */
+export interface ChangementBascule {
+  /** Le jour où le nouveau plan s'applique. */
+  du: string
+  /** Dernier jour où l'avis s'affiche. */
+  jusquau: string
+  /** Dernier jour du plan qui s'arrête : « jusqu'au 18 décembre ». */
+  avantJusquau: string
+  /** Comment l'enfant va à l'école de chaque côté, pour dire « à pied » plutôt que « rien ». */
+  modes: { avant: ModeDeplacement; apres: ModeDeplacement }
+  mode: { avant: ModeDeplacement; apres: ModeDeplacement } | null
+  ecole: { avant: Arret; apres: Arret } | null
+  trajets: TrajetAvantApres[]
+  /** Les trajets que le parent doit désormais assurer lui-même et que le bus couvrait avant. */
+  manquants: ManquantBascule[]
+}
+
 export interface JourneeEnfant {
   jour: Jour
   trajets: Trajet[]
@@ -368,6 +438,16 @@ export interface JourneeEnfant {
    * lundi d'une ambiguïté qui ne concerne que le mardi ne fait qu'inquiéter à tort.
    */
   incertitudes: string[]
+  /**
+   * Une heure de présence au Dillendapp que ce jour-là n'autorise pas. L'heure reste
+   * telle que le parent l'a saisie : le moteur ne la corrige jamais, il refuse de bâtir
+   * un trajet dessus et le dit.
+   */
+  horsLimites?: PresenceHorsLimites[]
+  /** Ce que la bascule du campus change à cette journée, tant que l'avis court. */
+  changement?: ChangementBascule
+  /** L'école est plus près que l'arrêt pris, mais trop loin à pied : le bus est gardé. */
+  ecoleTropLoinAPied?: { minutes: number; max: number }
   /**
    * L'enfant est déposé par ses parents, et non amené par un bus.
    * Renseigné dès que le parent a indiqué une heure de début de présence au Dillendapp.

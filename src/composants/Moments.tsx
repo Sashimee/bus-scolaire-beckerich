@@ -3,7 +3,7 @@ import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { ChampAdresse } from './ChampAdresse'
 import { ChoixSemaine, HeureSemaine, type OptionChoix } from './ChoixSemaine'
-import { aucunBus, coursApresMidi, trajetsDuJour } from '../lib/plan'
+import { aucunBus, coursApresMidi, semaineEnfant } from '../lib/plan'
 import { nomArret, sensTrajet } from '../lib/affichage'
 import { horairesDuCycle, maisonRelais } from '../lib/donnees'
 import {
@@ -67,11 +67,10 @@ function ApercuMoment({ enfant, moment }: { enfant: Enfant; moment: Moment }) {
   const ctx = contextes.get(enfant.id) ?? null
   if (!ctx || aucunBus(ctx)) return null
 
-  const lignes = JOURS.map((jour) => {
-    const journee = trajetsDuJour(ctx, jour)
+  const lignes = semaineEnfant(ctx).map((journee) => {
     const types = TRAJETS_DU_MOMENT[moment]
     return {
-      jour,
+      jour: journee.jour,
       trajets: journee.trajets.filter((tr) => types.includes(tr.type)),
       manquants: journee.manquants.filter((m) => types.includes(m)),
       depose: moment === 'matin' ? (journee.depose?.heure ?? null) : null,
@@ -256,7 +255,7 @@ export function SectionMatin({ enfant }: { enfant: Enfant }) {
 
 export function SectionMidi({ enfant }: { enfant: Enfant }) {
   const { t } = useT()
-  const { contextes, definirMidi } = useFoyer()
+  const { contextes, definirMidi, date } = useFoyer()
   const ctx = contextes.get(enfant.id) ?? null
   const prenom = enfant.prenom.trim() || t('enfant.sansPrenom')
 
@@ -267,7 +266,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
       valeur: 'maison',
       libelle: t('midi.maison'),
       court: t('midi.maisonCourt'),
-      aide: t('midi.maisonAide', { heure: horairesDuCycle(enfant.cycle).apresMidi.debut }),
+      aide: t('midi.maisonAide', { heure: horairesDuCycle(enfant.cycle, date).apresMidi.debut }),
     },
     {
       valeur: 'relais',
@@ -296,7 +295,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
       <p className="champ__aide">
         {t('midi.sansApresMidi', {
           jours: sansApresMidi.map((j) => t(`jours.${j}`)).join(' · '),
-          heure: horairesDuCycle(enfant.cycle).matin.fin,
+          heure: horairesDuCycle(enfant.cycle, date).matin.fin,
         })}
       </p>
 

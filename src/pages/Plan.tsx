@@ -94,7 +94,7 @@ export function PagePlan() {
         <div className="rangee">
           <a
             className="bouton bouton--primaire"
-            href={`${import.meta.env.BASE_URL}plan-bus-2025-2026.pdf`}
+            href={`${import.meta.env.BASE_URL}${plan.source.pdf}`}
             download
           >
             {t('plan.telecharger')}

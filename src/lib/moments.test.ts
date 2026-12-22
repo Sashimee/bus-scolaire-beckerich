@@ -29,12 +29,13 @@ import { plan, remplacerPlan } from './donnees'
 import { enfantVierge } from './stockage'
 import type { Adresse, Enfant, Jour } from './types'
 import { JOURS } from './types'
+import { PLAN_ACTUEL } from './dates-test'
 
 const HOVELANGE: Adresse = { libelle: 'Hovelange 1', localite: 'Hovelange', coord: [49.7228, 5.9049] }
 const NOUNOU: Adresse = { libelle: 'Chez la nounou', localite: 'Schweich', coord: [49.7209, 5.9214] }
 
 const neuf = (): Enfant => enfantVierge('a', 'Léa', 'c2')
-const ctxDe = (e: Enfant) => contexteEnfant(e, HOVELANGE)
+const ctxDe = (e: Enfant) => contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
 
 /** Un jour avec cours l'après-midi, et un jour sans : les deux se comportent autrement. */
 const AVEC_APRES_MIDI: Jour = 'lundi'
@@ -51,7 +52,7 @@ describe('lecture des trois moments', () => {
   })
 
   it('ne pose la question du midi que les jours avec cours l’après-midi', () => {
-    expect([...joursMidi()]).toEqual(JOURS.filter(coursApresMidi))
+    expect([...joursMidi()]).toEqual(JOURS.filter((j) => coursApresMidi(j)))
     expect(semaineReglee(neuf()).find((j) => j.jour === SANS_APRES_MIDI)!.midi).toBeNull()
   })
 

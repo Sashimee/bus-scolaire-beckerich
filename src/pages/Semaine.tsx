@@ -3,13 +3,13 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { useInstallation } from '../installation-contexte'
-import { JourneeTrajets } from '../composants/Trajets'
+import { AvisChangement, EcoleTropLoinAPied, IncertitudesDuJour, JourneeTrajets } from '../composants/Trajets'
 import { CarteTrajet } from '../composants/CarteTrajet'
 import { FicheImprimable } from '../composants/FicheImprimable'
 import { datesDeLaSemaine } from '../lib/calendrier'
-import { aucunBus, coursApresMidi, semaineEnfant } from '../lib/plan'
+import { aucunBus, contexteDeLaSemaine, coursApresMidi, semaineEnfant } from '../lib/plan'
 import { matinDuJour, midiDuJour, soirDuJour } from '../lib/moments'
-import { distanceLisible, nomArret } from '../lib/affichage'
+import { changementDeLaSemaine, distanceLisible, nomArret } from '../lib/affichage'
 import { siteDuCycle, transportALaDemande } from '../lib/donnees'
 import { JOURS } from '../lib/types'
 import { useUrgences } from '../urgences-contexte'
@@ -35,7 +35,10 @@ export function Semaine() {
   const dates = datesDeLaSemaine()
 
   const enfant = foyer.enfants.find((e) => e.id === id)
-  const ctx = id ? contextes.get(id) : null
+  // L'en-tête (à pied ou en bus, arrêt, école) parle de la semaine affichée, pas d'aujourd'hui :
+  // le samedi qui précède la bascule, la semaine est déjà celle du nouveau plan.
+  const contexteDuJour = id ? contextes.get(id) : null
+  const ctx = contexteDuJour ? contexteDeLaSemaine(contexteDuJour) : contexteDuJour
 
   if (!enfant) return <p>{t('enfant.aucun')}</p>
   if (!ctx) {
@@ -77,7 +80,7 @@ export function Semaine() {
           <span className="etiquette">{t(`cycles.${enfant.cycle}`)}</span>
         </div>
         <p className="champ__aide">
-          {t('enfant.scolariseA', { site: siteDuCycle(enfant.cycle).nom })}
+          {t('enfant.scolariseA', { site: siteDuCycle(enfant.cycle, ctx.date).nom })}
         </p>
       </header>
 
@@ -93,6 +96,8 @@ export function Semaine() {
         </Link>
       )}
 
+      <AvisChangement changement={changementDeLaSemaine(semaine)} />
+
       {aPied ? (
         <section className="carte pile pile--serre">
           <div className="encart encart--info">
@@ -101,7 +106,7 @@ export function Semaine() {
             </div>
             {t(`enfant.${cleSansBus}Detail`, {
               minutes: ctx.temps,
-              site: siteDuCycle(enfant.cycle).nom,
+              site: siteDuCycle(enfant.cycle, ctx.date).nom,
               prenom: enfant.prenom,
               cycle: t(`cycles.${enfant.cycle}`),
             })}
@@ -109,6 +114,8 @@ export function Semaine() {
           {ctx.marcheDirecte && foyer.adresse && (
             <CarteTrajet depuis={foyer.adresse.coord} vers={ctx.arretEcole} />
           )}
+          <EcoleTropLoinAPied journee={semaine[0]} />
+          <IncertitudesDuJour ids={[...new Set(semaine.flatMap((j) => j.incertitudes))]} />
         </section>
       ) : (
         <section className="carte pile pile--serre">
@@ -219,6 +226,7 @@ export function Semaine() {
             ) : (
               <JourneeTrajets
                 journee={journee}
+                enfantId={enfant.id}
                 perturbations={perturbationsDuJour(urgences, dates[jour])}
               />
             )}

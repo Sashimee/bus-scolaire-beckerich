@@ -6,6 +6,7 @@ import type { Enfant, Foyer, Jour, RepasMidi, UsageBus } from './types'
 import { FOYERS_ARRETS_RETIRES } from './fixtures-etat/arrets-retires'
 import { LIENS_HISTORIQUES } from './fixtures-etat/liens'
 import { arret } from './donnees'
+import { AVANT_CAMPUS } from './dates-test'
 
 const grille = <T,>(valeur: T) =>
   Object.fromEntries(JOURS.map((j) => [j, valeur])) as Record<Jour, T>
@@ -311,7 +312,7 @@ describe('un lien qui porte un cycle sans transport scolaire', () => {
 
   it('n’en tire aucun trajet, quel que soit le jour', () => {
     const relu = decoderFoyer(encoderFoyer(foyerPrecoce))!
-    const ctx = contexteEnfant(relu.enfants[0], relu.adresse!)!
+    const ctx = contexteEnfant(relu.enfants[0], relu.adresse!, AVANT_CAMPUS)!
     expect(ctx.sansTransport).toBe(true)
     for (const jour of JOURS) {
       expect(trajetsDuJour(ctx, jour).trajets, jour).toEqual([])
@@ -374,7 +375,7 @@ describe('liens qui dépendent d’un arrêt que le plan du campus 2027 retire',
       )
       let enfantsEnBus = 0
       for (const e of relu.enfants) {
-        const ctx = contexteEnfant(e, relu.adresse!)
+        const ctx = contexteEnfant(e, relu.adresse!, AVANT_CAMPUS)
         expect(ctx, e.prenom).not.toBeNull()
         const trajets = JOURS.flatMap((jour) => trajetsDuJour(ctx!, jour).trajets)
         if (trajets.length > 0) enfantsEnBus++

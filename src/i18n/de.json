@@ -71,7 +71,7 @@
     "matin": "Der Morgen",
     "midi": "Der Mittag",
     "soir": "Nach dem Unterricht",
-    "aPiedAide": "Die nächstgelegene Haltestelle ist die der Schule: es ist keine Busfahrt vorgesehen, hier gibt es also nichts einzustellen.",
+    "aPiedAide": "Die Schule ist von Ihnen aus zu Fuß erreichbar: es ist keine Busfahrt vorgesehen, hier gibt es also nichts einzustellen.",
     "sansTransportAide": "Für {cycle} gibt es keinen Schultransport: es ist keine Busfahrt vorgesehen, hier gibt es also nichts einzustellen."
   },
   "matin": {
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "Woche ansehen",
     "aucunArret": "Von Ihrer Adresse aus fährt keine Haltestelle die Schule dieses Kindes an. Bitte prüfen Sie den offiziellen Plan.",
-    "aPied": "Kein Bus: die Schule liegt gleich nebenan",
-    "aPiedDetail": "Ihre Adresse liegt etwa {minutes} Min. zu Fuß von {site} entfernt. Für {prenom} ist keine Busfahrt vorgesehen: die nächste Haltestelle ist die der Schule selbst.",
+    "aPied": "Kein Bus: die Schule ist zu Fuß erreichbar",
+    "aPiedDetail": "Ihre Adresse liegt etwa {minutes} Min. zu Fuß von {site} entfernt, und keine Haltestelle, die sie bedient, ist näher. Für {prenom} ist keine Busfahrt vorgesehen. Geschätzte Gehzeit, bitte prüfen.",
     "sansTransport": "Kein Bus: für {cycle} gibt es keinen Schultransport",
     "sansTransportDetail": "Der Schultransport bedient {cycle} nicht. {prenom} geht in {site} zur Schule, aber kein Bus fährt dorthin: Sie müssen Ihr Kind selbst hinbringen und wieder abholen.",
     "sansPrenom": "Kind ohne Vornamen",
@@ -206,7 +206,12 @@
     "midiObligatoire": "An diesem Tag gibt es keinen Nachmittagsunterricht: im Dillendapp zu bleiben setzt voraus, dort zu essen. Das Mittagessen wurde entsprechend eingestellt.",
     "transportTitre": "Sie können es nicht abholen?",
     "transportDetail": "{nom} ist ein Bedarfsverkehr, der die Region bedient. Er muss im Voraus gebucht werden — oft deutlich vor dem Tag selbst: Frist und Bedingungen bitte direkt dort prüfen.",
-    "transportLien": "{nom} ansehen"
+    "transportLien": "{nom} ansehen",
+    "horsLimites": "Uhrzeit zu korrigieren",
+    "horsLimitesMatin": "Eine Ankunft um {heure} ist an diesem Tag nicht möglich: Für den letzten Bus muss man spätestens um {limite} im Dillendapp sein. Solange die Uhrzeit nicht korrigiert ist, wird der Morgentransfer nicht berechnet.",
+    "horsLimitesSoir": "Eine Abholung um {heure} ist an diesem Tag nicht möglich: frühestens um {limite}. Solange die Uhrzeit nicht korrigiert ist, wird die Rückfahrt am Abend nicht berechnet.",
+    "horsLimitesAucune": "Eine Anwesenheit im Dillendapp um {heure} ist an diesem Tag nicht möglich. Solange die Uhrzeit nicht korrigiert ist, werden die Fahrten des Dillendapp nicht berechnet.",
+    "corrigerHeure": "Diese Uhrzeit korrigieren"
   },
   "bus": {
     "aller-retourCourt": "Hin/zurück",
@@ -258,7 +263,8 @@
     "concerneParent": "Ihre Fahrten",
     "aucun": "An diesem Tag keine Fahrt.",
     "retour-soir-dillendapp": "Rückfahrt zum Dillendapp, abends",
-    "navette-dillendapp-matin": "Dillendapp → Schule, morgens"
+    "navette-dillendapp-matin": "Dillendapp → Schule, morgens",
+    "ecoleTropLoin": "Die Schule ist {minutes} Min. zu Fuß entfernt, mehr als die {max} Min., bis zu denen die Anwendung zu Fuß annimmt: das Kind behält den Bus."
   },
   "trajetAdresse": {
     "matin": "Abfahrt von einer anderen Adresse",
@@ -322,12 +328,17 @@
   },
   "incertitudes": {
     "titre": "Vom offiziellen Plan nicht geklärt",
-    "nouveau-campus-janvier-2027": "Die Broschüre 2026/2027 kündigt zur Eröffnung des Campus im Januar 2027 neue Fahrzeiten und Strecken an, ohne sie zu veröffentlichen. Die Anwendung hält diesen Plan bis zum 18. Dezember 2026 für gültig und erklärt ihn danach für veraltet. Bei der Gemeinde nachzufragen.",
+    "nouveau-campus-janvier-2027": "Die Broschüre 2026/2027 kündigt zur Eröffnung des Campus im Januar 2027 neue Fahrzeiten und Strecken an. Die Anwendung wendet diesen Plan bis zum 18. Dezember 2026 an, danach ab dem 4. Januar 2027 den Campus-Plan. Bei der Gemeinde nachzufragen.",
     "depart-midi-vendredi-hall-sportif": "Der vorherige Plan nannte freitags eine Abfahrt an der Sporthalle; der Plan 2026/2027 sagt das nicht mehr. Die Anwendung folgt dem geltenden Plan: Abfahrt an der Schule Noerdange. Bei der Gemeinde nachzufragen.",
     "aller-3-horaires-non-publies": "Der offizielle Plan nennt für den „Aller Bus 3“ nur die Abfahrtszeit in Huttange, nicht die Zeiten am Campus, in Elvange und in Noerdange. Die Anwendung errät sie nicht. Bei der Gemeinde nachzufragen.",
     "huttange-aller-1-tous-cycles": "Der vorherige Plan behielt die Haltestelle Huttange des „Aller Bus 1“ den Kindern des Zyklus 3 vor; der Campus-Plan sagt das nicht mehr. Die Anwendung öffnet sie deshalb allen Zyklen. Bei der Gemeinde nachzufragen.",
     "fin-de-validite-non-publiee": "Die Broschüre kündigt eine zweite Phase des Campus an, ohne Datum. Die Anwendung nimmt an, dass dieser Plan bis zum Ende des Schuljahres am 15. Juli 2027 gilt. Bei der Gemeinde nachzufragen.",
-    "reglement-transport-non-publie-en-ligne": "Der offizielle Plan verweist auf die neue Schulbusordnung (Broschüre 2026/2027), doch die Gemeinde veröffentlicht sie unseres Wissens unter keiner beständigen Online-Adresse. Die Anwendung gibt sie weder wieder noch fasst sie zusammen: Maßgeblich ist allein der offizielle Text. Bei der Gemeinde nachzufragen."
+    "reglement-transport-non-publie-en-ligne": "Der offizielle Plan verweist auf die neue Schulbusordnung (Broschüre 2026/2027), doch die Gemeinde veröffentlicht sie unseres Wissens unter keiner beständigen Online-Adresse. Die Anwendung gibt sie weder wieder noch fasst sie zusammen: Maßgeblich ist allein der offizielle Text. Bei der Gemeinde nachzufragen.",
+    "sea-horaires-non-publies": "Die Broschüre nennt die Öffnungszeiten des SEA Dillendapp am Campus nicht. Die Anwendung errät sie nicht: sie begrenzt lediglich die Ankunft in der Maison relais auf 07:00 bis 18:30. Bei der Gemeinde nachzufragen.",
+    "sea-adresse-deduite": "Die Broschüre verortet das SEA Dillendapp „am selben Standort“ wie den Campus (S. 3), ohne Adresse. Die Anwendung gibt ihm die Adresse des Campus; es ist keine veröffentlichte Adresse. Bei der Gemeinde nachzufragen.",
+    "campus-ouverture-sous-reserve": "Die Eröffnung des Campus am 4. Januar 2027 ist ein angekündigtes, kein garantiertes Datum: eine Verzögerung der Bauarbeiten würde sie verschieben. Die Anwendung wechselt an diesem Datum, ohne es wissen zu können. Bei der Gemeinde nachzufragen.",
+    "plan-hors-validite": "Kein bekannter Busplan deckt diesen Tag ab: die Anwendung zeigt den nächstliegenden, der nicht mehr stimmen kann. Bei der Gemeinde nachzufragen.",
+    "marche-a-pied-limite": "Der offizielle Plan sagt nicht, bis wohin die Schule zu Fuß erreicht wird. Ab dem Campus-Plan geht die Anwendung zu Fuß, wenn die Schule nicht weiter entfernt ist als die nächste Haltestelle, die sie bedient, und höchstens {max} Min. geschätzte Gehzeit entfernt liegt; darüber behält das Kind den Bus. Bei der Gemeinde nachzufragen."
   },
   "calendrier": {
     "titre": "Zum Kalender hinzufügen",
@@ -473,7 +484,7 @@
     "intro": "Diese Website ist eine Erleichterung. Sie ersetzt den offiziellen Plan nicht und garantiert nichts. Hier sind ihre Grenzen im Einzelnen.",
     "reglementLien": "Neue Schulbusordnung: Seiten {debut} bis {fin} der Broschüre 2026/2027 (offizieller Text, nicht abgeschrieben)",
     "marcheTitre": "Die Gehzeiten sind Schätzungen",
-    "marcheCorps": "Die Entfernung wird in Luftlinie berechnet, um ein Drittel für den Straßenverlauf erhöht, bei 4,5 km/h. Die Website kennt weder Gehwege noch Steigungen noch Straßenquerungen. Planen Sie Puffer ein.",
+    "marcheCorps": "Die Entfernung wird in Luftlinie berechnet, um ein Drittel für den Straßenverlauf erhöht, bei 4,5 km/h. Die Website kennt weder Gehwege noch Steigungen noch Straßenquerungen. Planen Sie Puffer ein. Ab dem Campus-Plan wird die Schule zu Fuß, ohne Bus, nur erreicht, wenn sie nicht weiter entfernt ist als die nächste Haltestelle, die sie bedient, und höchstens {max} Min. geschätzte Gehzeit entfernt liegt; darüber bleibt der Bus vorgeschlagen.",
     "arretsTitre": "Einige Haltestellenpositionen sind ungefähr",
     "arretsCorps": "Nicht alle Haltestellen des Gemeindeplans sind in öffentlichen Datenbanken erfasst. Nicht überprüfte Positionen werden in der App als solche gekennzeichnet.",
     "tempsReelTitre": "Keine Echtzeitinformationen",
@@ -1039,5 +1050,28 @@
     "periode": "Erste Anmeldung am {premier}, letzte am {dernier}.",
     "pasDesPersonnes": "Eine Anmeldung ist ein Browser, keine Person: derselbe Elternteil mit Telefon und Computer zählt zweimal.",
     "ayantRecu": "{ayantRecu} haben bereits eine Benachrichtigung erhalten. Die übrigen haben nie etwas erhalten — eine Anmeldung bleibt gespeichert, bis der Push-Dienst sie für beendet erklärt."
+  },
+  "changement": {
+    "titre": "Änderung am {date}",
+    "mode": "Weg zur Schule",
+    "modePied": "zu Fuß",
+    "modeBus": "mit dem Bus",
+    "modeSans": "ohne Transport",
+    "ecole": "Schule",
+    "manquants": "Ab dem {date} müssen Sie selbst übernehmen: {trajets}.",
+    "fenetre": "Dieser Hinweis bleibt bis zum {date} sichtbar.",
+    "avant": "Bis {date}: {texte}",
+    "apres": "Ab {date}: {texte}",
+    "depuis": "{heure} ab {arret}",
+    "arrivee": "{heure}, Ankunft in {arret}",
+    "pasDeBus": "kein Bus",
+    "trajetJours": "{trajet} ({jours})"
+  },
+  "joursEnLigne": {
+    "lundi": "Montag",
+    "mardi": "Dienstag",
+    "mercredi": "Mittwoch",
+    "jeudi": "Donnerstag",
+    "vendredi": "Freitag"
   }
 }

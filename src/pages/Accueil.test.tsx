@@ -17,6 +17,7 @@ import { FournisseurTraduction } from '../i18n'
 import { FournisseurUrgences } from '../urgences-contexte'
 import { FournisseurRechargement } from '../rechargement-contexte'
 import fr from '../i18n/fr.json'
+import { contexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { Adresse, Enfant, Foyer, Jour, RepasMidi } from '../lib/types'
 
@@ -167,5 +168,24 @@ describe('un foyer sans enfant', () => {
     monter(LUNDI(7, 0), { adresse: null, enfants: [] })
 
     expect(screen.getByRole('link', { name: fr.onboarding.commencer })).toBeDefined()
+  })
+})
+
+/*
+ * Le samedi qui précède la bascule, l'enfant de cycle 1 d'Oberpallen allait « à pied » selon
+ * l'ancien plan et prend le bus au campus : l'en-tête de sa tuile parle du lundi qui vient.
+ */
+describe('le samedi 2027-01-02, avant la bascule au campus', () => {
+  const TONTELERWEE: Adresse = { libelle: '1, Tontelerwee', localite: 'Oberpallen', coord: [49.73004, 5.84092] }
+  const LEA: Enfant = { ...MIA, id: 'lea', prenom: 'Léa', cycle: 'c1' }
+
+  it('porte l’arrêt du campus et jamais « à pied »', () => {
+    monter(new Date(2027, 0, 2, 9, 0), { adresse: TONTELERWEE, enfants: [LEA] })
+
+    const arret = contexteEnfant(LEA, TONTELERWEE, '2027-01-04')!.arretDomicile
+    expect(screen.queryAllByText(fr.enfant.aPied)).toHaveLength(0)
+    expect(screen.getAllByText(new RegExp(arret.village)).length).toBeGreaterThan(0)
+    const titre = fr.changement.titre.replace('{date}', '4 janvier 2027')
+    expect(screen.queryAllByText(titre).filter((e) => !e.closest('.fiche'))).toHaveLength(1)
   })
 })

@@ -38,14 +38,14 @@ export function AssistantEnfant() {
   const { t } = useT()
   const { id } = useParams()
   const naviguer = useNavigate()
-  const { foyer, contextes, definirAdresse, modifierEnfant } = useFoyer()
+  const { foyer, date, contextes, definirAdresse, modifierEnfant } = useFoyer()
   const [indice, setIndice] = useState(0)
 
   const enfant = foyer.enfants.find((e) => e.id === id)
   if (!enfant) return <p>{t('enfant.aucun')}</p>
 
   const ctx = contextes.get(enfant.id) ?? null
-  const site = siteDuCycle(enfant.cycle)
+  const site = siteDuCycle(enfant.cycle, date)
   const prenom = enfant.prenom.trim() || t('enfant.sansPrenom')
   // L'adresse est celle du FOYER : la modifier ici la déplacerait pour toute la
   // fratrie, sans que rien ne le dise. Dès le deuxième enfant, l'assistant la montre
@@ -56,7 +56,7 @@ export function AssistantEnfant() {
     valeur: c,
     libelle: t(`cycles.${c}`),
     court: t(`cycles.${c}`),
-    aide: `${t(`cycles.${c}Ages`)} · ${siteDuCycle(c).nom}`,
+    aide: `${t(`cycles.${c}Ages`)} · ${siteDuCycle(c, date).nom}`,
   }))
 
   const etapes: Etape[] = [

@@ -10,7 +10,7 @@
  * (`versIcs`, plus tard l'API Google) se contente de le mettre en forme.
  */
 import { anneeAExporter, jourDeSemaine, datesSansEcole, isoDate } from '../calendrier'
-import { maisonRelais, plan } from '../donnees'
+import { maisonRelaisAu, plan } from '../donnees'
 import { semaineEnfant, type ContexteEnfant } from '../plan'
 import type { Jour, Trajet } from '../types'
 
@@ -148,7 +148,7 @@ export function evenementsEnfant(
       evenements.push({
         id: `${ctx.enfant.id}-${genre}-${heure.replace(':', '')}`,
         titre: `${ctx.enfant.prenom} — ${libelle}`,
-        lieu: o.nomArret(maisonRelais.arret),
+        lieu: o.nomArret(maisonRelaisAu(ctx.date).arret),
         heure,
         duree: 15,
         jours,

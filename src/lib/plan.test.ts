@@ -18,6 +18,7 @@ import {
 import { distanceMarche, tempsMarche } from './distance'
 import type { Adresse, Cycle, Enfant, Jour, RepasMidi, SensAdresse, TypeTrajet } from './types'
 import { JOURS } from './types'
+import { PLAN_ACTUEL } from './dates-test'
 
 /** Fabrique un enfant dont le repas de midi est le même tous les jours. */
 function enfant(cycle: Cycle, repas: RepasMidi, prenom = 'Test'): Enfant {
@@ -48,16 +49,16 @@ function types(ctx: ReturnType<typeof contexteEnfant>, jour: Jour): TypeTrajet[]
 
 describe('répartition des cycles', () => {
   it('associe chaque cycle au bon site scolaire', () => {
-    expect(siteDuCycle('c1').localite).toBe('Oberpallen')
-    expect(siteDuCycle('c2').localite).toBe('Noerdange')
-    expect(siteDuCycle('c3').localite).toBe('Elvange')
-    expect(siteDuCycle('c4').localite).toBe('Beckerich')
-    expect(siteDuCycle('precoce').localite).toBe('Beckerich')
+    expect(siteDuCycle('c1', PLAN_ACTUEL).localite).toBe('Oberpallen')
+    expect(siteDuCycle('c2', PLAN_ACTUEL).localite).toBe('Noerdange')
+    expect(siteDuCycle('c3', PLAN_ACTUEL).localite).toBe('Elvange')
+    expect(siteDuCycle('c4', PLAN_ACTUEL).localite).toBe('Beckerich')
+    expect(siteDuCycle('precoce', PLAN_ACTUEL).localite).toBe('Beckerich')
   })
 
   it("change d'arrêt d'école quand l'enfant change de cycle", () => {
-    expect(arretEcoleDuCycle('c2').id).toBe('noerdange-ecole')
-    expect(arretEcoleDuCycle('c3').id).toBe('elvange-ecole')
+    expect(arretEcoleDuCycle('c2', PLAN_ACTUEL).id).toBe('noerdange-ecole')
+    expect(arretEcoleDuCycle('c3', PLAN_ACTUEL).id).toBe('elvange-ecole')
   })
 
   it('ne propose pas le précoce : ces enfants ne prennent pas le bus', () => {
@@ -82,7 +83,7 @@ describe('rythme scolaire', () => {
 
 describe('nombre de trajets selon le jour et le repas', () => {
   it('un lundi, un enfant qui rentre manger fait quatre trajets', () => {
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'lundi')).toEqual([
       'aller-matin',
       'retour-midi',
@@ -92,19 +93,19 @@ describe('nombre de trajets selon le jour et le repas', () => {
   })
 
   it('un mardi, il n’en fait que deux : pas de cours l’après-midi', () => {
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'mardi')).toEqual(['aller-matin', 'retour-midi'])
   })
 
   it('un lundi, un enfant qui mange au Dillendapp ne fait que deux trajets utiles au parent', () => {
-    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)
     const journee = trajetsDuJour(ctx!, 'lundi')
     const parent = journee.trajets.filter((t) => t.concerneParent).map((t) => t.type)
     expect(parent).toEqual(['aller-matin', 'retour-soir'])
   })
 
   it("signale l'absence de retour le mardi pour un enfant resté au Dillendapp", () => {
-    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)
     const journee = trajetsDuJour(ctx!, 'mardi')
     expect(journee.manquants).toContain('retour-soir')
   })
@@ -114,7 +115,7 @@ describe('grille de repas mixte', () => {
   it('gère un enfant au Dillendapp le lundi et à la maison le mardi', () => {
     const e = enfant('c2', 'maison', 'Léa')
     e.repas.lundi = 'dillendapp'
-    const ctx = contexteEnfant(e, HOVELANGE)
+    const ctx = contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
 
     const lundi = trajetsDuJour(ctx!, 'lundi')
     const mardi = trajetsDuJour(ctx!, 'mardi')
@@ -131,28 +132,28 @@ describe('choix de la ligne selon le sens de circulation', () => {
   it("envoie un enfant d'Hovelange scolarisé à Noerdange sur l'Aller 2, pas l'Aller 1", () => {
     // L'Aller 1 dessert Noerdange (07:30) AVANT Hovelange (07:44) : il ne peut pas
     // servir ce trajet. Seul l'Aller 2 convient.
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE, PLAN_ACTUEL)
     const aller = trajetsDuJour(ctx!, 'lundi').trajets.find((t) => t.type === 'aller-matin')
     expect(aller?.ligne.id).toBe('aller-2')
     expect(aller?.arrivee.heure).toBe('08:00')
   })
 
   it("envoie un enfant d'Hovelange scolarisé à Oberpallen sur l'Aller 1", () => {
-    const ctx = contexteEnfant(enfant('c1', 'maison'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c1', 'maison'), HOVELANGE, PLAN_ACTUEL)
     const aller = trajetsDuJour(ctx!, 'lundi').trajets.find((t) => t.type === 'aller-matin')
     expect(aller?.ligne.id).toBe('aller-1')
     expect(aller?.arrivee.arret.id).toBe('oberpallen-ecole')
   })
 
   it('fait monter un enfant de Schweich à Peiffer et non à un arrêt plus lointain', () => {
-    const ctx = contexteEnfant(enfant('c3', 'maison'), SCHWEICH)
+    const ctx = contexteEnfant(enfant('c3', 'maison'), SCHWEICH, PLAN_ACTUEL)
     expect(ctx?.arretDomicile.id).toBe('schweich-peiffer')
   })
 })
 
 describe('règles Dillendapp', () => {
   it('fait rejoindre la maison relais à un C3 par le Retour 2, comme le prévoit le plan', () => {
-    const ctx = contexteEnfant(enfant('c3', 'dillendapp'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c3', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)
     const navette = trajetsDuJour(ctx!, 'lundi').trajets.find(
       (t) => t.type === 'navette-dillendapp-midi',
     )
@@ -161,7 +162,7 @@ describe('règles Dillendapp', () => {
   })
 
   it('réserve le bus Aller Dillendapp aux C2 inscrits, et le leur propose bien', () => {
-    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)
     const navette = trajetsDuJour(ctx!, 'lundi').trajets.find(
       (t) => t.type === 'navette-dillendapp-midi',
     )
@@ -170,7 +171,7 @@ describe('règles Dillendapp', () => {
   })
 
   it("n'ouvre pas le bus Dillendapp à un enfant qui rentre manger", () => {
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE, PLAN_ACTUEL)
     const journee = trajetsDuJour(ctx!, 'lundi')
     expect(journee.trajets.every((t) => t.ligne.id !== 'aller-dillendapp')).toBe(true)
   })
@@ -179,7 +180,7 @@ describe('règles Dillendapp', () => {
   // garde existait, mais sur une seule des quatre branches — un C4 recevait un bus
   // beckerich-ecole → beckerich-ecole, et l'annonce d'une navette « manquante ».
   it("ne fait pas prendre le bus à un C4 pour 86 m entre l'école et la maison relais", () => {
-    const ctx = contexteEnfant(enfant('c4', 'dillendapp'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c4', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)
     const journee = trajetsDuJour(ctx!, 'lundi')
     const types = journee.trajets.map((t) => t.type)
     expect(types).not.toContain('navette-dillendapp-midi')
@@ -194,7 +195,7 @@ describe('règles Dillendapp', () => {
       Jour,
       string | null
     >
-    const journee = trajetsDuJour(contexteEnfant(e, HOVELANGE)!, 'lundi')
+    const journee = trajetsDuJour(contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)!, 'lundi')
     // Il reste sur place jusqu'à 17:00 : aucun bus du soir ne le concerne, et surtout
     // pas un « retour » de l'école vers l'école. C'est le parent qui vient le chercher.
     expect(journee.trajets.map((t) => t.type)).not.toContain('retour-soir-dillendapp')
@@ -203,7 +204,7 @@ describe('règles Dillendapp', () => {
   })
 
   it('garde les navettes pour les cycles dont l’école est loin de la maison relais', () => {
-    const journee = trajetsDuJour(contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE)!, 'lundi')
+    const journee = trajetsDuJour(contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)!, 'lundi')
     const types = journee.trajets.map((t) => t.type)
     expect(types).toContain('navette-dillendapp-midi')
     expect(types).toContain('navette-dillendapp-retour')
@@ -215,7 +216,7 @@ describe('cycles sans transport scolaire', () => {
   // rendait au précoce quatre trajets affirmatifs et `manquants: []` — l'application
   // n'omettait pas de dire ce qu'elle ignore, elle affirmait ce qui est faux.
   it('ne rend aucun trajet à un enfant du précoce', () => {
-    const ctx = contexteEnfant(enfant('precoce', 'maison'), HOVELANGE)!
+    const ctx = contexteEnfant(enfant('precoce', 'maison'), HOVELANGE, PLAN_ACTUEL)!
     expect(ctx.sansTransport).toBe(true)
     for (const jour of JOURS) {
       const journee = trajetsDuJour(ctx, jour)
@@ -226,7 +227,7 @@ describe('cycles sans transport scolaire', () => {
 
   it('laisse les cycles desservis intacts', () => {
     for (const cycle of ['c1', 'c2', 'c3', 'c4'] as Cycle[]) {
-      const ctx = contexteEnfant(enfant(cycle, 'maison'), HOVELANGE)!
+      const ctx = contexteEnfant(enfant(cycle, 'maison'), HOVELANGE, PLAN_ACTUEL)!
       expect(ctx.sansTransport).toBe(false)
       expect(trajetsDuJour(ctx, 'lundi').trajets.length).toBeGreaterThan(0)
     }
@@ -235,12 +236,12 @@ describe('cycles sans transport scolaire', () => {
 
 describe('cas particulier de Huttange', () => {
   it('rattache un enfant de Huttange à son arrêt de village', () => {
-    const ctx = contexteEnfant(enfant('c3', 'maison'), HUTTANGE)
+    const ctx = contexteEnfant(enfant('c3', 'maison'), HUTTANGE, PLAN_ACTUEL)
     expect(ctx?.arretDomicile.id).toBe('huttange')
   })
 
   it("porte la note du plan sur le départ de 07:25 réservé aux C3 d'Elvange", () => {
-    const ctx = contexteEnfant(enfant('c3', 'maison'), HUTTANGE)
+    const ctx = contexteEnfant(enfant('c3', 'maison'), HUTTANGE, PLAN_ACTUEL)
     const aller = trajetsDuJour(ctx!, 'lundi').trajets.find((t) => t.type === 'aller-matin')
     expect(aller?.ligne.id).toBe('aller-1')
     expect(aller?.depart.heure).toBe('07:25')
@@ -250,7 +251,7 @@ describe('cas particulier de Huttange', () => {
   it('donne à un C2 de Huttange l’Aller 3, comme l’indique la note du plan', () => {
     // L'Aller 1 de 07:25 lui est fermé (réservé aux C3 d'Elvange par l'astérisque du
     // plan) et l'Aller 2 ne dessert pas Huttange : il reste l'Aller 3.
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HUTTANGE)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HUTTANGE, PLAN_ACTUEL)
     const aller = trajetsDuJour(ctx!, 'lundi').trajets.find((t) => t.type === 'aller-matin')
     expect(aller?.ligne.id).toBe('aller-3')
     // L'Aller 3 est une navette qui passe DEUX FOIS à Huttange, à 07:34 puis à 07:55.
@@ -271,17 +272,17 @@ describe("usage partiel du bus", () => {
   }
 
   it("n'affiche que l'aller quand le parent récupère l'enfant en voiture", () => {
-    const ctx = contexteEnfant(avecBus('c2', 'maison', { lundi: 'aller' }), HOVELANGE)
+    const ctx = contexteEnfant(avecBus('c2', 'maison', { lundi: 'aller' }), HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'lundi')).toEqual(['aller-matin', 'aller-apres-midi'])
   })
 
   it("n'affiche que les retours quand le parent dépose l'enfant le matin", () => {
-    const ctx = contexteEnfant(avecBus('c2', 'maison', { lundi: 'retour' }), HOVELANGE)
+    const ctx = contexteEnfant(avecBus('c2', 'maison', { lundi: 'retour' }), HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'lundi')).toEqual(['retour-midi', 'retour-soir'])
   })
 
   it('n’affiche aucun trajet un jour sans bus', () => {
-    const ctx = contexteEnfant(avecBus('c2', 'maison', { jeudi: 'aucun' }), HOVELANGE)
+    const ctx = contexteEnfant(avecBus('c2', 'maison', { jeudi: 'aucun' }), HOVELANGE, PLAN_ACTUEL)
     const journee = trajetsDuJour(ctx!, 'jeudi')
     expect(journee.trajets.filter((t) => t.concerneParent)).toHaveLength(0)
     expect(journee.manquants).toHaveLength(0)
@@ -289,7 +290,7 @@ describe("usage partiel du bus", () => {
 
   it("ne signale pas de retour manquant si le parent assure lui-même le retour", () => {
     // Sans ce filtre, l'application avertirait d'un trou que le parent a déjà comblé.
-    const ctx = contexteEnfant(avecBus('c2', 'dillendapp', { mardi: 'aller' }), HOVELANGE)
+    const ctx = contexteEnfant(avecBus('c2', 'dillendapp', { mardi: 'aller' }), HOVELANGE, PLAN_ACTUEL)
     const mardi = trajetsDuJour(ctx!, 'mardi')
     expect(mardi.manquants).toHaveLength(0)
     expect(mardi.incertitudes).toHaveLength(0)
@@ -298,8 +299,7 @@ describe("usage partiel du bus", () => {
   it('reste indépendant du réglage des autres jours', () => {
     const ctx = contexteEnfant(
       avecBus('c2', 'maison', { lundi: 'aucun', mardi: 'retour' }),
-      HOVELANGE,
-    )
+      HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'lundi')).toEqual([])
     expect(types(ctx, 'mardi')).toEqual(['retour-midi'])
     expect(types(ctx, 'mercredi')).toEqual([
@@ -313,7 +313,7 @@ describe("usage partiel du bus", () => {
   it('traite une configuration ancienne sans réglage de bus comme un aller-retour', () => {
     const e = enfant('c2', 'maison')
     delete e.bus
-    const ctx = contexteEnfant(e, HOVELANGE)
+    const ctx = contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'lundi')).toHaveLength(4)
   })
 })
@@ -324,7 +324,7 @@ describe('présence prolongée au Dillendapp', () => {
     e.dillendappJusqua = Object.fromEntries(
       JOURS.map((j) => [j, j === jour ? heure : null]),
     ) as Record<Jour, string | null>
-    return contexteEnfant(e, HOVELANGE)
+    return contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
   }
 
   it("fait déposer l'enfant au Dillendapp par le bus du soir, pas à la maison", () => {
@@ -375,21 +375,21 @@ describe('absence de retour les mardi et jeudi', () => {
   it("annonce l'absence de bus comme un fait, sans incertitude", () => {
     // Règle confirmée auprès de la commune : les retours de fin de journée ne
     // circulent pas les jours sans cours l'après-midi.
-    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)
     const mardi = trajetsDuJour(ctx!, 'mardi')
     expect(mardi.manquants).toContain('retour-soir')
     expect(mardi.incertitudes).toHaveLength(0)
   })
 
   it('laisse le lundi intact, où le retour du soir existe bien', () => {
-    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)
     const lundi = trajetsDuJour(ctx!, 'lundi')
     expect(lundi.manquants).toHaveLength(0)
     expect(lundi.trajets.some((t) => t.type === 'retour-soir')).toBe(true)
   })
 
   it("n'inquiète pas un enfant qui rentre manger le mardi", () => {
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE, PLAN_ACTUEL)
     const mardi = trajetsDuJour(ctx!, 'mardi')
     expect(mardi.manquants).toHaveLength(0)
   })
@@ -426,7 +426,7 @@ describe('course qui repasse au même arrêt', () => {
     e.dillendappDepuis = Object.fromEntries(
       JOURS.map((j) => [j, j === 'lundi' ? heure : null]),
     ) as Record<Jour, string | null>
-    return contexteEnfant(e, HOVELANGE)!
+    return contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)!
   }
 
   it('retient le second passage quand le premier est déjà parti', () => {
@@ -459,6 +459,14 @@ describe('course qui repasse au même arrêt', () => {
       remplacerPlan(embarque)
     }
   })
+
+  it('laisse la marge de 5 minutes : à 07:35, le bus de 07:38 est trop juste', () => {
+    const navette = trajetsDuJour(c1DeposeA('07:35'), 'lundi').trajets.find(
+      (t) => t.type === 'navette-dillendapp-matin',
+    )!
+    expect(navette.depart.heure).not.toBe('07:38')
+    expect(navette.depart.heure! >= '07:40').toBe(true)
+  })
 })
 
 describe('incertitudes du jour', () => {
@@ -466,7 +474,7 @@ describe('incertitudes du jour', () => {
   // `Trajets.tsx`… et jamais alimenté. Le seul canal PAR JOUR dont dispose
   // l'application pour dire ce qu'elle ne sait pas était mort, et trois tests
   // l'assertaient vide en croyant prouver quelque chose.
-  const c2AuDillendapp = () => contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE)!
+  const c2AuDillendapp = () => contexteEnfant(enfant('c2', 'dillendapp'), HOVELANGE, PLAN_ACTUEL)!
 
   it('remonte l’incertitude de la course réellement empruntée', () => {
     const vendredi = trajetsDuJour(c2AuDillendapp(), 'vendredi')
@@ -485,7 +493,7 @@ describe('incertitudes du jour', () => {
   })
 
   it('n’en remonte aucune à qui ne prend pas la course concernée', () => {
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE)!
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE, PLAN_ACTUEL)!
     expect(trajetsDuJour(ctx, 'vendredi').incertitudes).toEqual([])
   })
 
@@ -493,7 +501,7 @@ describe('incertitudes du jour', () => {
     const declarees = new Set(plan.incertitudes.map((i) => i.id))
     for (const cycle of ['c1', 'c2', 'c3', 'c4'] as Cycle[]) {
       for (const repas of ['maison', 'dillendapp'] as const) {
-        const ctx = contexteEnfant(enfant(cycle, repas), HOVELANGE)!
+        const ctx = contexteEnfant(enfant(cycle, repas), HOVELANGE, PLAN_ACTUEL)!
         for (const jour of JOURS) {
           for (const id of trajetsDuJour(ctx, jour).incertitudes) {
             expect(declarees, `${cycle}/${repas}/${jour}`).toContain(id)
@@ -510,7 +518,7 @@ describe('arrivée quelques minutes après l’heure de classe affichée', () =>
     // la classe à 07:55 — c'est le cas de presque tous les arrêts en c1 et c2.
     // L'école tient compte de ces quelques minutes ; en faire une alerte quotidienne
     // pour deux cycles entiers ne renseignerait personne.
-    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), HOVELANGE, PLAN_ACTUEL)
     const lundi = trajetsDuJour(ctx!, 'lundi')
     expect(lundi.trajets.find((t) => t.type === 'aller-matin')!.arrivee.heure).toBe('08:00')
     expect(lundi.incertitudes).toHaveLength(0)
@@ -536,7 +544,7 @@ describe('cohérence des données', () => {
     for (const ligne of plan.lignes) {
       for (const service of ligne.services) {
         for (const a of service.arrets) {
-          expect(() => arretEcoleDuCycle('c1') && a.arret).not.toThrow()
+          expect(() => arretEcoleDuCycle('c1', PLAN_ACTUEL) && a.arret).not.toThrow()
         }
       }
     }
@@ -564,7 +572,7 @@ describe('cohérence des données', () => {
     const cycles: Cycle[] = ['c1', 'c2', 'c3', 'c4']
     for (const c of cycles) {
       for (const lieu of [HOVELANGE, LEVELANGE, HUTTANGE, SCHWEICH]) {
-        const ctx = contexteEnfant(enfant(c, 'maison'), lieu)
+        const ctx = contexteEnfant(enfant(c, 'maison'), lieu, PLAN_ACTUEL)
         expect(ctx, `${c} depuis ${lieu.libelle}`).not.toBeNull()
         const journee = trajetsDuJour(ctx!, 'lundi')
         expect(
@@ -583,15 +591,15 @@ describe('domicile mitoyen de l’école', () => {
   const KACHERECK = adresse('1, Kächereck', 49.73135, 5.88187)
 
   it('signale la marche directe pour un C4 voisin de son école', () => {
-    const ctx = contexteEnfant(enfant('c4', 'maison'), KACHERECK)
+    const ctx = contexteEnfant(enfant('c4', 'maison'), KACHERECK, PLAN_ACTUEL)
     expect(ctx).not.toBeNull()
     expect(ctx!.marcheDirecte).toBe(true)
-    expect(ctx!.arretEcole.id).toBe(arretEcoleDuCycle('c4').id)
+    expect(ctx!.arretEcole.id).toBe(arretEcoleDuCycle('c4', PLAN_ACTUEL).id)
     for (const jour of JOURS) expect(trajetsDuJour(ctx!, jour).trajets).toHaveLength(0)
   })
 
   it('donne malgré tout un bus à un C2 de la même adresse, scolarisé ailleurs', () => {
-    const ctx = contexteEnfant(enfant('c2', 'maison'), KACHERECK)
+    const ctx = contexteEnfant(enfant('c2', 'maison'), KACHERECK, PLAN_ACTUEL)
     expect(ctx).not.toBeNull()
     expect(ctx!.marcheDirecte).toBe(false)
     expect(types(ctx, 'lundi')).toContain('aller-matin')
@@ -603,7 +611,7 @@ describe('adresses dérogatoires par jour', () => {
   const avecAdresse = (jour: Jour, sens: SensAdresse, a: Adresse, cycle: Cycle = 'c2') => {
     const e = enfant(cycle, 'maison')
     e.adresses = { [jour]: { [sens]: a } }
-    return contexteEnfant(e, HOVELANGE)
+    return contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
   }
 
   it("rattache l'adresse de retour du mardi à son propre arrêt", () => {
@@ -697,7 +705,7 @@ describe('inscription périscolaire', () => {
       Jour,
       string | null
     >
-    const ctx = contexteEnfant(e, HOVELANGE)
+    const ctx = contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
     const lundi = trajetsDuJour(ctx!, 'lundi')
     // L'enfant rentre manger : quatre trajets, aucune navette, aucune récupération.
     expect(types(ctx, 'lundi')).toEqual([
@@ -714,7 +722,7 @@ describe('inscription périscolaire', () => {
     // se retrouver « rentre manger » du jour au lendemain.
     const e = enfant('c2', 'dillendapp')
     delete e.periscolaire
-    const ctx = contexteEnfant(e, HOVELANGE)
+    const ctx = contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'lundi')).toContain('navette-dillendapp-midi')
   })
 })
@@ -726,7 +734,7 @@ describe('présence au Dillendapp avant la classe', () => {
     e.dillendappDepuis = Object.fromEntries(
       JOURS.map((j) => [j, j === jour ? heure : null]),
     ) as Record<Jour, string | null>
-    return contexteEnfant(e, HOVELANGE)
+    return contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
   }
 
   it('ne fait pas prendre le bus du matin à un enfant que son parent dépose', () => {
@@ -800,7 +808,7 @@ describe('présence au Dillendapp avant la classe', () => {
     e.dillendappDepuis = Object.fromEntries(
       JOURS.map((j) => [j, j === 'lundi' ? '07:00' : null]),
     ) as Record<Jour, string | null>
-    const ctx = contexteEnfant(e, HOVELANGE)
+    const ctx = contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
     expect(types(ctx, 'lundi')).toContain('aller-matin')
     expect(trajetsDuJour(ctx!, 'lundi').depose).toBeUndefined()
   })
@@ -825,7 +833,7 @@ describe('deux inscriptions au Dillendapp plutôt qu’une', () => {
     e.dillendappJusqua = Object.fromEntries(
       JOURS.map((j) => [j, j === jour ? heure : null]),
     ) as Record<Jour, string | null>
-    return contexteEnfant(e, HOVELANGE)
+    return contexteEnfant(e, HOVELANGE, PLAN_ACTUEL)
   }
 
   it('laisse un enfant déjeuner chez lui et rester au Dillendapp après la classe', () => {
@@ -866,7 +874,7 @@ describe('deux inscriptions au Dillendapp plutôt qu’une', () => {
 
 describe('bornes des heures de présence au Dillendapp', () => {
   const bornes = (cycle: Cycle, jour: Jour) =>
-    bornesDillendapp(contexteEnfant(enfant(cycle, 'dillendapp'), HOVELANGE)!, jour)
+    bornesDillendapp(contexteEnfant(enfant(cycle, 'dillendapp'), HOVELANGE, PLAN_ACTUEL)!, jour)
 
   it('arrête le matin au dernier bus utile du cycle, marge comprise', () => {
     // L'Aller 3 passe au Dillendapp à 07:38 puis 07:52 ; au-delà de 07:47, un C2 n'a
@@ -926,7 +934,7 @@ describe('ajustement des heures au changement de cycle', () => {
   it('écrête une heure devenue impossible dans le nouveau cycle', () => {
     // 07:47 convenait à un C2 ; passé en C3, l'enfant n'a plus de bus après 07:29.
     const passeEnC3 = { ...avecHeures('c2', '07:47', '17:00'), cycle: 'c3' as Cycle }
-    const ajuste = ajusterDillendapp(passeEnC3, HOVELANGE)
+    const ajuste = ajusterDillendapp(passeEnC3, HOVELANGE, PLAN_ACTUEL)
     expect(ajuste.dillendappDepuis!.lundi).toBe('07:29')
     // Une heure déjà valable ne bouge pas.
     expect(ajuste.dillendappJusqua!.lundi).toBe('17:00')
@@ -934,11 +942,11 @@ describe('ajustement des heures au changement de cycle', () => {
 
   it('remonte une récupération trop précoce au moment où l’enfant arrive', () => {
     const passeEnC2 = { ...avecHeures('c4', '07:10', '15:50'), cycle: 'c2' as Cycle }
-    expect(ajusterDillendapp(passeEnC2, HOVELANGE).dillendappJusqua!.lundi).toBe('16:31')
+    expect(ajusterDillendapp(passeEnC2, HOVELANGE, PLAN_ACTUEL).dillendappJusqua!.lundi).toBe('16:31')
   })
 
   it('rend l’enfant inchangé quand tout tient déjà dans les bornes', () => {
     const e = avecHeures('c2', '07:10', '17:00')
-    expect(ajusterDillendapp(e, HOVELANGE)).toBe(e)
+    expect(ajusterDillendapp(e, HOVELANGE, PLAN_ACTUEL)).toBe(e)
   })
 })

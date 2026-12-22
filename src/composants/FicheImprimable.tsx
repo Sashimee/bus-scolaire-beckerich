@@ -1,7 +1,14 @@
 import { useT } from '../i18n'
-import { arretCoteFamille, destinationTrajet, nomArret } from '../lib/affichage'
-import { siteDuCycle, plan } from '../lib/donnees'
-import { aucunBus, semaineEnfant, type ContexteEnfant } from '../lib/plan'
+import { AvisChangement, EcoleTropLoinAPied } from './Trajets'
+import {
+  arretCoteFamille,
+  changementDeLaSemaine,
+  cleHorsLimites,
+  destinationTrajet,
+  nomArret,
+} from '../lib/affichage'
+import { ecoleAPiedMaxMinutesDeclaree, siteDuCycle, plan } from '../lib/donnees'
+import { aucunBus, contexteDeLaSemaine, semaineEnfant, type ContexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { TypeTrajet } from '../lib/types'
 
@@ -23,8 +30,9 @@ function libelleDestination(type: TypeTrajet): string {
  * page confortable d'un téléphone occupe trois pages A4, ce qui est inutilisable sur
  * une porte de frigo. Ici, tout tient sur une page, sans couleur, lisible de loin.
  */
-export function FicheImprimable({ ctx }: { ctx: ContexteEnfant }) {
+export function FicheImprimable({ ctx: contexteRecu }: { ctx: ContexteEnfant }) {
   const { t, langue } = useT()
+  const ctx = contexteDeLaSemaine(contexteRecu)
   const { enfant } = ctx
   const semaine = semaineEnfant(ctx)
 
@@ -36,7 +44,7 @@ export function FicheImprimable({ ctx }: { ctx: ContexteEnfant }) {
       <header className="fiche__entete">
         <h1 className="fiche__nom">{enfant.prenom}</h1>
         <p className="fiche__site">
-          {t(`cycles.${enfant.cycle}`)} · {siteDuCycle(enfant.cycle).nom}
+          {t(`cycles.${enfant.cycle}`)} · {siteDuCycle(enfant.cycle, ctx.date).nom}
         </p>
       </header>
 
@@ -47,7 +55,7 @@ export function FicheImprimable({ ctx }: { ctx: ContexteEnfant }) {
           </strong>{' '}
           {t(`enfant.${ctx.sansTransport ? 'sansTransport' : 'aPied'}Detail`, {
             minutes: ctx.temps,
-            site: siteDuCycle(enfant.cycle).nom,
+            site: siteDuCycle(enfant.cycle, ctx.date).nom,
             prenom: enfant.prenom,
             cycle: t(`cycles.${enfant.cycle}`),
           })}
@@ -59,6 +67,22 @@ export function FicheImprimable({ ctx }: { ctx: ContexteEnfant }) {
           {ctx.arretDomicile.precision === 'approximative' &&
             ` (${t('arrets.precisionApproximative').toLowerCase()})`}
         </p>
+      )}
+
+      {[...new Set(semaine.flatMap((j) => j.incertitudes))].map((id) => (
+        <p className="fiche__arret" key={id}>
+          {t(`incertitudes.${id}`, { max: ecoleAPiedMaxMinutesDeclaree() ?? '' })}
+        </p>
+      ))}
+      <AvisChangement changement={changementDeLaSemaine(semaine)} />
+      <EcoleTropLoinAPied journee={semaine[0]} />
+      {semaine.flatMap((j) =>
+        (j.horsLimites ?? []).map((h) => (
+          <p className="fiche__arret" key={`${j.jour}-${h.moment}`}>
+            <strong>{t(`jours.${j.jour}`)} :</strong>{' '}
+            {t(cleHorsLimites(h), { heure: h.heure, limite: h.limite ?? '' })}
+          </p>
+        )),
       )}
 
       {!aucunBus(ctx) && (
