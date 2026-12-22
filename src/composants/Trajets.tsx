@@ -254,19 +254,19 @@ export function AvisChangement({ changement }: { changement?: ChangementBascule 
         )}
         {changement.manquants.length > 0 && (
           <li>
-            {t('changement.manquants', {
-              date: dateLisible(changement.du, langue),
-              trajets: changement.manquants
-                .map((m) =>
-                  m.jours
+            {t('changement.manquants', { date: dateLisible(changement.du, langue) })}
+            <ul className="pile pile--serre">
+              {changement.manquants.map((m) => (
+                <li key={m.type}>
+                  {m.jours
                     ? t('changement.trajetJours', {
                         trajet: t(`trajets.${m.type}`),
                         jours: m.jours.map((j) => t(`joursEnLigne.${j}`)).join(', '),
                       })
-                    : t(`trajets.${m.type}`),
-                )
-                .join(', '),
-            })}
+                    : t(`trajets.${m.type}`)}
+                </li>
+              ))}
+            </ul>
           </li>
         )}
       </ul>

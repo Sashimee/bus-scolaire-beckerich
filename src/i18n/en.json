@@ -1058,7 +1058,7 @@
     "modeBus": "by bus",
     "modeSans": "without transport",
     "ecole": "School",
-    "manquants": "From {date}, you cover yourself: {trajets}.",
+    "manquants": "From {date}, you cover yourself:",
     "fenetre": "This notice stays displayed until {date}.",
     "avant": "Until {date}: {texte}",
     "apres": "From {date}: {texte}",

@@ -51,7 +51,7 @@ import { borneMatin } from './moments'
 import { decoderFoyer, encoderFoyer } from './partage'
 import { chargerFoyer, enregistrerFoyer } from './stockage'
 import { JOURS } from './types'
-import type { Adresse, Cycle, Enfant, Jour, JourneeEnfant, RepasMidi } from './types'
+import type { Adresse, Cycle, Enfant, Jour, JourneeEnfant, RepasMidi, UsageBus } from './types'
 
 const CYCLES: Cycle[] = ['precoce', 'c1', 'c2', 'c3', 'c4']
 
@@ -916,5 +916,37 @@ describe('l’avis de la semaine dit les jours quand un trajet change autrement 
     expect(apres.manquants).toContain('retour-soir')
     expect(apres.changement?.manquants ?? []).toEqual([])
     expect(avisDeLaSemaine(e, TONTELERWEE).manquants).toEqual([])
+  })
+})
+
+describe('l’avis du campus ne dépend pas de la semaine consultée', () => {
+  const TONTELERWEE = TOUTES_LES_ADRESSES.find((x) => x.libelle === '1, Tontelerwee')!
+  const sansBusLeMercredi = { ...enSea('c4', null), bus: semaine<UsageBus>('aller-retour', { mercredi: 'aucun' }) }
+  const avisAu = (date: string) =>
+    changementDeLaSemaine(semaineEnfant(contexte(sansBusLeMercredi, TONTELERWEE, date)))
+
+  it('« 1, Tontelerwee », C4, SEA, pas de bus le mercredi : même avis le 2026-12-21, le 2027-01-02 et le 2027-01-04', () => {
+    const [veille, samedi, jour] = ['2026-12-21', '2027-01-02', '2027-01-04'].map(avisAu)
+    expect(veille).toBeDefined()
+    expect(samedi).toEqual(veille)
+    expect(jour).toEqual(veille)
+  })
+})
+
+describe('l’avis range les trajets dans l’ordre de la journée', () => {
+  it('« 45, Dikrecherstrooss », C2, SEA le lundi et le mercredi : départ, midi, après-midi, soir', () => {
+    const dikrecher = TOUTES_LES_ADRESSES.find((x) => x.libelle === '45, Dikrecherstrooss')!
+    const e = enfant('c2', {
+      repas: semaine<RepasMidi>('maison', { lundi: 'dillendapp', mercredi: 'dillendapp' }),
+      periscolaireMidi: true,
+      periscolaireHorsMidi: true,
+    })
+    const avis = changementDeLaSemaine(semaineEnfant(contexte(e, dikrecher, APRES_CAMPUS)))!
+    expect(avis.trajets.map((t) => t.type)).toEqual([
+      'aller-matin',
+      'retour-midi',
+      'aller-apres-midi',
+      'retour-soir',
+    ])
   })
 })

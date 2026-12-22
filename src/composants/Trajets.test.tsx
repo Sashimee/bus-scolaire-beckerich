@@ -3,7 +3,7 @@
  * marche, et quand l'ancien plan et le nouveau se lisent l'un sous l'autre.
  */
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AvisChangement, EcoleTropLoinAPied } from './Trajets'
 import { FournisseurTraduction } from '../i18n'
@@ -103,13 +103,37 @@ describe('AvisChangement, sur toute la semaine', () => {
     const jours = (...j: ('lundi' | 'mardi' | 'mercredi' | 'jeudi' | 'vendredi')[]) =>
       j.map((x) => fr.joursEnLigne[x]).join(', ')
     expect(screen.getByText(`${soir} (${jours('lundi', 'mercredi', 'vendredi')})`)).toBeDefined()
-    expect(
-      screen.getByText(
-        fr.changement.manquants
-          .replace('{date}', '4 janvier 2027')
-          .replace('{trajets}', `${soir} (${jours('mardi', 'jeudi')})`),
-      ),
-    ).toBeDefined()
+    expect(screen.getByText(fr.changement.manquants.replace('{date}', '4 janvier 2027'))).toBeDefined()
+    expect(screen.getByText(`${soir} (${jours('mardi', 'jeudi')})`)).toBeDefined()
+  })
+
+  it('met chaque déplacement à assurer sur sa ligne, sans étiquette majuscule au milieu d’une phrase', () => {
+    const changement = {
+      ...changementDeLaSemaine([
+        {
+          jour: 'lundi',
+          trajets: [],
+          manquants: [],
+          incertitudes: [],
+          jourDEcoleDuCampus: true,
+          changement: {
+            du: '2027-01-04',
+            jusquau: '2027-01-29',
+            avantJusquau: '2026-12-18',
+            modes: { avant: 'bus', apres: 'bus' },
+            mode: null,
+            ecole: null,
+            trajets: [],
+            manquants: [{ type: 'retour-midi' }, { type: 'retour-soir' }],
+          },
+        },
+      ])!,
+    }
+    habille(<AvisChangement changement={changement} />)
+
+    const titre = screen.getByText(fr.changement.manquants.replace('{date}', '4 janvier 2027'))
+    const lignes = within(titre).getAllByRole('listitem').map((li) => li.textContent)
+    expect(lignes).toEqual([fr.trajets['retour-midi'], fr.trajets['retour-soir']])
   })
 })
 

@@ -1058,7 +1058,7 @@
     "modeBus": "de autocarro",
     "modeSans": "sem transporte",
     "ecole": "Escola",
-    "manquants": "A partir de {date}, fica a seu cargo: {trajets}.",
+    "manquants": "A partir de {date}, fica a seu cargo:",
     "fenetre": "Este aviso fica visível até {date}.",
     "avant": "Até {date}: {texte}",
     "apres": "A partir de {date}: {texte}",
