@@ -13,6 +13,7 @@ import {
   arrets,
   basculeASignaler,
   cycleSansBus,
+  ecoleAPiedMaxMinutes,
   horairesDuCycle,
   incertitude,
   maisonRelaisAu,
@@ -24,6 +25,7 @@ import type {
   Adresse,
   Arret,
   ArretDesservi,
+  ChangementBascule,
   Coord,
   Direction,
   Enfant,
@@ -31,12 +33,14 @@ import type {
   Jour,
   JourneeEnfant,
   Ligne,
+  ModeDeplacement,
   Periode,
   PresenceHorsLimites,
   Reserve,
   SensAdresse,
   Service,
   Trajet,
+  TrajetAvantApres,
   TypeTrajet,
 } from './types'
 import { JOURS } from './types'
@@ -271,8 +275,17 @@ export interface ContexteEnfant {
   arretEcole: Arret
   distance: number
   temps: number
-  /** L'école est l'arrêt le plus proche : l'enfant peut y aller à pied. */
+  /**
+   * L'enfant va à l'école à pied. Sous un plan qui borne la marche, c'est que l'école
+   * n'est pas plus loin que l'arrêt le plus proche qui la dessert et à portée ; sous
+   * l'ancien plan, que l'école est l'arrêt le plus proche, sans plus.
+   */
   marcheDirecte: boolean
+  /**
+   * Minutes de marche jusqu'à l'école quand elle est plus près que l'arrêt utilisé mais
+   * trop loin pour y aller à pied : l'enfant garde son bus, et le parent l'apprend.
+   */
+  ecoleTropLoinAPied: number | null
   /**
    * Le cycle n'est pas desservi par le transport scolaire — le précoce aujourd'hui.
    *
@@ -310,13 +323,20 @@ export function arretUtile(
   const proches = arretsProches(coord)
   if (!proches.length) return null
 
+  // Le plan 2025/2026 n'a pas de bloc `marche` : on y garde la règle d'origine, sans
+  // borne, pour que rien ne bouge avant la bascule.
+  const maxMarche = ecoleAPiedMaxMinutes(date)
+  if (maxMarche === undefined && proches[0].arret.id === arretEcole.id) return proches[0]
+
   const ecole = arretsEquivalents(arretEcole.id)
 
   for (const p of proches) {
-    // L'école vient avant tout arrêt qui la dessert : elle n'est pas plus loin à pied
-    // que le bus n'est loin de la porte, l'enfant y va à pied. Sans cela, un foyer à
-    // 1 minute du Dillendapp se voyait envoyer à 13 minutes de l'arrêt Fraiheetsbam.
-    if (p.arret.id === arretEcole.id) return p
+    if (p.arret.id === arretEcole.id) {
+      // L'école vient avant tout arrêt qui la dessert : elle n'est pas plus loin que le
+      // bus. À portée de marche, l'enfant y va à pied ; sinon il garde son bus.
+      if (maxMarche !== undefined && p.temps <= maxMarche) return p
+      continue
+    }
     const utile = JOURS.some(
       (jour) =>
         liaisons({
@@ -355,6 +375,17 @@ export function contexteEnfant(
   const domicileMatin = arretUtile(adresse.coord, enfant, 'depart', date)
   if (!domicileMatin) return null
   const marcheDirecte = domicileMatin.arret.id === arretEcole.id
+  const maxMarche = ecoleAPiedMaxMinutes(date)
+  const rangEcole = proches.findIndex((p) => p.arret.id === arretEcole.id)
+  const rangUtilise = proches.findIndex((p) => p.arret.id === domicileMatin.arret.id)
+  const ecoleTropLoinAPied =
+    maxMarche !== undefined &&
+    !marcheDirecte &&
+    !cycleSansBus(enfant.cycle) &&
+    rangEcole !== -1 &&
+    rangEcole < rangUtilise
+      ? proches[rangEcole].temps
+      : null
   // Faute d'arrêt de dépose identifié, on s'en tient à celui du matin plutôt que de
   // priver l'enfant de tout retour : c'est le comportement d'avant les adresses par
   // jour, et le cas ne se présente sur aucun village de la commune.
@@ -385,6 +416,7 @@ export function contexteEnfant(
     distance: domicileMatin.distance,
     temps: domicileMatin.temps,
     marcheDirecte,
+    ecoleTropLoinAPied,
     sansTransport: cycleSansBus(enfant.cycle),
     arretsParJour,
   }
@@ -736,31 +768,78 @@ const veille = (iso: string): string => {
   return isoDate(d)
 }
 
-const modeDeDeplacement = (ctx: ContexteEnfant) =>
+const modeDeDeplacement = (ctx: ContexteEnfant): ModeDeplacement =>
   ctx.marcheDirecte ? 'pied' : ctx.sansTransport ? 'sans' : 'bus'
 
+const enMinutesOuNull = (h: string | null) => (h === null ? null : enMinutes(h))
+
 /**
- * Cette journée n'est-elle plus celle de la veille de la bascule ? Oui dès que le mode
- * change (à pied, bus, sans transport), qu'un trajet monte à un autre arrêt, qu'un
- * trajet apparaît ou disparaît. Un horaire qui bouge sur le même arrêt ne compte pas :
- * le parent le lit à l'écran sans avoir à y être préparé.
+ * Ce que la bascule change à ce jour de la semaine : la même journée calculée la veille
+ * du premier jour du nouveau plan et le jour même, comparées. Le résultat ne dépend pas
+ * de la date regardée, pour qu'un parent qui consulte la semaine d'avant lise déjà ce
+ * qui l'attend.
+ *
+ * Un trajet change quand il monte ou descend à un autre arrêt, apparaît ou disparaît, ou
+ * — s'il concerne le parent — part au même arrêt à une heure qui bouge d'au moins la
+ * marge de sécurité que le moteur laisse déjà avant un bus : en deçà, la différence ne
+ * change rien à ce que le parent doit faire.
  */
-function changeAvecLaBascule(
+function changementDuJour(
   ctx: ContexteEnfant,
   jour: Jour,
-  apres: JourneeEnfant,
-  bascule: string,
-): boolean {
-  const ctxAvant = contexteAu(ctx, ctx.adresse, veille(bascule))
-  if (modeDeDeplacement(ctxAvant) !== modeDeDeplacement(ctx)) return true
-  const empreinte = (j: JourneeEnfant) =>
-    [
-      ...j.trajets.map((t) => `${t.type}@${t.depart.arret.id}>${t.arrivee.arret.id}`),
-      ...j.manquants.map((m) => `manque:${m}`),
-    ]
-      .sort()
-      .join('|')
-  return empreinte(journeeBrute(ctxAvant, jour)) !== empreinte(apres)
+  bascule: { du: string; jusquau: string },
+): ChangementBascule | undefined {
+  const ctxAvant = contexteAu(ctx, ctx.adresse, veille(bascule.du))
+  const ctxApres = contexteAu(ctx, ctx.adresse, bascule.du)
+  const avant = journeeBrute(ctxAvant, jour)
+  const apres = journeeBrute(ctxApres, jour)
+  const marge = maisonRelaisAu(bascule.du).horaires.margeAvantBusMinutes
+
+  const indexer = (j: JourneeEnfant) => {
+    const vus = new Map<TypeTrajet, number>()
+    return new Map(
+      j.trajets.map((t) => {
+        const n = vus.get(t.type) ?? 0
+        vus.set(t.type, n + 1)
+        return [`${t.type}#${n}`, t] as const
+      }),
+    )
+  }
+  const avantParCle = indexer(avant)
+  const apresParCle = indexer(apres)
+  const vu = (t: Trajet | undefined) =>
+    t ? { depart: t.depart.arret, arrivee: t.arrivee.arret, heure: t.depart.heure } : null
+
+  const trajets: TrajetAvantApres[] = []
+  for (const cle of new Set([...avantParCle.keys(), ...apresParCle.keys()])) {
+    const a = avantParCle.get(cle)
+    const b = apresParCle.get(cle)
+    const ecart =
+      a && b && a.concerneParent && b.concerneParent
+        ? Math.abs((enMinutesOuNull(a.depart.heure) ?? 0) - (enMinutesOuNull(b.depart.heure) ?? 0))
+        : 0
+    const bouge =
+      !a ||
+      !b ||
+      a.depart.arret.id !== b.depart.arret.id ||
+      a.arrivee.arret.id !== b.arrivee.arret.id ||
+      (a.depart.heure !== null && b.depart.heure !== null && ecart >= marge)
+    if (bouge) trajets.push({ type: (a ?? b)!.type, avant: vu(a), apres: vu(b) })
+  }
+
+  const mode =
+    modeDeDeplacement(ctxAvant) !== modeDeDeplacement(ctxApres)
+      ? { avant: modeDeDeplacement(ctxAvant), apres: modeDeDeplacement(ctxApres) }
+      : null
+  const ecole =
+    ctxAvant.arretEcole.id !== ctxApres.arretEcole.id
+      ? { avant: ctxAvant.arretEcole, apres: ctxApres.arretEcole }
+      : null
+  const manquantsDifferent =
+    [...avant.manquants].sort().join('|') !== [...apres.manquants].sort().join('|')
+
+  if (!mode && !ecole && !trajets.length && !manquantsDifferent) return undefined
+  return { du: bascule.du, jusquau: bascule.jusquau, mode, ecole, trajets, manquants: manquantsDifferent }
 }
 
 /** Les trajets d'un enfant pour un jour donné, avec ce que le parent doit encore savoir
@@ -768,8 +847,17 @@ function changeAvecLaBascule(
 export function trajetsDuJour(ctx: ContexteEnfant, jour: Jour): JourneeEnfant {
   const journee = journeeBrute(ctx, jour)
   const bascule = basculeASignaler(ctx.date)
-  if (bascule && changeAvecLaBascule(ctx, jour, journee, bascule)) {
-    journee.incertitudes.push('changement-campus')
+  const changement = bascule ? changementDuJour(ctx, jour, bascule) : undefined
+  if (bascule && changement) {
+    journee.changement = changement
+    if (!journee.incertitudes.includes(bascule.incertitude)) {
+      journee.incertitudes.push(bascule.incertitude)
+    }
+  }
+  const max = ecoleAPiedMaxMinutes(ctx.date)
+  if (ctx.ecoleTropLoinAPied !== null && max !== undefined) {
+    journee.ecoleTropLoinAPied = { minutes: ctx.ecoleTropLoinAPied, max }
+    journee.incertitudes.push('marche-a-pied-limite')
   }
   if (!planCouvre(ctx.date) && etatDuJour(depuisIso(ctx.date)).ecole) {
     journee.incertitudes.push('plan-hors-validite')
@@ -925,6 +1013,24 @@ export function ajusterDillendapp(enfant: Enfant, adresse: Adresse, date: string
  * la semaine est la suivante, comme partout ailleurs.
  */
 export function semaineEnfant(ctx: ContexteEnfant): JourneeEnfant[] {
+  return JOURS.map((jour) => trajetsDuJour(contexteDuJour(ctx, jour), jour))
+}
+
+/** Le contexte à la date réelle de ce jour de la semaine affichée : ses heures permises
+ *  sont celles du plan et de la maison relais de CE jour, pas d'aujourd'hui. */
+export function contexteDuJour(ctx: ContexteEnfant, jour: Jour): ContexteEnfant {
   const dates = datesDeLaSemaine(depuisIso(ctx.date))
-  return JOURS.map((jour) => trajetsDuJour(contexteAu(ctx, ctx.adresse, isoDate(dates[jour])), jour))
+  return contexteAu(ctx, ctx.adresse, isoDate(dates[jour]))
+}
+
+/**
+ * Le contexte du premier jour d'école de la semaine affichée, ou de son lundi quand
+ * aucun jour ne l'est. L'en-tête d'une fiche (à pied ou en bus, arrêt, école) est un
+ * propos sur la semaine : le calculer à la date d'aujourd'hui, c'est dire le samedi
+ * 2027-01-02 « à pied, sans horaire » d'un enfant qui prendra le bus le lundi.
+ */
+export function contexteDeLaSemaine(ctx: ContexteEnfant): ContexteEnfant {
+  const dates = datesDeLaSemaine(depuisIso(ctx.date))
+  const jour = JOURS.find((j) => etatDuJour(dates[j]).ecole) ?? JOURS[0]
+  return contexteAu(ctx, ctx.adresse, isoDate(dates[jour]))
 }

@@ -2,11 +2,16 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useT } from '../i18n'
 import { FicheFoyer } from '../composants/FicheFoyer'
-import { IncertitudesDuJour, PresencesHorsLimites } from '../composants/Trajets'
+import {
+  AvisChangement,
+  EcoleTropLoinAPied,
+  IncertitudesDuJour,
+  PresencesHorsLimites,
+} from '../composants/Trajets'
 import { useFoyer } from '../etat'
 import { useUrgences } from '../urgences-contexte'
 import { etatDuJour, isoDate, jourDeSemaine } from '../lib/calendrier'
-import { aucunBus, contexteAu, trajetsDuJour } from '../lib/plan'
+import { aucunBus, contexteAu, contexteDeLaSemaine, semaineEnfant, trajetsDuJour } from '../lib/plan'
 import {
   estPassee,
   etapesDuJour,
@@ -14,7 +19,7 @@ import {
   restantes,
   type EtapeDuJour,
 } from '../lib/aujourdhui'
-import { distanceLisible, nomArret } from '../lib/affichage'
+import { changementsDistincts, distanceLisible, nomArret } from '../lib/affichage'
 import { siteDuCycle } from '../lib/donnees'
 import {
   dateSimulee,
@@ -217,9 +222,16 @@ function CarteEnfant({
         <HoraireDuJour etapes={etapes} maintenant={maintenant} ecole={ecole} raison={raison} />
       )}
 
+      {/* L'avis de bascule vaut aussi un week-end ou un jour férié : c'est la veille
+          que le parent prépare sa semaine, pas le lundi matin. */}
+      {changementsDistincts(semaineEnfant(contexteDeLaSemaine(ctx))).map((c) => (
+        <AvisChangement key={JSON.stringify(c)} changement={c} />
+      ))}
+
       {journee && ecole && (
         <>
-          <PresencesHorsLimites journee={journee} />
+          <PresencesHorsLimites journee={journee} enfantId={ctx.enfant.id} />
+          <EcoleTropLoinAPied journee={journee} />
           <IncertitudesDuJour ids={journee.incertitudes} />
         </>
       )}

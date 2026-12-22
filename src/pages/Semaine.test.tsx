@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Semaine } from './Semaine'
 import { FournisseurFoyer, useFoyer } from '../etat'
@@ -18,6 +18,7 @@ import { FournisseurRechargement } from '../rechargement-contexte'
 import { FournisseurInstallation } from '../installation-contexte'
 import fr from '../i18n/fr.json'
 import { AM_KIEM } from '../lib/fixtures-etat/adresses'
+import { contexteEnfant, trajetsDuJour } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { Adresse, Cycle, Enfant, Foyer, Jour, RepasMidi } from '../lib/types'
 
@@ -103,6 +104,8 @@ function monter(foyer: Foyer, id: string) {
 const carteDuJour = (jour: string) =>
   screen.getByRole('heading', { level: 3, name: jour }).closest('section')!
 
+const TITRE_AVIS = fr.changement.titre.replace('{date}', '4 janvier 2027')
+
 const MIA = enfant('mia', 'Mia', 'c2')
 const TOM = enfant('tom', 'Tom', 'c4')
 const NOE = enfant('noe', 'Noé', 'precoce')
@@ -173,15 +176,59 @@ describe('l’enfant dont l’école change au campus et qui y va à pied', () =
     monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
 
     expect(screen.getByText(fr.enfant.aPied)).toBeDefined()
-    expect(screen.getAllByText(fr.incertitudes['changement-campus']).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(TITRE_AVIS).length).toBeGreaterThan(0)
   })
 
-  it('n’est pas prévenu avant la bascule', () => {
+  it('l’est dès 14 jours avant la bascule, pas plus tôt', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 11, 15, 8, 0))
+    vi.setSystemTime(new Date(2026, 11, 18, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+    expect(screen.queryAllByText(TITRE_AVIS)).toHaveLength(0)
+    cleanup()
+
+    vi.setSystemTime(new Date(2026, 11, 21, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+    expect(screen.getAllByText(TITRE_AVIS).length).toBeGreaterThan(0)
+  })
+
+  it('dit ce qui change, avec son propre titre et la fin de l’avis', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 5, 8, 0))
     monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
 
-    expect(screen.queryAllByText(fr.incertitudes['changement-campus'])).toHaveLength(0)
+    expect(
+      screen.getAllByText(
+        fr.changement.mode.replace('{avant}', fr.changement.modeBus).replace('{apres}', fr.changement.modePied),
+      ).length,
+    ).toBeGreaterThan(0)
+    expect(screen.getAllByText(fr.changement.fenetre.replace('{date}', '31 janvier 2027')).length).toBeGreaterThan(0)
+  })
+})
+
+/*
+ * Le samedi qui précède la bascule, le parent prépare sa semaine : l'en-tête de la fiche
+ * doit parler de la semaine du lundi 4, pas du samedi 2, qui est encore celui de l'ancien
+ * plan. Un enfant de C1 d'Oberpallen y allait « à pied » faute d'une école plus loin.
+ */
+describe('la fiche lue le samedi avant la bascule', () => {
+  const TONTELERWEE: Adresse = {
+    libelle: '1, Tontelerwee',
+    localite: 'Oberpallen',
+    coord: [49.73004, 5.84092],
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('parle du campus et de ses heures, jamais d’une marche à pied', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 2, 9, 0))
+    monter({ adresse: TONTELERWEE, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+
+    const ctx = contexteEnfant(enfant('lea', 'Léa', 'c1'), TONTELERWEE, '2027-01-04')!
+    const heure = trajetsDuJour(ctx, 'lundi').trajets.find((t) => t.concerneParent)!.depart.heure!
+    expect(screen.queryAllByText(fr.enfant.aPied)).toHaveLength(0)
+    expect(screen.getByText(fr.enfant.arretLePlusProche)).toBeDefined()
+    expect(within(carteDuJour(fr.jours.lundi)).getAllByText(heure).length).toBeGreaterThan(0)
+    expect(screen.queryAllByText(fr.impression.aPied)).toHaveLength(0)
   })
 })
 

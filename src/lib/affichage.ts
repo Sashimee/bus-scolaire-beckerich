@@ -10,12 +10,27 @@ import { arret as trouverArret, plan } from './donnees'
 import type {
   Arret,
   ArretDesservi,
+  ChangementBascule,
+  JourneeEnfant,
   Ligne,
   PresenceHorsLimites,
   Service,
   Trajet,
   TypeTrajet,
 } from './types'
+
+/** Les avis de bascule d'une semaine, sans doublon : le même avis ne se lit qu'une fois. */
+export function changementsDistincts(journees: JourneeEnfant[]): ChangementBascule[] {
+  const parContenu = new Map<string, ChangementBascule>()
+  for (const j of journees) if (j.changement) parContenu.set(JSON.stringify(j.changement), j.changement)
+  return [...parContenu.values()]
+}
+
+/** « 4 janvier 2027 », dans la langue de l'écran. */
+export function dateLisible(iso: string, langue: string): string {
+  const [a, m, j] = iso.split('-').map(Number)
+  return new Date(a, m - 1, j).toLocaleDateString(langue, { day: 'numeric', month: 'long', year: 'numeric' })
+}
 
 /** Le texte qui dit pourquoi une heure de présence ne tient pas ce jour-là. */
 export function cleHorsLimites(h: PresenceHorsLimites): string {

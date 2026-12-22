@@ -1,5 +1,5 @@
 import { useT } from '../i18n'
-import { plan, vacances } from '../lib/donnees'
+import { ecoleAPiedMaxMinutesDeclaree, plan, vacances } from '../lib/donnees'
 import { sourceAdresses } from '../lib/adresses'
 import { ADRESSE_CONTACT, lienContact } from '../lib/contact'
 
@@ -36,7 +36,7 @@ export function Limites() {
       {sections.map((cle) => (
         <section className="carte pile pile--serre" key={cle}>
           <h3 className="titre-carte">{t(`limites.${cle}Titre`)}</h3>
-          <p>{t(`limites.${cle}Corps`)}</p>
+          <p>{t(`limites.${cle}Corps`, { max: ecoleAPiedMaxMinutesDeclaree() ?? '' })}</p>
         </section>
       ))}
 

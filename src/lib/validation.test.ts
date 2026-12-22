@@ -319,3 +319,16 @@ describe('cohérence des courses (R70)', () => {
     expect(problemes.some((x) => x.gravite === 'erreur' && x.message.includes('km/h'))).toBe(false)
   })
 })
+
+describe('marche à pied vers l’école', () => {
+  const avec = (minutes: unknown) => ({ ...planValide(), marche: { ecoleAPiedMaxMinutes: minutes } })
+
+  it('accepte un maximum entier raisonnable, et l’absence de règle', () => {
+    expect(erreurs(avec(10))).toEqual([])
+    expect(erreurs(planValide())).toEqual([])
+  })
+
+  it.each([0, 31, 7.5, '10', null])('refuse %j', (minutes) => {
+    expect(erreurs(avec(minutes)).some((x) => x.ou.includes('ecoleAPiedMaxMinutes'))).toBe(true)
+  })
+})

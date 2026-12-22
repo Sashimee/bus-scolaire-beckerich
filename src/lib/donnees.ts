@@ -55,15 +55,50 @@ export function planCouvre(date: string): boolean {
   return plans.some((p) => p.valideDu <= date && date <= p.valideAu)
 }
 
+function decalerIso(iso: string, jours: number): string {
+  const [a, m, j] = iso.split('-').map(Number)
+  const d = new Date(a, m - 1, j + jours)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export interface FenetreBascule {
+  /** Le jour où la nouvelle répartition s'applique. */
+  du: string
+  /** Premier jour où l'avis s'affiche. */
+  depuis: string
+  /** Dernier jour où l'avis s'affiche. */
+  jusquau: string
+  /** L'incertitude que la bascule laisse ouverte. */
+  incertitude: string
+}
+
 /**
- * Le jour d'une bascule dont les familles doivent encore être prévenues à cette date,
- * ou `null`. Il vaut du début de la répartition à `signalerJusquau`.
+ * La bascule dont les familles doivent être prévenues à cette date, ou `null` : de
+ * quelques jours avant elle (le parent prépare sa semaine à l'avance) jusqu'à la fin de
+ * la fenêtre déclarée dans `ecoles.json`.
  */
-export function basculeASignaler(date: string): string | null {
-  const r = ecoles.repartitionsDatees.find(
-    (x) => x.signalerJusquau !== undefined && x.du <= date && date <= x.signalerJusquau,
-  )
-  return r?.du ?? null
+export function basculeASignaler(date: string): FenetreBascule | null {
+  for (const r of ecoles.repartitionsDatees as RepartitionDatee[]) {
+    if (!r.signaler) continue
+    const depuis = decalerIso(r.du, -r.signaler.avantJours)
+    if (depuis <= date && date <= r.signaler.jusquau) {
+      return { du: r.du, depuis, jusquau: r.signaler.jusquau, incertitude: r.signaler.incertitude }
+    }
+  }
+  return null
+}
+
+/** Jusqu'où l'école se rejoint à pied à cette date, ou `undefined` : règle d'origine. */
+export function ecoleAPiedMaxMinutes(date: string): number | undefined {
+  return planAu(date).marche?.ecoleAPiedMaxMinutes
+}
+
+/** La borne de marche du plan le plus récent qui en déclare une, pour les pages qui
+ *  décrivent la règle sans date (« Limites »). */
+export function ecoleAPiedMaxMinutesDeclaree(): number | undefined {
+  return [...plans]
+    .sort((a, b) => b.valideDu.localeCompare(a.valideDu))
+    .find((p) => p.marche)?.marche?.ecoleAPiedMaxMinutes
 }
 
 /**

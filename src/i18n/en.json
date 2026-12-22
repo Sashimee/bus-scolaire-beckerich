@@ -71,7 +71,7 @@
     "matin": "The morning",
     "midi": "Lunchtime",
     "soir": "After class",
-    "aPiedAide": "The stop nearest your home is the school’s own: no bus journey is planned, so there is nothing to set here.",
+    "aPiedAide": "The school is within walking distance of your home: no bus journey is planned, so there is nothing to set here.",
     "sansTransportAide": "There is no school transport for {cycle}: no bus journey is planned, so there is nothing to set here."
   },
   "matin": {
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "View the week",
     "aucunArret": "From your address, no stop serves this child's school. Please check the official plan.",
-    "aPied": "No bus: the school is right next door",
-    "aPiedDetail": "Your address is about {minutes} min on foot from {site}. No bus journey is planned for {prenom}: the nearest stop is the school’s own.",
+    "aPied": "No bus: the school is within walking distance",
+    "aPiedDetail": "Your address is about {minutes} min on foot from {site}, and no stop serving it is closer. No bus journey is planned for {prenom}. Estimated walking time, to be checked.",
     "sansTransport": "No bus: there is no school transport for {cycle}",
     "sansTransportDetail": "School transport does not serve {cycle}. {prenom} attends school in {site}, but no bus goes there: it is up to you to take your child there and collect them.",
     "sansPrenom": "Child with no first name",
@@ -208,9 +208,10 @@
     "transportDetail": "{nom} is an on-demand transport service covering the area. It must be booked ahead — often well before the day itself: check the notice period and conditions with them directly.",
     "transportLien": "See {nom}",
     "horsLimites": "Time to correct",
-    "horsLimitesMatin": "Arriving at {heure} is not possible that day: to catch the last bus, you must be at the Dillendapp by {limite} at the latest. No journey is calculated until the time is corrected.",
-    "horsLimitesSoir": "Collecting at {heure} is not possible that day (limit: {limite}). No journey is calculated until the time is corrected.",
-    "horsLimitesAucune": "Being at the Dillendapp at {heure} is not possible that day. No journey is calculated until the time is corrected."
+    "horsLimitesMatin": "Arriving at {heure} is not possible that day: to catch the last bus, you must be at the Dillendapp by {limite} at the latest. The morning shuttle is not calculated until the time is corrected.",
+    "horsLimitesSoir": "Collecting at {heure} is not possible that day: the earliest allowed is {limite}. The evening return is not calculated until the time is corrected.",
+    "horsLimitesAucune": "Being at the Dillendapp at {heure} is not possible that day. The Dillendapp journeys are not calculated until the time is corrected.",
+    "corrigerHeure": "Correct this time"
   },
   "bus": {
     "aller-retourCourt": "Both ways",
@@ -262,7 +263,8 @@
     "concerneParent": "Your journeys",
     "aucun": "No journey that day.",
     "retour-soir-dillendapp": "Back to the Dillendapp, evening",
-    "navette-dillendapp-matin": "Dillendapp → school, morning"
+    "navette-dillendapp-matin": "Dillendapp → school, morning",
+    "ecoleTropLoin": "The school is {minutes} min on foot, beyond the {max} min up to which the app concludes “on foot”: the child keeps the bus."
   },
   "trajetAdresse": {
     "matin": "Departure from another address",
@@ -334,9 +336,9 @@
     "reglement-transport-non-publie-en-ligne": "The official plan refers to the new school transport rules (2026/2027 brochure), but as far as we know the commune publishes no stable web address for them. The app neither copies nor summarises them: only the official text counts. To be checked with the commune.",
     "sea-horaires-non-publies": "The brochure does not publish the opening hours of the SEA Dillendapp at the campus. The app does not guess them: it only bounds arrivals at the maison relais between 07:00 and 18:30. To be checked with the commune.",
     "sea-adresse-deduite": "The brochure places the SEA Dillendapp \"on the same site\" as the campus (p. 3), with no address. The app gives it the campus address; it is not a published address. To be checked with the commune.",
-    "changement-campus": "From 4 January 2027 the campus plan applies and, on this day, changes the stop where to board or the way to get to school (on foot, by bus or without transport). Check the stop shown before the first day. To be checked with the commune.",
     "campus-ouverture-sous-reserve": "The campus opening on 4 January 2027 is an announced date, not a guaranteed one: a construction delay would push it back. The app switches on that date without being able to know. To be checked with the commune.",
-    "plan-hors-validite": "No known bus plan covers this day: the app shows the nearest one, which may no longer be accurate. To be checked with the commune."
+    "plan-hors-validite": "No known bus plan covers this day: the app shows the nearest one, which may no longer be accurate. To be checked with the commune.",
+    "marche-a-pied-limite": "The official plan does not say how far the school is reached on foot. From the campus plan, the app concludes “on foot” when the school is no farther than the nearest stop that serves it and at most {max} min of estimated walking away; beyond that, the child keeps the bus. To be checked with the commune."
   },
   "calendrier": {
     "titre": "Add to a calendar",
@@ -482,7 +484,7 @@
     "intro": "This site is a convenience. It does not replace the official plan and guarantees nothing. Here are its limits, precisely.",
     "reglementLien": "New school transport rules: pages {debut} to {fin} of the 2026/2027 brochure (official text, not copied)",
     "marcheTitre": "Walking times are estimates",
-    "marcheCorps": "The distance is measured as the crow flies, then increased by a third to account for the layout of the streets, at 4.5 km/h. The site knows nothing of pavements, gradients or road crossings. Allow yourself a margin.",
+    "marcheCorps": "The distance is measured as the crow flies, then increased by a third to account for the layout of the streets, at 4.5 km/h. The site knows nothing of pavements, gradients or road crossings. Allow yourself a margin. From the campus plan, the school is reached on foot, without a bus, only if it is no farther than the nearest stop that serves it and at most {max} min of estimated walking away; beyond that, the bus is still offered.",
     "arretsTitre": "Some stop positions are approximate",
     "arretsCorps": "Not every stop in the municipal plan appears in public databases. Those whose position could not be verified are flagged as such in the app.",
     "tempsReelTitre": "No real-time information",
@@ -1048,5 +1050,18 @@
     "periode": "First subscription on {premier}, latest on {dernier}.",
     "pasDesPersonnes": "A subscription is a browser, not a person: the same parent with a phone and a computer counts twice.",
     "ayantRecu": "{ayantRecu} have already received a notification. The others never received anything — a subscription stays on file until the push service declares it gone."
+  },
+  "changement": {
+    "titre": "Change on {date}",
+    "mode": "Way to school: {avant} → {apres}",
+    "modePied": "on foot",
+    "modeBus": "by bus",
+    "modeSans": "without transport",
+    "ecole": "School: {avant} → {apres}",
+    "trajet": "{trajet}: {avant} → {apres}",
+    "trajetPrecis": "{heure}, {depart} → {arrivee}",
+    "aucunTrajet": "no journey",
+    "manquants": "The journeys you must cover yourself are no longer the same that day.",
+    "fenetre": "This notice stays displayed until {date}."
   }
 }

@@ -71,7 +71,7 @@
     "matin": "Der Morgen",
     "midi": "Der Mittag",
     "soir": "Nach dem Unterricht",
-    "aPiedAide": "Die nächstgelegene Haltestelle ist die der Schule: es ist keine Busfahrt vorgesehen, hier gibt es also nichts einzustellen.",
+    "aPiedAide": "Die Schule ist von Ihnen aus zu Fuß erreichbar: es ist keine Busfahrt vorgesehen, hier gibt es also nichts einzustellen.",
     "sansTransportAide": "Für {cycle} gibt es keinen Schultransport: es ist keine Busfahrt vorgesehen, hier gibt es also nichts einzustellen."
   },
   "matin": {
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "Woche ansehen",
     "aucunArret": "Von Ihrer Adresse aus fährt keine Haltestelle die Schule dieses Kindes an. Bitte prüfen Sie den offiziellen Plan.",
-    "aPied": "Kein Bus: die Schule liegt gleich nebenan",
-    "aPiedDetail": "Ihre Adresse liegt etwa {minutes} Min. zu Fuß von {site} entfernt. Für {prenom} ist keine Busfahrt vorgesehen: die nächste Haltestelle ist die der Schule selbst.",
+    "aPied": "Kein Bus: die Schule ist zu Fuß erreichbar",
+    "aPiedDetail": "Ihre Adresse liegt etwa {minutes} Min. zu Fuß von {site} entfernt, und keine Haltestelle, die sie bedient, ist näher. Für {prenom} ist keine Busfahrt vorgesehen. Geschätzte Gehzeit, bitte prüfen.",
     "sansTransport": "Kein Bus: für {cycle} gibt es keinen Schultransport",
     "sansTransportDetail": "Der Schultransport bedient {cycle} nicht. {prenom} geht in {site} zur Schule, aber kein Bus fährt dorthin: Sie müssen Ihr Kind selbst hinbringen und wieder abholen.",
     "sansPrenom": "Kind ohne Vornamen",
@@ -208,9 +208,10 @@
     "transportDetail": "{nom} ist ein Bedarfsverkehr, der die Region bedient. Er muss im Voraus gebucht werden — oft deutlich vor dem Tag selbst: Frist und Bedingungen bitte direkt dort prüfen.",
     "transportLien": "{nom} ansehen",
     "horsLimites": "Uhrzeit zu korrigieren",
-    "horsLimitesMatin": "Eine Ankunft um {heure} ist an diesem Tag nicht möglich: Für den letzten Bus muss man spätestens um {limite} im Dillendapp sein. Solange die Uhrzeit nicht korrigiert ist, wird keine Fahrt berechnet.",
-    "horsLimitesSoir": "Eine Abholung um {heure} ist an diesem Tag nicht möglich (Grenze: {limite}). Solange die Uhrzeit nicht korrigiert ist, wird keine Fahrt berechnet.",
-    "horsLimitesAucune": "Eine Anwesenheit im Dillendapp um {heure} ist an diesem Tag nicht möglich. Solange die Uhrzeit nicht korrigiert ist, wird keine Fahrt berechnet."
+    "horsLimitesMatin": "Eine Ankunft um {heure} ist an diesem Tag nicht möglich: Für den letzten Bus muss man spätestens um {limite} im Dillendapp sein. Solange die Uhrzeit nicht korrigiert ist, wird der Morgentransfer nicht berechnet.",
+    "horsLimitesSoir": "Eine Abholung um {heure} ist an diesem Tag nicht möglich: frühestens um {limite}. Solange die Uhrzeit nicht korrigiert ist, wird die Rückfahrt am Abend nicht berechnet.",
+    "horsLimitesAucune": "Eine Anwesenheit im Dillendapp um {heure} ist an diesem Tag nicht möglich. Solange die Uhrzeit nicht korrigiert ist, werden die Fahrten des Dillendapp nicht berechnet.",
+    "corrigerHeure": "Diese Uhrzeit korrigieren"
   },
   "bus": {
     "aller-retourCourt": "Hin/zurück",
@@ -262,7 +263,8 @@
     "concerneParent": "Ihre Fahrten",
     "aucun": "An diesem Tag keine Fahrt.",
     "retour-soir-dillendapp": "Rückfahrt zum Dillendapp, abends",
-    "navette-dillendapp-matin": "Dillendapp → Schule, morgens"
+    "navette-dillendapp-matin": "Dillendapp → Schule, morgens",
+    "ecoleTropLoin": "Die Schule ist {minutes} Min. zu Fuß entfernt, mehr als die {max} Min., bis zu denen die Anwendung zu Fuß annimmt: das Kind behält den Bus."
   },
   "trajetAdresse": {
     "matin": "Abfahrt von einer anderen Adresse",
@@ -334,9 +336,9 @@
     "reglement-transport-non-publie-en-ligne": "Der offizielle Plan verweist auf die neue Schulbusordnung (Broschüre 2026/2027), doch die Gemeinde veröffentlicht sie unseres Wissens unter keiner beständigen Online-Adresse. Die Anwendung gibt sie weder wieder noch fasst sie zusammen: Maßgeblich ist allein der offizielle Text. Bei der Gemeinde nachzufragen.",
     "sea-horaires-non-publies": "Die Broschüre nennt die Öffnungszeiten des SEA Dillendapp am Campus nicht. Die Anwendung errät sie nicht: sie begrenzt lediglich die Ankunft in der Maison relais auf 07:00 bis 18:30. Bei der Gemeinde nachzufragen.",
     "sea-adresse-deduite": "Die Broschüre verortet das SEA Dillendapp „am selben Standort“ wie den Campus (S. 3), ohne Adresse. Die Anwendung gibt ihm die Adresse des Campus; es ist keine veröffentlichte Adresse. Bei der Gemeinde nachzufragen.",
-    "changement-campus": "Ab dem 4. Januar 2027 gilt der Campus-Plan und ändert an diesem Tag die Einstiegshaltestelle oder die Art, zur Schule zu kommen (zu Fuß, mit dem Bus oder ohne Transport). Bitte die angegebene Haltestelle vor dem ersten Tag prüfen. Bei der Gemeinde nachzufragen.",
     "campus-ouverture-sous-reserve": "Die Eröffnung des Campus am 4. Januar 2027 ist ein angekündigtes, kein garantiertes Datum: eine Verzögerung der Bauarbeiten würde sie verschieben. Die Anwendung wechselt an diesem Datum, ohne es wissen zu können. Bei der Gemeinde nachzufragen.",
-    "plan-hors-validite": "Kein bekannter Busplan deckt diesen Tag ab: die Anwendung zeigt den nächstliegenden, der nicht mehr stimmen kann. Bei der Gemeinde nachzufragen."
+    "plan-hors-validite": "Kein bekannter Busplan deckt diesen Tag ab: die Anwendung zeigt den nächstliegenden, der nicht mehr stimmen kann. Bei der Gemeinde nachzufragen.",
+    "marche-a-pied-limite": "Der offizielle Plan sagt nicht, bis wohin die Schule zu Fuß erreicht wird. Ab dem Campus-Plan geht die Anwendung zu Fuß, wenn die Schule nicht weiter entfernt ist als die nächste Haltestelle, die sie bedient, und höchstens {max} Min. geschätzte Gehzeit entfernt liegt; darüber behält das Kind den Bus. Bei der Gemeinde nachzufragen."
   },
   "calendrier": {
     "titre": "Zum Kalender hinzufügen",
@@ -482,7 +484,7 @@
     "intro": "Diese Website ist eine Erleichterung. Sie ersetzt den offiziellen Plan nicht und garantiert nichts. Hier sind ihre Grenzen im Einzelnen.",
     "reglementLien": "Neue Schulbusordnung: Seiten {debut} bis {fin} der Broschüre 2026/2027 (offizieller Text, nicht abgeschrieben)",
     "marcheTitre": "Die Gehzeiten sind Schätzungen",
-    "marcheCorps": "Die Entfernung wird in Luftlinie berechnet, um ein Drittel für den Straßenverlauf erhöht, bei 4,5 km/h. Die Website kennt weder Gehwege noch Steigungen noch Straßenquerungen. Planen Sie Puffer ein.",
+    "marcheCorps": "Die Entfernung wird in Luftlinie berechnet, um ein Drittel für den Straßenverlauf erhöht, bei 4,5 km/h. Die Website kennt weder Gehwege noch Steigungen noch Straßenquerungen. Planen Sie Puffer ein. Ab dem Campus-Plan wird die Schule zu Fuß, ohne Bus, nur erreicht, wenn sie nicht weiter entfernt ist als die nächste Haltestelle, die sie bedient, und höchstens {max} Min. geschätzte Gehzeit entfernt liegt; darüber bleibt der Bus vorgeschlagen.",
     "arretsTitre": "Einige Haltestellenpositionen sind ungefähr",
     "arretsCorps": "Nicht alle Haltestellen des Gemeindeplans sind in öffentlichen Datenbanken erfasst. Nicht überprüfte Positionen werden in der App als solche gekennzeichnet.",
     "tempsReelTitre": "Keine Echtzeitinformationen",
@@ -1048,5 +1050,18 @@
     "periode": "Erste Anmeldung am {premier}, letzte am {dernier}.",
     "pasDesPersonnes": "Eine Anmeldung ist ein Browser, keine Person: derselbe Elternteil mit Telefon und Computer zählt zweimal.",
     "ayantRecu": "{ayantRecu} haben bereits eine Benachrichtigung erhalten. Die übrigen haben nie etwas erhalten — eine Anmeldung bleibt gespeichert, bis der Push-Dienst sie für beendet erklärt."
+  },
+  "changement": {
+    "titre": "Änderung am {date}",
+    "mode": "Weg zur Schule: {avant} → {apres}",
+    "modePied": "zu Fuß",
+    "modeBus": "mit dem Bus",
+    "modeSans": "ohne Transport",
+    "ecole": "Schule: {avant} → {apres}",
+    "trajet": "{trajet}: {avant} → {apres}",
+    "trajetPrecis": "{heure}, {depart} → {arrivee}",
+    "aucunTrajet": "keine Fahrt",
+    "manquants": "Die Fahrten, die Sie selbst übernehmen müssen, sind an diesem Tag nicht mehr dieselben.",
+    "fenetre": "Dieser Hinweis bleibt bis zum {date} sichtbar."
   }
 }

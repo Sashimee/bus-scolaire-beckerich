@@ -6,6 +6,11 @@
   "valideDu": "2027-01-04",
   "valideAu": "2027-07-15",
 
+  "marche": {
+    "$commentaire": "Jusqu'où l'application conclut « à pied » : si l'école n'est pas plus loin que l'arrêt le plus proche qui la dessert ET à au plus ce nombre de minutes de marche estimées, l'enfant y va à pied. Au-delà, il garde son bus. Le plan 2025/2026 n'a pas ce bloc et garde la règle d'origine (l'école est l'arrêt le plus proche). 10 minutes : la plus longue marche que cette règle d'origine ait donnée (9 minutes).",
+    "ecoleAPiedMaxMinutes": 10
+  },
+
   "source": {
     "document": "D'Suebelmouk spezial — Schoulorganisatioun 2026 | 2027, pages 10 à 12 (bus), page 4 (campus et horaires de cours)",
     "url": "https://kanner.beckerich.lu/infos/horaires-de-bus",
@@ -91,10 +96,10 @@
       "aVerifierAupres": "Commune de Beckerich"
     },
     {
-      "id": "changement-campus",
+      "id": "marche-a-pied-limite",
       "portee": "plan",
-      "question": "Le passage au plan du campus change, pour certaines familles, l'arrêt où l'enfant monte ou sa façon d'aller à l'école (à pied, en bus, sans transport).",
-      "hypothese": "L'application compare chaque jour des quatre premières semaines au même jour de la veille de la bascule, et signale tout changement d'arrêt de montée ou de mode ; elle ne signale pas un simple changement d'heure sur le même arrêt.",
+      "question": "Jusqu'à quelle distance l'école se rejoint-elle à pied plutôt qu'en bus ? La brochure ne le dit pas.",
+      "hypothese": "L'application conclut « à pied » quand l'école n'est pas plus loin que l'arrêt le plus proche qui la dessert et à au plus 10 minutes de marche estimées ; au-delà, elle garde le bus et indique la durée de la marche. Les temps de marche sont des estimations à vol d'oiseau majorées, et les coordonnées du campus sont approximatives.",
       "aVerifierAupres": "Commune de Beckerich"
     },
     {

@@ -3423,38 +3423,45 @@ Décisions de l'agent (Alex peut les revoir) :
 - **La semaine se calcule jour par jour à la date de ce jour** (`semaineEnfant`, via
   `contexteAu`) : une fiche ouverte le samedi 2027-01-02 montre le lundi 4 au campus. Le
   contexte porte l'adresse pour pouvoir être recalculé à une autre date.
-- **Règle de la marche : si l'école n'est pas plus loin à pied que l'arrêt le plus proche
-  qui la dessert, l'enfant y va à pied.** Elle remplace « le premier arrêt utile » quand
-  l'école elle-même est plus près : un C4 près du Dillendapp ne prend plus un bus pour
-  s'éloigner de son école. **Elle vaut aussi avant le campus** : 107 foyers du cycle 1 et
-  63 du cycle 4 (jusqu'à 13 et 6 minutes de marche) marchent désormais au lieu de prendre
-  un bus, dès aujourd'hui. Après le campus : 10 du cycle 1 (5 minutes au plus) et 124 du
-  cycle 4 (15 minutes au plus). Tranché par la coordination ; **à confirmer par Alex**.
-- **Aucun changement silencieux à la bascule** : tout jour dont le mode (pied, bus, sans
-  transport), l'arrêt de montée ou l'arrêt de descente change porte l'incertitude
-  `changement-campus`, du 2027-01-04 au 2027-01-31 (`signalerJusquau`, dans `ecoles.json`,
-  durée de 4 semaines choisie par l'agent). Elle s'affiche aussi pour l'enfant qui va à
-  pied et n'a aucun trajet (fiche, semaine, écran du jour, fiche imprimable). L'ouverture
-  du campus est déclarée « sous réserve » (`campus-ouverture-sous-reserve`). Une date
-  d'école qu'aucun plan ne couvre porte `plan-hors-validite` (`planCouvre`).
+- **Règle de la marche, bornée, du plan du campus seulement.** L'enfant va à pied si
+  l'école n'est pas plus loin que l'arrêt le plus proche qui la dessert **et** à au plus
+  T minutes (`marche.ecoleAPiedMaxMinutes` du plan, T = 10, affichée sur « Limites » et
+  déclarée par l'incertitude `marche-a-pied-limite`). Au-delà, il garde le bus et la
+  journée dit « l'école est à N min à pied » (`ecoleTropLoinAPied`). Le plan 2025/2026, qui
+  ne déclare pas `marche`, garde exactement l'ancien comportement (`marcheDirecte`) : un
+  test le fige sur chaque adresse. Au campus : 10 foyers du cycle 1 et 122 du cycle 4
+  marchent (10 minutes au plus). Tranché par l'agent ; **à confirmer par Alex**, ainsi que
+  T = 10.
+- **Un avis de bascule structuré, et non plus une incertitude** (`JourneeEnfant.changement`,
+  titre propre « Changement au 4 janvier ») : il dit le mode, l'école, l'arrêt de montée et
+  de descente et l'heure avant → après. Un écart d'heure d'au moins 5 minutes (la marge
+  avant le bus) à arrêt identique le déclenche aussi (cycle 2 d'Huttange 07:55 → 07:25).
+  Il court de 14 jours avant la bascule au 2027-01-31 (`signaler` dans `ecoles.json`, durée
+  choisie par l'agent), sur l'écran du jour, la semaine et les fiches, y compris pour un
+  enfant sans trajet. L'ouverture du campus reste « sous réserve »
+  (`campus-ouverture-sous-reserve`), avant comme après la date. L'en-tête de la fiche se
+  calcule sur le premier jour d'école de la semaine affichée (`contexteDeLaSemaine`), pas
+  sur aujourd'hui, et les bornes du sélecteur d'heure suivent la date du jour choisi.
+  Une date d'école qu'aucun plan ne couvre porte `plan-hors-validite` (`planCouvre`).
 - **Une heure de présence au SEA hors des limites du jour est signalée, jamais recalculée
   ni réécrite** (`JourneeEnfant.horsLimites`) : aucune navette n'est calculée à partir
-  d'elle, la valeur stockée reste intacte, la marge de 5 minutes avant le bus s'applique
-  toujours. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
+  d'elle (ni retour du soir, ni récupération, ni retour manquant), la valeur stockée reste
+  intacte (stockage local et lien de partage, testés), la marge de 5 minutes avant le bus
+  s'applique toujours. L'écran renvoie vers l'assistant pour corriger l'heure. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
   cycle 4 à 07:41.
 - **L'écran « Aujourd'hui » garde un trajet sans heure** (l'« Aller Bus 3 ») et l'annonce
   « horaire non publié » ; il n'est jamais « le prochain départ ». Le moteur ne retient
   aujourd'hui aucun trajet sans heure pour les 1159 adresses (test sur ce seul état du
   plan, qui ne dit rien d'un plan futur).
 
-Mesure faite sur les 1159 adresses embarquées, avant/après (`campus.test.ts`) : les cycles
-2 et 3 ne changent jamais de mode. Cycle 1 : 180 foyers passent de la marche au bus
-(l'école d'Oberpallen n'est plus la leur), 12 du bus à la marche. Précoce, sans bus : 133
-passent de « à pied » à « sans transport », 12 de « sans transport » à « à pied ». Cycle 4 :
-61 foyers qui prenaient le Dillendapp marchent désormais. Jours signalés `changement-campus`
-(1159 adresses sur 5 jours) : précoce 725, cycle 1 5795, cycle 2 775, cycle 3 410, cycle 4
-825 ; chaque jour qui change l'est, et aucun autre. Les 54 contre 56 foyers du cycle 4 de la
-première version n'existent plus : plus aucun C4 ne reprend un arrêt plus éloigné.
+Mesure faite sur les 1159 adresses embarquées, avant/après (`campus.test.ts`). Changements
+de mode à la bascule : précoce 70 de « à pied » à « sans transport » et 11 dans l'autre
+sens ; cycle 1 73 de la marche au bus et 11 du bus à la marche ; cycle 2 8 de la marche au
+bus (Dikrecherstrooss, 11 minutes, au-delà de T) ; cycle 4 122 du bus à la marche ; cycle 3
+aucun. Jours portant l'avis (1159 adresses sur 5 jours) : précoce 5795 (son école change
+chaque jour), cycle 1 5795, cycle 2 1430, cycle 3 2065, cycle 4 1930. Effet de la marge de
+5 minutes sur le plan actuel : aucun, elle ne joue que sur les heures comparées à la
+bascule. Le 2026-10-05 (plan actuel), zéro changement de mode face à origin/dev.
 
 Ce qui n'a pas pu être vérifié, ou reste à faire :
 
@@ -3470,8 +3477,7 @@ Ce qui n'a pas pu être vérifié, ou reste à faire :
   il vaut `'embarque'` ; `rappels-envoi` lit `plan` à l'import, donc un processus lancé
   avant le 2027-01-04 garde l'ancien plan jusqu'à son redémarrage. Les rappels, eux, ne
   dépendent pas des heures d'un service (créneaux fixes selon la période).
-- **Textes lb, pt, en des incertitudes et des messages « hors limites » ajoutés** (cinq
-  textes par langue) : les textes lb sont de l'agent et **demandent un locuteur** ; pt et en
+- **Textes lb, pt, en de l'avis de bascule, de la marche et des messages « hors limites »** : les textes lb sont de l'agent et **demandent un locuteur** ; pt et en
   reprennent le vocabulaire existant et sont à relire.
 - **Les coordonnées du campus sont approximatives** : les marches de 5 minutes (cycle 1,
   Am Kiem) et de 15 minutes (cycle 4) viennent de ces coordonnées et ne sont pas vérifiées

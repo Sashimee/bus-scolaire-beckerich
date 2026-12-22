@@ -71,7 +71,7 @@
     "matin": "De manhã",
     "midi": "Ao meio-dia",
     "soir": "Depois das aulas",
-    "aPiedAide": "A paragem mais próxima de sua casa é a da escola: não está prevista nenhuma viagem de autocarro, não há portanto nada a definir aqui.",
+    "aPiedAide": "A escola fica ao alcance a pé de sua casa: não está prevista nenhuma viagem de autocarro, não há portanto nada a definir aqui.",
     "sansTransportAide": "Não há transporte escolar para {cycle}: não está prevista nenhuma viagem de autocarro, não há portanto nada a definir aqui."
   },
   "matin": {
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "Ver a semana",
     "aucunArret": "A partir da sua morada, nenhuma paragem serve a escola desta criança. Consulte o plano oficial.",
-    "aPied": "Sem autocarro: a escola fica mesmo ao lado",
-    "aPiedDetail": "A sua morada fica a cerca de {minutes} min a pé de {site}. Não está prevista nenhuma viagem de autocarro para {prenom}: a paragem mais próxima é a da própria escola.",
+    "aPied": "Sem autocarro: a escola fica ao alcance a pé",
+    "aPiedDetail": "A sua morada fica a cerca de {minutes} min a pé de {site}, e nenhuma paragem que a sirva está mais próxima. Não está prevista nenhuma viagem de autocarro para {prenom}. Tempo de marcha estimado, a confirmar.",
     "sansTransport": "Sem autocarro: não há transporte escolar para {cycle}",
     "sansTransportDetail": "O transporte escolar não serve {cycle}. {prenom} estuda em {site}, mas nenhum autocarro lá vai: tem de o levar e ir buscá-lo.",
     "sansPrenom": "Criança sem nome",
@@ -208,9 +208,10 @@
     "transportDetail": "{nom} é um serviço de transporte a pedido que serve a região. Tem de ser reservado com antecedência — muitas vezes bem antes do próprio dia: confirme o prazo e as condições diretamente com eles.",
     "transportLien": "Ver {nom}",
     "horsLimites": "Hora a corrigir",
-    "horsLimitesMatin": "Chegar às {heure} não é possível nesse dia: para apanhar o último autocarro, é preciso estar no Dillendapp o mais tardar às {limite}. Enquanto a hora não for corrigida, nenhuma viagem é calculada.",
-    "horsLimitesSoir": "Ir buscar às {heure} não é possível nesse dia (limite: {limite}). Enquanto a hora não for corrigida, nenhuma viagem é calculada.",
-    "horsLimitesAucune": "Uma presença no Dillendapp às {heure} não é possível nesse dia. Enquanto a hora não for corrigida, nenhuma viagem é calculada."
+    "horsLimitesMatin": "Chegar às {heure} não é possível nesse dia: para apanhar o último autocarro, é preciso estar no Dillendapp o mais tardar às {limite}. Enquanto a hora não for corrigida, a viagem da manhã não é calculada.",
+    "horsLimitesSoir": "Ir buscar às {heure} não é possível nesse dia: o mais cedo permitido é às {limite}. Enquanto a hora não for corrigida, a viagem do fim do dia não é calculada.",
+    "horsLimitesAucune": "Uma presença no Dillendapp às {heure} não é possível nesse dia. Enquanto a hora não for corrigida, as viagens do Dillendapp não são calculadas.",
+    "corrigerHeure": "Corrigir esta hora"
   },
   "bus": {
     "aller-retourCourt": "Ida/volta",
@@ -262,7 +263,8 @@
     "concerneParent": "As suas deslocações",
     "aucun": "Nenhuma deslocação nesse dia.",
     "retour-soir-dillendapp": "Regresso ao Dillendapp, ao fim do dia",
-    "navette-dillendapp-matin": "Dillendapp → escola, manhã"
+    "navette-dillendapp-matin": "Dillendapp → escola, manhã",
+    "ecoleTropLoin": "A escola fica a {minutes} min a pé, mais do que os {max} min até onde a aplicação conclui «a pé»: a criança mantém o autocarro."
   },
   "trajetAdresse": {
     "matin": "Partida de outro endereço",
@@ -334,9 +336,9 @@
     "reglement-transport-non-publie-en-ligne": "O plano oficial remete para o novo regulamento do transporte escolar (brochura 2026/2027), mas, tanto quanto sabemos, o município não o publica num endereço estável na Internet. A aplicação não o copia nem o resume: só o texto oficial faz fé. A confirmar junto do município.",
     "sea-horaires-non-publies": "A brochura não publica o horário de funcionamento do SEA Dillendapp no campus. A aplicação não o adivinha: limita apenas as chegadas à maison relais entre as 07:00 e as 18:30. A confirmar junto do município.",
     "sea-adresse-deduite": "A brochura situa o SEA Dillendapp «no mesmo local» que o campus (p. 3), sem indicar morada. A aplicação atribui-lhe a morada do campus; não é uma morada publicada. A confirmar junto do município.",
-    "changement-campus": "A partir de 4 de janeiro de 2027, aplica-se o plano do campus e, nesse dia, muda a paragem de embarque ou a forma de ir para a escola (a pé, de autocarro ou sem transporte). Confirme a paragem indicada antes do primeiro dia. A confirmar junto do município.",
     "campus-ouverture-sous-reserve": "A abertura do campus a 4 de janeiro de 2027 é uma data anunciada, não garantida: um atraso nas obras adiá-la-ia. A aplicação muda nessa data sem o poder saber. A confirmar junto do município.",
-    "plan-hors-validite": "Nenhum plano de autocarros conhecido cobre este dia: a aplicação mostra o mais próximo, que pode já não estar certo. A confirmar junto do município."
+    "plan-hors-validite": "Nenhum plano de autocarros conhecido cobre este dia: a aplicação mostra o mais próximo, que pode já não estar certo. A confirmar junto do município.",
+    "marche-a-pied-limite": "O plano oficial não diz até onde a escola se alcança a pé. A partir do plano do campus, a aplicação conclui «a pé» quando a escola não está mais longe do que a paragem mais próxima que a serve e a no máximo {max} min de marcha estimados; além disso, a criança mantém o autocarro. A confirmar junto do município."
   },
   "calendrier": {
     "titre": "Adicionar a um calendário",
@@ -482,7 +484,7 @@
     "intro": "Este site é uma ferramenta de conveniência. Não substitui o plano oficial e não garante nada. Eis os seus limites, em concreto.",
     "reglementLien": "Novo regulamento do transporte escolar: páginas {debut} a {fin} da brochura 2026/2027 (texto oficial, não copiado)",
     "marcheTitre": "Os tempos a pé são estimativas",
-    "marcheCorps": "A distância é calculada em linha reta e depois aumentada em um terço para ter em conta o traçado das ruas, a 4,5 km/h. O site não conhece os passeios, os declives nem as travessias. Preveja uma margem.",
+    "marcheCorps": "A distância é calculada em linha reta e depois aumentada em um terço para ter em conta o traçado das ruas, a 4,5 km/h. O site não conhece os passeios, os declives nem as travessias. Preveja uma margem. A partir do plano do campus, a escola só se alcança a pé, sem autocarro, se não estiver mais longe do que a paragem mais próxima que a serve e a no máximo {max} min de marcha estimados; além disso, o autocarro continua proposto.",
     "arretsTitre": "Algumas posições de paragens são aproximadas",
     "arretsCorps": "Nem todas as paragens do plano municipal constam das bases de dados públicas. Aquelas cuja posição não pôde ser verificada são assinaladas como tal na aplicação.",
     "tempsReelTitre": "Nenhuma informação em tempo real",
@@ -1048,5 +1050,18 @@
     "periode": "Primeira subscrição a {premier}, última a {dernier}.",
     "pasDesPersonnes": "Uma subscrição é um navegador, não uma pessoa: o mesmo pai com o telemóvel e o computador conta duas vezes.",
     "ayantRecu": "{ayantRecu} já receberam uma notificação. As restantes nunca receberam nada — uma subscrição fica registada enquanto o serviço de push não a declarar terminada."
+  },
+  "changement": {
+    "titre": "Alteração em {date}",
+    "mode": "Forma de ir para a escola: {avant} → {apres}",
+    "modePied": "a pé",
+    "modeBus": "de autocarro",
+    "modeSans": "sem transporte",
+    "ecole": "Escola: {avant} → {apres}",
+    "trajet": "{trajet}: {avant} → {apres}",
+    "trajetPrecis": "{heure}, {depart} → {arrivee}",
+    "aucunTrajet": "nenhuma viagem",
+    "manquants": "As viagens que tem de assegurar vós mesmo já não são as mesmas nesse dia.",
+    "fenetre": "Este aviso fica visível até {date}."
   }
 }

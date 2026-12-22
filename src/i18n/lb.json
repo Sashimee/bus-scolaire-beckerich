@@ -71,7 +71,7 @@
     "matin": "De Moien",
     "midi": "De Mëtteg",
     "soir": "Nom Cours",
-    "aPiedAide": "Déi nooste Statioun ass déi vun der Schoul: et ass keng Busfaart virgesinn, hei ass also näischt anzestellen.",
+    "aPiedAide": "D'Schoul ass vun Iech aus zu Fouss z'erreechen: et ass keng Busfaart virgesinn, hei ass also näischt anzestellen.",
     "sansTransportAide": "Fir {cycle} gëtt et kee Schoultransport: et ass keng Busfaart virgesinn, hei ass also näischt anzestellen."
   },
   "matin": {
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "D'Woch kucken",
     "aucunArret": "Vun Ärer Adress aus bedéngt keng Statioun d'Schoul vun dësem Kand. Kuckt w.e.g. den offizielle Plang no.",
-    "aPied": "Kee Bus: d’Schoul ass direkt niewendrun",
-    "aPiedDetail": "Är Adress ass ongeféier {minutes} Min. zu Fouss vu(n) {site} ewech. Fir {prenom} ass keng Busfaart virgesinn: déi nooste Statioun ass déi vun der Schoul selwer.",
+    "aPied": "Kee Bus: d'Schoul ass zu Fouss z'erreechen",
+    "aPiedDetail": "Är Adress ass ongeféier {minutes} Min. zu Fouss vu(n) {site} ewech, an keng Statioun, déi se bedéngt, ass méi no. Fir {prenom} ass keng Busfaart virgesinn. Geschate Gongzäit, w.e.g. nokucken.",
     "sansTransport": "Kee Bus: fir {cycle} gëtt et kee Schoultransport",
     "sansTransportDetail": "De Schoultransport bedéngt {cycle} net. {prenom} ass zu {site} an der Schoul, mee kee Bus féiert dohin: Dir musst Äert Kand selwer hibréngen a rëm ofhuelen.",
     "sansPrenom": "Kand ouni Virnumm",
@@ -208,9 +208,10 @@
     "transportDetail": "{nom} ass en Transport op Ufro, deen d'Regioun bedéngt. E muss am Viraus reservéiert ginn — dacks gutt virum Dag selwer: kuckt d'Frist an d'Konditiounen direkt bei hinnen no.",
     "transportLien": "{nom} kucken",
     "horsLimites": "Auerzäit ze korrigéieren",
-    "horsLimitesMatin": "Eng Arrivée um {heure} ass un deem Dag net méiglech: fir de leschte Bus ze huelen, muss ee spéitstens um {limite} am Dillendapp sinn. Esou laang d'Auerzäit net korrigéiert ass, gëtt keng Busfaart berechent.",
-    "horsLimitesSoir": "Eng Ofhuelung um {heure} ass un deem Dag net méiglech (Limit: {limite}). Esou laang d'Auerzäit net korrigéiert ass, gëtt keng Busfaart berechent.",
-    "horsLimitesAucune": "Eng Präsenz am Dillendapp um {heure} ass un deem Dag net méiglech. Esou laang d'Auerzäit net korrigéiert ass, gëtt keng Busfaart berechent."
+    "horsLimitesMatin": "Eng Arrivée um {heure} ass un deem Dag net méiglech: fir de leschte Bus ze huelen, muss ee spéitstens um {limite} am Dillendapp sinn. Esou laang d'Auerzäit net korrigéiert ass, gëtt d'Moiesfaart net berechent.",
+    "horsLimitesSoir": "Eng Ofhuelung um {heure} ass un deem Dag net méiglech: fréistens um {limite}. Esou laang d'Auerzäit net korrigéiert ass, gëtt d'Owesfaart net berechent.",
+    "horsLimitesAucune": "Eng Präsenz am Dillendapp um {heure} ass un deem Dag net méiglech. Esou laang d'Auerzäit net korrigéiert ass, gi keng Fahrten um Dillendapp berechent.",
+    "corrigerHeure": "Dës Auerzäit korrigéieren"
   },
   "bus": {
     "aller-retourCourt": "Hin/zréck",
@@ -262,7 +263,8 @@
     "concerneParent": "Är Fahrten",
     "aucun": "Keng Fahrt un dësem Dag.",
     "retour-soir-dillendapp": "Zréck an den Dillendapp, owes",
-    "navette-dillendapp-matin": "Dillendapp → Schoul, moies"
+    "navette-dillendapp-matin": "Dillendapp → Schoul, moies",
+    "ecoleTropLoin": "D'Schoul ass {minutes} Min. zu Fouss ewech, méi wéi déi {max} Min., bis wou d'Applikatioun zu Fouss unhëlt: d'Kand hält de Bus."
   },
   "trajetAdresse": {
     "matin": "Offaart vun enger anerer Adress",
@@ -334,9 +336,9 @@
     "reglement-transport-non-publie-en-ligne": "Den offizielle Plang verweist op dat neit Schoulbusreglement (Broschür 2026/2027), mee d'Gemeng publizéiert et, souwäit mir wëssen, op kenger stabiller Adress um Internet. D'Applikatioun schreift et net of a resuméiert et net: nëmmen den offiziellen Text zielt. Bei der Gemeng nozefroen.",
     "sea-horaires-non-publies": "D'Broschür gëtt d'Öffnungszäite vum SEA Dillendapp um Campus net un. D'Applikatioun riet se net: si begrenzt just d'Arrivéë vun der Maison relais tëschent 07:00 an 18:30. Bei der Gemeng nozefroen.",
     "sea-adresse-deduite": "D'Broschür setzt de SEA Dillendapp „um selwechte Site“ wéi de Campus (S. 3), ouni Adress. D'Applikatioun gëtt him d'Adress vum Campus; et ass keng publizéiert Adress. Bei der Gemeng nozefroen.",
-    "changement-campus": "Vum 4. Januar 2027 un gëlt de Campus-Plang a ännert un deem Dag d'Statioun, wou ee klëmmt, oder d'Aart, wéi een an d'Schoul kënnt (zu Fouss, mam Bus oder ouni Transport). Kuckt d'ugewise Statioun virum éischten Dag no. Bei der Gemeng nozefroen.",
     "campus-ouverture-sous-reserve": "D'Ouverture vum Campus den 4. Januar 2027 ass en ugekënnegten, kee garantéierten Datum: eng Verspéidung vum Chantier géif en opschiebe. D'Applikatioun wiesselt un deem Datum, ouni et kënne ze wëssen. Bei der Gemeng nozefroen.",
-    "plan-hors-validite": "Kee bekannte Busplang deckt dësen Dag of: d'Applikatioun weist deen nooste, deen net méi muss stëmmen. Bei der Gemeng nozefroen."
+    "plan-hors-validite": "Kee bekannte Busplang deckt dësen Dag of: d'Applikatioun weist deen nooste, deen net méi muss stëmmen. Bei der Gemeng nozefroen.",
+    "marche-a-pied-limite": "Den offiziellen Plang seet net, bis wou d'Schoul zu Fouss erreecht gëtt. Ab dem Campus-Plang geet d'Applikatioun zu Fouss, wann d'Schoul net méi wäit ewech ass wéi déi nooste Statioun, déi se bedéngt, an héchstens {max} Min. geschate Gongzäit ewech läit; doriwwer hält d'Kand de Bus. Bei der Gemeng nozefroen."
   },
   "calendrier": {
     "titre": "An e Kalenner derbäisetzen",
@@ -482,7 +484,7 @@
     "intro": "Dës Säit ass en Hëllefsmëttel. Si ersetzt den offizielle Plang net a garantéiert näischt. Hei sinn hir Grenzen am Detail.",
     "reglementLien": "Neit Schoulbusreglement: Säiten {debut} bis {fin} vun der Broschür 2026/2027 (den offiziellen Text, net ofgeschriwwen)",
     "marcheTitre": "D'Zäite zu Fouss sinn Schätzungen",
-    "marcheCorps": "D'Distanz gëtt an der Loftlinn berechent, ëm en Drëttel erhéicht fir de Stroosseverlaf, bei 4,5 km/h. D'Säit kennt weder Trottoiren nach Steigungen nach Stroossequerungen. Plangt Reserv an.",
+    "marcheCorps": "D'Distanz gëtt an der Loftlinn berechent, ëm en Drëttel erhéicht fir de Stroosseverlaf, bei 4,5 km/h. D'Säit kennt weder Trottoiren nach Steigungen nach Stroossequerungen. Plangt Reserv an. Ab dem Campus-Plang gëtt d'Schoul nëmmen zu Fouss, ouni Bus, erreecht, wann se net méi wäit ewech ass wéi déi nooste Statioun, déi se bedéngt, an héchstens {max} Min. geschate Gongzäit ewech läit; doriwwer bleift de Bus virgeschloen.",
     "arretsTitre": "E puer Statiounspositioune sinn ongeféier",
     "arretsCorps": "Net all Statioune vum Gemengeplang stinn an ëffentlechen Datebanken. Positiounen, déi net nogepréift konnte ginn, ginn an der App als sou markéiert.",
     "tempsReelTitre": "Keng Informatiounen an Echtzäit",
@@ -1048,5 +1050,18 @@
     "periode": "Éischt Umeldung den {premier}, lescht den {dernier}.",
     "pasDesPersonnes": "Eng Umeldung ass e Browser, keng Persoun: deeselwechten Elterendeel mat sengem Telefon an sengem Computer zielt zweemol.",
     "ayantRecu": "{ayantRecu} hu scho eng Notifikatioun kritt. Déi aner hunn nach ni eppes kritt — eng Umeldung bleift gespäichert, bis de Push-Déngscht se fir fort erkläert."
+  },
+  "changement": {
+    "titre": "Ännerung den {date}",
+    "mode": "Wee an d'Schoul: {avant} → {apres}",
+    "modePied": "zu Fouss",
+    "modeBus": "mam Bus",
+    "modeSans": "ouni Transport",
+    "ecole": "Schoul: {avant} → {apres}",
+    "trajet": "{trajet}: {avant} → {apres}",
+    "trajetPrecis": "{heure}, {depart} → {arrivee}",
+    "aucunTrajet": "keng Fahrt",
+    "manquants": "D'Fahrten, déi Dir selwer iwwerhuele musst, sinn un deem Dag net méi déiselwecht.",
+    "fenetre": "Dësen Hiweis bleift bis den {date} ugewisen."
   }
 }

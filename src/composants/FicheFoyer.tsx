@@ -1,8 +1,9 @@
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
+import { AvisChangement, PresencesHorsLimites } from './Trajets'
 import { arretCoteFamille, destinationTrajet, nomArret } from '../lib/affichage'
 import { plan, siteDuCycle } from '../lib/donnees'
-import { aucunBus, semaineEnfant, type ContexteEnfant } from '../lib/plan'
+import { aucunBus, contexteDeLaSemaine, semaineEnfant, type ContexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { Jour, TypeTrajet } from '../lib/types'
 
@@ -36,6 +37,17 @@ function grouper<T>(elements: T[]): T[][] {
     pages.push(elements.slice(i, i + PAR_PAGE_AU_DELA))
   }
   return pages
+}
+
+/** L'avis de bascule et les heures à corriger d'un jour : dits même quand l'enfant va à pied. */
+function AvisDuJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
+  const journee = semaineEnfant(ctx).find((j) => j.jour === jour)!
+  return (
+    <>
+      <AvisChangement changement={journee.changement} />
+      <PresencesHorsLimites journee={journee} />
+    </>
+  )
 }
 
 /** Ce qu'une cellule doit dire d'une journée : les trajets, puis ce que le parent doit faire. */
@@ -113,6 +125,7 @@ function CelluleJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
       {journee.manquants.includes('retour-soir') && (
         <div className="fiche__note">{t('manquants.retour-soir')}</div>
       )}
+      <AvisDuJour ctx={ctx} jour={jour} />
     </>
   )
 }
@@ -129,10 +142,11 @@ function CelluleJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
  * il reste 186 mm, moins 22 mm pour la colonne des jours. Le corps de texte se règle
  * donc sur le nombre d'enfants, par `data-enfants`.
  */
-export function FicheFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
+export function FicheFoyer({ contextes: contextesRecus }: { contextes: ContexteEnfant[] }) {
   const { t, langue } = useT()
   const { foyer } = useFoyer()
-  if (!contextes.length) return null
+  if (!contextesRecus.length) return null
+  const contextes = contextesRecus.map(contexteDeLaSemaine)
 
   return (
     <div className="fiche">
@@ -181,9 +195,12 @@ export function FicheFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
                   {page.map((ctx) => (
                     <td key={ctx.enfant.id}>
                       {aucunBus(ctx) ? (
-                        <span className="fiche__vide">
-                          {t(`impression.${ctx.sansTransport ? 'sansTransport' : 'aPied'}`)}
-                        </span>
+                        <>
+                          <span className="fiche__vide">
+                            {t(`impression.${ctx.sansTransport ? 'sansTransport' : 'aPied'}`)}
+                          </span>
+                          <AvisDuJour ctx={ctx} jour={jour} />
+                        </>
                       ) : (
                         <CelluleJour ctx={ctx} jour={jour} />
                       )}

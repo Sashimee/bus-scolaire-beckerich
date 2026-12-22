@@ -94,6 +94,17 @@ export function validerPlan(brut: unknown): Probleme[] {
     erreur('racine', 'La fin de validité doit être postérieure au début.')
   }
 
+  // — Marche à pied ———————————————————————————————————————————
+  if (brut.marche !== undefined) {
+    const max = estObjet(brut.marche) ? brut.marche.ecoleAPiedMaxMinutes : undefined
+    if (typeof max !== 'number' || !Number.isInteger(max) || max < 1 || max > 30) {
+      erreur(
+        'marche › ecoleAPiedMaxMinutes',
+        'Doit être un nombre entier de minutes entre 1 et 30 : au-delà, « à pied » ne se défend plus.',
+      )
+    }
+  }
+
   // Les écoles que le moteur dessert pendant la validité de CE plan : une répartition
   // datée qui tombe dans la période compte aussi, sans quoi on publierait un plan que le
   // moteur ne saurait pas servir.

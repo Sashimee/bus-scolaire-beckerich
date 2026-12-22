@@ -85,7 +85,11 @@
     {
       "$commentaire": "Ce qui change à une date donnée, par-dessus `cycles` et `maisonRelais`. Le moteur et `validerPlan` la lisent par date (`repartitionAu` dans src/lib/donnees.ts), en même temps qu'ils passent au plan du campus : avant le 2027-01-04, le plan 2025/2026 ne dessert pas l'arrêt du campus et y envoyer le cycle 1 lui ôterait tous ses trajets. Le précoce, le cycle 1 entier et le SEA Dillendapp vont au campus ; les cycles 2 à 4 restent sur leurs sites, la seconde phase du campus n'ayant pas de date (p. 6). L'adresse du SEA n'est pas imprimée à part : celle du campus est retenue, puisque la brochure parle d'un « regroupement de l'école et du SEA Dillendapp sur un même site » (p. 3). Ses heures d'ouverture ne sont pas reprises par la brochure et restent celles de `maisonRelais.horaires`.",
       "du": "2027-01-04",
-      "signalerJusquau": "2027-01-31",
+      "signaler": {
+        "avantJours": 14,
+        "jusquau": "2027-01-31",
+        "incertitude": "campus-ouverture-sous-reserve"
+      },
       "source": {
         "document": "D'Suebelmouk spezial — Schoulorganisatioun 2026|2027",
         "fichier": "docs/sources/suebelmouk-spezial-2026-2027.pdf",
