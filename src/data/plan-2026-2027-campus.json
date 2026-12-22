@@ -1,0 +1,393 @@
+{
+  "$commentaire": "Horaires du bus scolaire de la commune de Beckerich à partir de l'ouverture du campus scolaire, le 4 janvier 2027. Ce plan REMPLACE celui de 2025/2026 (expiré le 2026-12-18) : on n'en tient pas deux. Voir DONNEES.md et la section « Campus 2027 » de docs/plan.md.",
+
+  "anneeScolaire": "2026/2027",
+  "anneesCouvertes": ["2026/2027"],
+  "valideDu": "2027-01-04",
+  "valideAu": "2027-07-15",
+
+  "source": {
+    "document": "D'Suebelmouk spezial — Schoulorganisatioun 2026 | 2027, pages 10 à 12 (bus), page 4 (campus et horaires de cours)",
+    "url": "https://kanner.beckerich.lu/infos/horaires-de-bus",
+    "pdf": "plan-bus-2027-campus.pdf",
+    "$notePdf": "Le PDF joint est l'extrait des pages 10 à 12 de la brochure, copie conservée dans docs/sources/suebelmouk-spezial-2026-2027.pdf. La page 12 porte aussi le début du règlement du transport scolaire (pages 12 à 15) : l'application y RENVOIE, elle ne le recopie ni ne le résume.",
+    "dateReleve": "2026-12-22",
+    "confirmePar": "la commune de Beckerich",
+    "confirmeLe": "2026-12",
+    "confirmationOrale": false,
+    "noteConfirmation": "Brochure publiée par la commune en décembre 2026, relevée deux fois indépendamment (couche texte du PDF, puis lecture de la page) : les 110 heures concordent."
+  },
+
+  "horairesEcole": {
+    "$commentaire": "La page 4 de la brochure dit que les horaires scolaires ne changent pas avec le campus : ces heures sont celles du plan 2025/2026. Leur relevé détaillé et la répartition des cycles entre les sites relèvent de T11 (ecoles.json). La version française écrit « 15h4 » pour la fin du précoce ; la version luxembourgeoise, à côté, écrit 15:45 et fait foi.",
+    "jours": {
+      "matin": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"],
+      "apresMidi": ["lundi", "mercredi", "vendredi"]
+    },
+    "parCycle": {
+      "precoce": {
+        "$site": "Campus scolaire dès le 4 janvier 2027 — aucun transport scolaire n'est assuré pour ce cycle (règlement, article 1).",
+        "matin": { "debut": "07:55", "fin": "11:45" },
+        "apresMidi": { "debut": "14:00", "fin": "15:45" }
+      },
+      "c1": {
+        "$site": "Campus scolaire dès le 4 janvier 2027.",
+        "matin": { "debut": "08:00", "fin": "11:50" },
+        "apresMidi": { "debut": "14:00", "fin": "15:45" }
+      },
+      "c2": {
+        "$site": "Noerdange",
+        "matin": { "debut": "08:00", "fin": "12:05" },
+        "apresMidi": { "debut": "14:00", "fin": "15:55" }
+      },
+      "c3": {
+        "$site": "Elvange",
+        "matin": { "debut": "08:00", "fin": "12:10" },
+        "apresMidi": { "debut": "14:05", "fin": "15:55" }
+      },
+      "c4": {
+        "$site": "Beckerich",
+        "matin": { "debut": "07:55", "fin": "12:00" },
+        "apresMidi": { "debut": "13:55", "fin": "15:50" }
+      }
+    }
+  },
+
+  "incertitudes": [
+    {
+      "id": "aller-3-horaires-non-publies",
+      "portee": "aller-3",
+      "question": "La brochure ne publie pour le bus 3 que son départ de Huttange, à 07:40 et à 13:40. Ni l'heure d'arrivée au campus, ni celles d'Elvange et de Noerdange ne sont données, ni l'ordre dans lequel ces deux écoles sont desservies (p. 10).",
+      "hypothese": "Aucune heure n'est affichée pour ces trois arrêts. L'ordre Elvange puis Noerdange est celui du texte de la brochure, pas un itinéraire publié. Au-delà du campus, le bus n'est ouvert qu'aux enfants qui fréquentent la maison relais Dillendapp, comme le texte l'écrit.",
+      "aVerifierAupres": "Commune de Beckerich"
+    },
+    {
+      "id": "huttange-aller-1-tous-cycles",
+      "portee": "aller-1.matin",
+      "question": "Le plan 2025/2026 réservait le départ de 07:25 à Huttange aux enfants du cycle 3, ceux du cycle 2 prenant le bus 3. La brochure du campus n'imprime plus cette restriction, et le bus 3 ne mène plus à Noerdange que les enfants de la maison relais (p. 10).",
+      "hypothese": "Le départ de 07:25 à Huttange est ouvert à tous les cycles, comme le tableau l'imprime.",
+      "aVerifierAupres": "Commune de Beckerich"
+    },
+    {
+      "id": "fin-de-validite-non-publiee",
+      "portee": "plan",
+      "question": "La brochure ne dit pas jusqu'à quand ces horaires valent. Elle annonce seulement que la planification d'une seconde phase du campus, qui accueillera « à terme » les cycles 2 à 4, débutera « prochainement » (p. 6).",
+      "hypothese": "Le plan est tenu pour valable jusqu'à la fin de l'année scolaire, le 15 juillet 2027. Au-delà, l'application se déclare périmée plutôt que de supposer que rien n'a changé.",
+      "aVerifierAupres": "Commune de Beckerich"
+    }
+  ],
+
+  "$commentaireReglesConfirmees": "Le préfixe $ dit que ceci est de la prose pour humains, pas une donnée : aucun code ne la lit.",
+  "$reglesConfirmees": [
+    {
+      "id": "retours-apres-midi-mardi-jeudi",
+      "portee": "retour-1.soir, retour-2.soir",
+      "regle": "Les retours de fin d'après-midi ne circulent PAS le mardi ni le jeudi : il n'y a pas cours l'après-midi ces jours-là (brochure p. 4 : après-midi les lundis, mercredis et vendredis).",
+      "confirmePar": "la commune de Beckerich",
+      "confirmeLe": "2026-08-07",
+      "$note": "Confirmée pour le plan 2025/2026, et toujours conforme aux horaires de cours de la brochure du campus."
+    },
+    {
+      "id": "retour-3-jours-restreints",
+      "portee": "retour-3",
+      "regle": "Le tableau du retour 3 porte une colonne MATIN et une colonne APRÈS-MIDI, mais le texte au-dessus restreint les jours : 16h00 les lundis, mercredis et vendredis, 12h00 les mardis et jeudis. Le texte fait foi.",
+      "confirmePar": "la commune de Beckerich",
+      "confirmeLe": "2026-12",
+      "$note": "Écrit dans la brochure elle-même (p. 12), non une confirmation orale."
+    }
+  ],
+
+  "notes": {
+    "$commentaire": "Textes traduits dans src/i18n/<langue>.json sous la clé notes.<id>. Ici, seuls les identifiants comptent.",
+    "horaire-intermediaire-non-publie": {}
+  },
+
+  "lignes": [
+    {
+      "id": "aller-1",
+      "nom": "Aller — Bus 1",
+      "direction": "vers-ecole",
+      "dessert": ["noerdange-ecole", "elvange-ecole", "beckerich-campus", "beckerich-ecole"],
+      "services": [
+        {
+          "id": "aller-1-matin",
+          "periode": "matin",
+          "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"],
+          "incertitude": "huttange-aller-1-tous-cycles",
+          "arrets": [
+            { "arret": "huttange", "heure": "07:25" },
+            { "arret": "noerdange-gare", "heure": "07:28" },
+            { "arret": "noerdange-ecole", "heure": "07:30" },
+            { "arret": "schweich-peiffer", "heure": "07:35" },
+            { "arret": "schweich-hoh", "heure": "07:37" },
+            { "arret": "elvange-ecole", "heure": "07:40" },
+            { "arret": "hovelange-bitzesch", "heure": "07:42" },
+            { "arret": "hovelange-kneppchen", "heure": "07:44" },
+            { "arret": "beckerich-campus", "heure": "07:46" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "07:48" },
+            { "arret": "beckerich-ecole", "heure": "07:50" }
+          ]
+        },
+        {
+          "id": "aller-1-apres-midi",
+          "periode": "apres-midi",
+          "jours": ["lundi", "mercredi", "vendredi"],
+          "arrets": [
+            { "arret": "huttange", "heure": "13:27" },
+            { "arret": "noerdange-gare", "heure": "13:28" },
+            { "arret": "noerdange-ecole", "heure": "13:30" },
+            { "arret": "schweich-peiffer", "heure": "13:35" },
+            { "arret": "schweich-hoh", "heure": "13:37" },
+            { "arret": "elvange-ecole", "heure": "13:40" },
+            { "arret": "hovelange-bitzesch", "heure": "13:42" },
+            { "arret": "hovelange-kneppchen", "heure": "13:44" },
+            { "arret": "beckerich-campus", "heure": "13:46" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "13:48" },
+            { "arret": "beckerich-ecole", "heure": "13:50" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "aller-2",
+      "nom": "Aller — Bus 2",
+      "direction": "vers-ecole",
+      "dessert": ["beckerich-ecole", "beckerich-campus", "elvange-ecole", "noerdange-ecole"],
+      "services": [
+        {
+          "id": "aller-2-matin",
+          "periode": "matin",
+          "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"],
+          "arrets": [
+            { "arret": "oberpallen-pont", "heure": "07:27" },
+            { "arret": "levelange", "heure": "07:31" },
+            { "arret": "beckerich-leewelerwee", "heure": "07:32" },
+            { "arret": "beckerich-ecole", "heure": "07:34" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "07:38" },
+            { "arret": "beckerich-campus", "heure": "07:41" },
+            { "arret": "hovelange-kneppchen", "heure": "07:45" },
+            { "arret": "hovelange-bitzesch", "heure": "07:48" },
+            { "arret": "elvange-ecole", "heure": "07:50" },
+            { "arret": "schweich-peiffer", "heure": "07:52" },
+            { "arret": "schweich-hoh", "heure": "07:54" },
+            { "arret": "noerdange-ecole", "heure": "08:00" }
+          ]
+        },
+        {
+          "id": "aller-2-apres-midi",
+          "periode": "apres-midi",
+          "jours": ["lundi", "mercredi", "vendredi"],
+          "arrets": [
+            { "arret": "oberpallen-pont", "heure": "13:27" },
+            { "arret": "levelange", "heure": "13:31" },
+            { "arret": "beckerich-leewelerwee", "heure": "13:32" },
+            { "arret": "beckerich-ecole", "heure": "13:34" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "13:38" },
+            { "arret": "beckerich-campus", "heure": "13:41" },
+            { "arret": "hovelange-kneppchen", "heure": "13:45" },
+            { "arret": "hovelange-bitzesch", "heure": "13:48" },
+            { "arret": "elvange-ecole", "heure": "13:50" },
+            { "arret": "schweich-peiffer", "heure": "13:52" },
+            { "arret": "schweich-hoh", "heure": "13:54" },
+            { "arret": "noerdange-ecole", "heure": "14:00" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "aller-3",
+      "nom": "Aller — Bus 3",
+      "$commentaire": "La brochure ne donne pas de tableau pour ce bus, seulement un texte (p. 10). La réserve est posée sur les arrêts d'Elvange et de Noerdange et non sur la ligne : jusqu'au campus, le bus prend « les écoliers » sans distinction.",
+      "direction": "vers-ecole",
+      "dessert": ["beckerich-campus", "elvange-ecole", "noerdange-ecole"],
+      "services": [
+        {
+          "id": "aller-3-matin",
+          "periode": "matin",
+          "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"],
+          "incertitude": "aller-3-horaires-non-publies",
+          "arrets": [
+            { "arret": "huttange", "heure": "07:40" },
+            {
+              "arret": "beckerich-campus",
+              "heure": null,
+              "notes": ["horaire-intermediaire-non-publie"]
+            },
+            {
+              "arret": "elvange-ecole",
+              "heure": null,
+              "notes": ["horaire-intermediaire-non-publie"],
+              "reserve": { "conditionDillendapp": true }
+            },
+            {
+              "arret": "noerdange-ecole",
+              "heure": null,
+              "notes": ["horaire-intermediaire-non-publie"],
+              "reserve": { "conditionDillendapp": true }
+            }
+          ]
+        },
+        {
+          "id": "aller-3-apres-midi",
+          "periode": "apres-midi",
+          "jours": ["lundi", "mercredi", "vendredi"],
+          "incertitude": "aller-3-horaires-non-publies",
+          "arrets": [
+            { "arret": "huttange", "heure": "13:40" },
+            {
+              "arret": "beckerich-campus",
+              "heure": null,
+              "notes": ["horaire-intermediaire-non-publie"]
+            },
+            {
+              "arret": "elvange-ecole",
+              "heure": null,
+              "notes": ["horaire-intermediaire-non-publie"],
+              "reserve": { "conditionDillendapp": true }
+            },
+            {
+              "arret": "noerdange-ecole",
+              "heure": null,
+              "notes": ["horaire-intermediaire-non-publie"],
+              "reserve": { "conditionDillendapp": true }
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "retour-1",
+      "nom": "Retour — Bus 1",
+      "direction": "vers-domicile",
+      "services": [
+        {
+          "id": "retour-1-midi",
+          "periode": "midi",
+          "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"],
+          "arrets": [
+            { "arret": "beckerich-campus", "heure": "11:55" },
+            { "arret": "beckerich-ecole", "heure": "12:00" },
+            { "arret": "huttange", "heure": "12:03" },
+            { "arret": "noerdange-gare", "heure": "12:08" },
+            { "arret": "noerdange-ecole", "heure": "12:10" },
+            { "arret": "schweich-peiffer", "heure": "12:15" },
+            { "arret": "schweich-hoh", "heure": "12:18" },
+            { "arret": "elvange-ecole", "heure": "12:22" },
+            { "arret": "hovelange-bitzesch", "heure": "12:24" },
+            { "arret": "hovelange-kneppchen", "heure": "12:25" },
+            { "arret": "beckerich-campus", "heure": "12:27" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "12:30" },
+            { "arret": "beckerich-ecole", "heure": "12:33" },
+            { "arret": "beckerich-leewelerwee", "heure": "12:36" },
+            { "arret": "levelange", "heure": "12:37" },
+            { "arret": "oberpallen-pont", "heure": "12:39" }
+          ]
+        },
+        {
+          "id": "retour-1-soir",
+          "periode": "soir",
+          "jours": ["lundi", "mercredi", "vendredi"],
+          "arrets": [
+            { "arret": "beckerich-campus", "heure": "15:50" },
+            { "arret": "beckerich-ecole", "heure": "15:55" },
+            { "arret": "huttange", "heure": "15:58" },
+            { "arret": "noerdange-gare", "heure": "16:03" },
+            { "arret": "noerdange-ecole", "heure": "16:08" },
+            { "arret": "schweich-peiffer", "heure": "16:13" },
+            { "arret": "schweich-hoh", "heure": "16:16" },
+            { "arret": "elvange-ecole", "heure": "16:20" },
+            { "arret": "hovelange-bitzesch", "heure": "16:22" },
+            { "arret": "hovelange-kneppchen", "heure": "16:23" },
+            { "arret": "beckerich-campus", "heure": "16:27" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "16:30" },
+            { "arret": "beckerich-ecole", "heure": "16:33" },
+            { "arret": "beckerich-leewelerwee", "heure": "16:36" },
+            { "arret": "levelange", "heure": "16:37" },
+            { "arret": "oberpallen-pont", "heure": "16:39" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "retour-2",
+      "nom": "Retour — Bus 2",
+      "direction": "vers-domicile",
+      "services": [
+        {
+          "id": "retour-2-midi",
+          "periode": "midi",
+          "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"],
+          "arrets": [
+            { "arret": "beckerich-ecole", "heure": "12:05" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "12:10" },
+            { "arret": "beckerich-campus", "heure": "12:13" },
+            { "arret": "hovelange-kneppchen", "heure": "12:17" },
+            { "arret": "hovelange-bitzesch", "heure": "12:19" },
+            { "arret": "elvange-ecole", "heure": "12:21" },
+            { "arret": "schweich-peiffer", "heure": "12:23" },
+            { "arret": "schweich-hoh", "heure": "12:27" },
+            { "arret": "noerdange-ecole", "heure": "12:32" },
+            { "arret": "noerdange-gare", "heure": "12:34" },
+            { "arret": "huttange", "heure": "12:36" },
+            { "arret": "beckerich-campus", "heure": "12:40" }
+          ]
+        },
+        {
+          "id": "retour-2-soir",
+          "periode": "soir",
+          "jours": ["lundi", "mercredi", "vendredi"],
+          "arrets": [
+            { "arret": "beckerich-ecole", "heure": "15:55" },
+            { "arret": "beckerich-fraiheetsbam", "heure": "16:00" },
+            { "arret": "beckerich-campus", "heure": "16:03" },
+            { "arret": "hovelange-kneppchen", "heure": "16:08" },
+            { "arret": "hovelange-bitzesch", "heure": "16:10" },
+            { "arret": "elvange-ecole", "heure": "16:12" },
+            { "arret": "schweich-peiffer", "heure": "16:14" },
+            { "arret": "schweich-hoh", "heure": "16:16" },
+            { "arret": "noerdange-ecole", "heure": "16:20" },
+            { "arret": "noerdange-gare", "heure": "16:22" },
+            { "arret": "huttange", "heure": "16:23" },
+            { "arret": "beckerich-campus", "heure": "16:27" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "retour-3",
+      "nom": "Retour — Bus 3",
+      "$commentaire": "Le tableau imprime les deux colonnes comme si les deux courses roulaient chaque jour ; le texte au-dessus restreint les jours (p. 12), et c'est lui qui fait foi. Les lundis, mercredis et vendredis à midi, Levelange et Oberpallen restent desservis par le retour 1.",
+      "direction": "vers-domicile",
+      "reserve": { "cycles": ["c1", "c4"] },
+      "services": [
+        {
+          "id": "retour-3-midi",
+          "periode": "midi",
+          "jours": ["mardi", "jeudi"],
+          "arrets": [
+            { "arret": "beckerich-campus", "heure": "11:55" },
+            { "arret": "beckerich-ecole", "heure": "12:00" },
+            { "arret": "levelange", "heure": "12:03" },
+            { "arret": "oberpallen-pont", "heure": "12:05" }
+          ]
+        },
+        {
+          "id": "retour-3-soir",
+          "periode": "soir",
+          "jours": ["lundi", "mercredi", "vendredi"],
+          "arrets": [
+            { "arret": "beckerich-campus", "heure": "15:55" },
+            { "arret": "beckerich-ecole", "heure": "16:00" },
+            { "arret": "levelange", "heure": "16:03" },
+            { "arret": "oberpallen-pont", "heure": "16:05" }
+          ]
+        }
+      ]
+    }
+  ]
+}

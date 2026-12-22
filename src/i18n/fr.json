@@ -302,6 +302,7 @@
     "ecole": "École",
     "gare": "Gare",
     "pont": "Pont",
+    "campus": "Campus scolaire",
     "village": "Village",
     "precisionApproximative": "Position approximative",
     "precisionApproximativeAide": "L'emplacement exact de cet arrêt n'a pas pu être vérifié. Le temps de marche est donc encore plus indicatif que d'ordinaire.",

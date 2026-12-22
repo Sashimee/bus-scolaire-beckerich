@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { planPubliable, validerPlan } from './validation'
 import planReel from '../data/plan-2025-2026.json'
+import planCampus from '../data/plan-2026-2027-campus.json'
+import type { Plan } from './types'
 
 const erreurs = (brut: unknown) =>
   validerPlan(brut).filter((p) => p.gravite === 'erreur')
@@ -57,6 +59,25 @@ describe('le plan réellement publié', () => {
 
   it('est publiable', () => {
     expect(planPubliable(validerPlan(planReel))).toBe(true)
+  })
+})
+
+describe('le plan du campus, valable dès le 2027-01-04', () => {
+  // Tant que ecoles.json envoie le cycle 1 à Oberpallen, école que le plan du campus ne
+  // dessert plus, cette erreur est la bonne réponse. T11 reporte la répartition de la
+  // brochure ; le test passe alors à `toEqual([])`.
+  it('ne bute que sur la répartition des cycles, encore celle de 2025/2026', () => {
+    expect(erreurs(planCampus)).toEqual([
+      expect.objectContaining({ ou: 'cohérence', message: expect.stringContaining('« oberpallen-ecole »') }),
+    ])
+  })
+
+  it('n’invente aucune heure au bus 3, dont la brochure ne publie que le départ', () => {
+    const aller3 = (planCampus as unknown as Plan).lignes.find((l) => l.id === 'aller-3')!
+    for (const service of aller3.services) {
+      expect(service.incertitude).toBe('aller-3-horaires-non-publies')
+      expect(service.arrets.slice(1).map((a) => a.heure)).toEqual([null, null, null])
+    }
   })
 })
 

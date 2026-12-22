@@ -302,6 +302,7 @@
     "ecole": "Schule",
     "gare": "Bahnhof",
     "pont": "Brücke",
+    "campus": "Schulcampus",
     "village": "Ort",
     "precisionApproximative": "Ungefähre Position",
     "precisionApproximativeAide": "Der genaue Standort dieser Haltestelle konnte nicht überprüft werden. Die Gehzeit ist daher noch ungenauer als sonst.",
