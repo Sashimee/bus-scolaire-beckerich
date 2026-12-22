@@ -28,7 +28,7 @@
   },
   "avertissement": {
     "titre": "Antes de começar",
-    "independance": "Este site não tem qualquer ligação com o município de Beckerich nem com a escola. Foi criado por um pai, a título privado.",
+    "independance": "Este site não tem qualquer ligação com o município de Beckerich nem com a escola. Foi criado por um dos pais, a título privado.",
     "modification": "O plano oficial pode ser alterado a qualquer momento, sem aviso prévio por parte do município.",
     "effort": "Serão feitos todos os esforços para manter este site atualizado, sem garantia de resultado.",
     "priorite": "Em caso de dúvida, prevalece o documento oficial do município.",
@@ -83,8 +83,8 @@
     "voiture": "Levo-a eu próprio à escola",
     "voitureCourt": "Carro",
     "voitureAide": "Nesse dia não será mostrada nenhuma viagem de autocarro para a escola — nem de manhã, nem depois do almoço.",
-    "relais": "Levo-a primeiro à casa de acolhimento",
-    "relaisCourt": "Casa de acolhimento",
+    "relais": "Levo-a primeiro à maison relais",
+    "relaisCourt": "Maison relais",
     "relaisAide": "Deixa-a lá antes das aulas ({relais}); depois é o autocarro que a leva à escola."
   },
   "midi": {
@@ -92,8 +92,8 @@
     "maison": "Em casa",
     "maisonCourt": "Casa",
     "maisonAide": "Regresso a casa de autocarro ao meio-dia e volta às aulas para as {heure}.",
-    "relais": "Na casa de acolhimento",
-    "relaisCourt": "Casa de acolhimento",
+    "relais": "Na maison relais",
+    "relaisCourt": "Maison relais",
     "relaisAide": "Refeição no local ({relais}): sem regresso a casa ao meio-dia.",
     "sansApresMidi": "{jours}: as aulas terminam às {heure} e não há almoço a definir. Esses dias definem-se na etapa seguinte."
   },
@@ -105,8 +105,8 @@
     "voiture": "Vou esperá-la à saída da escola",
     "voitureCourt": "Carro",
     "voitureAide": "Nesse dia não será mostrado nenhum autocarro de regresso.",
-    "relais": "Fica na casa de acolhimento até eu chegar",
-    "relaisCourt": "Casa de acolhimento",
+    "relais": "Fica na maison relais até eu chegar",
+    "relaisCourt": "Maison relais",
     "relaisAide": "O autocarro leva-a para lá depois das aulas ({relais}) e você vai buscá-la."
   },
   "semaine": {
@@ -114,7 +114,7 @@
     "touteLaSemaine": "Toda a semana"
   },
   "heure": {
-    "matin": "Hora de chegada à casa de acolhimento",
+    "matin": "Hora de chegada à maison relais",
     "soir": "Hora a que a vai buscar",
     "detailler": "Não é à mesma hora todos os dias",
     "pourJour": "Hora de {jour}"
@@ -501,7 +501,7 @@
     "planCorps": "O município pode alterar os horários a qualquer momento. O site é atualizado manualmente, com o melhor esforço, mas é possível um desfasamento.",
     "incertitudesTitre": "Algumas regras do plano permanecem ambíguas",
     "incertitudesCorps": "Onde o documento oficial não decide, o site mostra a sua hipótese e assinala-a, em vez de apresentar uma resposta como certa.",
-    "dillendappTitre": "De manhã, a casa de acolhimento não é servida da mesma forma em todo o lado",
+    "dillendappTitre": "De manhã, a maison relais não é servida da mesma forma em todo o lado",
     "dillendappCorps": "Se levar você mesmo a criança ao Dillendapp antes das aulas, o site deixa de propor autocarro a partir de sua casa — mas procura efetivamente o trajeto Dillendapp → escola, que o plano publica. Consoante o ciclo, esse trajeto chega antes ou depois do início das aulas: uma criança em Oberpallen chega às 07:45, uma criança em Noerdange às 08:00, ou seja, depois da campainha das 07:55. O site mostra a hora publicada pela comuna, não a corrige nem inventa qualquer carreira.",
     "adressesTitre": "Os endereços por dia só funcionam dentro da comuna",
     "adressesCorps": "Pode indicar, para um determinado dia, um endereço de partida ou de chegada diferente da sua morada. A pesquisa de endereços conhece, no entanto, apenas a comuna de Beckerich: para um local fora dela, indique diretamente a paragem utilizada, em vez de deixar o site adivinhar.",
@@ -513,7 +513,7 @@
   "independance": {
     "titre": "Site independente",
     "corps1": "Este site não tem qualquer ligação com o município de Beckerich, com a escola fundamental nem com a maison relais Dillendapp. Não foi encomendado, validado nem revisto por eles.",
-    "corps2": "Foi criado por um pai, a título privado e gratuito, para evitar ter de reler o PDF todas as manhãs.",
+    "corps2": "Foi criado por um dos pais, a título privado e gratuito, para evitar ter de reler o PDF todas as manhãs.",
     "corps3": "O plano de autocarros continua a ser propriedade do município. Pode ser alterado a qualquer momento, sem aviso prévio e sem que este site seja informado.",
     "corps4": "Serão feitos todos os esforços para atualizar o site rapidamente após cada alteração conhecida, mas não é assumido qualquer compromisso de resultado.",
     "corps5": "Em caso de dúvida ou divergência, prevalece o documento oficial do município.",
@@ -925,7 +925,7 @@
   },
   "credits": {
     "titre": "Créditos",
-    "intro": "Esta aplicação foi feita por um pai, no seu tempo livre, e traduzida com a ajuda de pessoas que nada ganham com isso. Aqui estão elas.",
+    "intro": "Esta aplicação foi feita por um dos pais, no seu tempo livre, e traduzida com a ajuda de pessoas que nada ganham com isso. Aqui estão elas.",
     "developpement": "Desenvolvimento",
     "developpementAide": "Conceção, código e dados da aplicação.",
     "traductions": "Traduções",
