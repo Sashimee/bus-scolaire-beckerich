@@ -119,6 +119,7 @@ perdue. Elle se raye quand la vérification a été faite, pas avant.
 | ~~R49~~ | 2026-09-07 | ~~La charte graphique n'est pas déployée, et `dev` ne la porte plus.~~ **Tranchée le 2026-09-07** : la charte est abandonnée. `dev` a été remise sur `main` par avance rapide (`db3173e` → `18549fa`, aucun commit perdu) et les quatre commits de `charte-et-pile-dev-2026-08-25` — refonte de `src/index.css`, `LogoBus`, icônes régénérées, `src/contraste.test.ts`, `src/style.test.ts`, pile dev du compose — ne seront pas repris. La branche reste sur GitHub comme trace. L'agent communal verra donc l'apparence actuelle, et c'est assumé. |
 | R82 | #49 | **Le changement de plan de l'agenda n'a pas été joué contre un vrai Google Agenda.** L'export est découpé à chaque plan (`UNTIL` la veille du suivant), les identifiants ne dépendent plus d'un rang, et la synchronisation retire ce que l'application a écrit et ne produit plus (propriété privée `busScolaireEnfant`, ou, pour les versions d'avant, identifiant positionnel + titre « Prénom — »). Tout est testé contre un Google simulé, qui ne dit rien de : `events.list` sous la portée `calendar.app.created`, `PUT` sur un identifiant supprimé puis recréé (un événement annulé garde son identifiant), ni du comportement des propriétés étendues privées. | Recette de 10 minutes avec un compte de test (jeton OAuth du bac à sable Google, `curl`, agenda créé par l'application) : (1) synchroniser avec la version précédente, puis avec celle-ci : les événements positionnels disparaissent, ceux du plan courant apparaissent, un événement ajouté à la main reste ; une seconde synchronisation supprime zéro. (2) `GET /calendars/{id}/events` sous la portée `calendar.app.created` : renvoie-t-il bien les événements de l'application ? (3) Modifier une occurrence dans l'interface Google (changer l'heure du 14 janvier) puis relister : l'exception (`<série>_20270114T…Z`, `recurringEventId`) porte-t-elle `extendedProperties.private.busScolaireEnfant` ? Le code ne la supprime de toute façon jamais. (4) `DELETE` d'un événement puis `PUT` sur son identifiant avec `status: confirmed` : 404 d'abord ? 200 ensuite ? `POST` du même identifiant : 409 ? Le code gère 404 → `POST` → 409 → `PUT`, mais ce parcours n'est testé que contre le simulé. |
 | R83 | #49 | **Limites assumées de la correction de l'agenda.** (a) L'UID d'un fichier `.ics` change à chaque correction d'horaire (il contient la période de plan, les arrêts et l'heure) : un parent qui a importé le fichier doit supprimer l'ancien import puis importer le nouveau ; l'application ne peut pas savoir qu'un fichier a été importé, la consigne est donc dite à tous (`agenda.remarqueMiseAJour`, et `changement.agendaIcs` sur l'avis du campus). Les événements de l'ancienne version (UID positionnels) ne sont jamais retirés d'un agenda importé : décision de l'agent, à réviser par Alex. (b) Côté Google, un seul appui sur « Mettre à jour l'agenda » suffit ; l'avis du campus (`changement.agendaGoogle`) ne le demande qu'aux appareils qui ont un agenda connu. (c) Une occurrence modifiée par le parent n'est jamais supprimée, même si sa série disparaît : elle reste orpheline dans l'agenda. | Si des familles s'en plaignent : un UID stable par enfant et par rôle (aller/retour, jour) mettrait le fichier à jour à l'import, au prix d'un horaire corrigé qui remplace l'ancien sans trace. |
+| R84 | T20, #31 | **Les décisions des retards signalés sont celles de l'agent.** Qui signale, fenêtre, plafonds, ce qui sort de l'appareil (l'arrêt ne part pas), conservation, libellés, consentement et migration 006 sont écrits dans « Retards signalés — décisions », avec huit questions ouvertes. Aucune n'est validée par Alex, et lb et pt n'ont pas été relus. | Alex relit la section et ses réserves avant que T21 commence ; un locuteur relit les textes lb et pt avant T25. |
 
 ### Mise en service — faite
 
@@ -3321,32 +3322,253 @@ sert lui aussi le plan embarqué : l'**image du serveur** se redéploie avec le 
 
 ### Retards signalés — décisions
 
-- **Ce que c'est, et ce que ce n'est pas.** Un parent à l'arrêt dit « le bus n'est pas
-  passé, il a environ N minutes de retard ». Ce n'est **pas** une position du bus ni une
-  information du transporteur. L'écran le dit en toutes lettres : « signalé par un parent,
-  non vérifié », avec l'heure du signalement et le nombre de parents qui l'ont confirmé.
-- **Qui signale** : n'importe quel parent dont un enfant prend ce service, **sans compte**
-  — exiger un compte pour dire « le bus est en retard » à 07:40 tuerait la fonction.
-- **Garde-fous contre l'abus** (même philosophie que le relais de la vitrine : arrêter le
-  bruit automatique, pas quelqu'un qui vise le site, et l'écrire) : accepté seulement un
-  jour de classe, **entre 5 minutes avant et 45 minutes après** l'heure prévue du service
-  à l'arrêt déclaré ; minutes parmi 5, 10, 15, 20, 30 ; un signalement actif par service,
-  les suivants le **confirment** ou le mettent à jour au lieu de le doubler ; plafond par
-  empreinte d'IP ; annulation par tout compte qui a la capacité `perturbations` ; expiration
-  à la fin de la fenêtre.
-- **Qui reçoit** : les abonnés push qui ont **coché** « prévenez-moi des retards de mes
-  trajets ». L'abonnement porte alors la **liste des identifiants de service**
-  (`aller-1-matin`, …) — **ni arrêt, ni adresse, ni prénom, ni cycle**. L'auteur ne reçoit
-  pas son propre signalement.
-- **Ce que cela change au premier principe, dit franchement** : jusqu'ici un abonnement
-  ne portait qu'une préférence. Désormais, s'il est coché, il dit quels services un foyer
-  emprunte — ce qui, croisé, laisse deviner un village. C'est consenti, effaçable en se
-  désabonnant, affiché sur la page Limites, et la vitrine (« 0 » et sa note,
-  `pied.viePrivee`, mentions) est réécrite **dans la même mise en production** (T26 avec
-  T25, jamais avant).
-- **Migration additive seulement** : une table nouvelle et une colonne avec valeur par
-  défaut. Aucun abonnement existant ne change de sens ni ne disparaît ; un retour à
-  l'image précédente laisse la base lisible par elle.
+Écrites par T20 (#31) le 2026-12-22, **avant tout code**, sur la lecture de ce qui existe :
+`abonnement` (clé `endpoint_hash`), `POST /essai` (le endpoint comme preuve d'identité,
+un essai par minute dans `ephemere`), `debit` (compteur atomique sur empreinte d'IP),
+`envois.ts` (TTL, `Urgency`, purge sur 404/410), `public/push-handler.js` (affiche
+`titre` et `corps` tels quels, `tag` = `id`). **Chaque décision ci-dessous est décidée
+par l'agent, Alex peut la revoir** ; celles qu'il n'a pas pu trancher sont en fin de
+section. Elles remplacent le premier jet du plan du 2026-12-21, dont deux points
+changent : plus de plafond principal par IP, et **l'arrêt ne part plus**.
+
+**Ce que c'est, et ce que ce n'est pas.** Un parent à l'arrêt dit « le bus n'est pas
+passé, il a environ N minutes de retard ». Ce n'est ni une position du bus, ni une
+information du transporteur, ni une annulation (un parent ne peut pas déclarer un bus
+annulé : c'est une perturbation, publiée par la commune). L'écran le dit en toutes
+lettres.
+
+#### 1. Qui signale
+
+- **Seul un abonnement push qui a coché ce service peut signaler sur ce service.** Pas de
+  compte : l'identité, c'est le endpoint, comme pour `/essai` — un jeton long tiré par
+  Apple, Google ou Mozilla, connu du seul navigateur abonné. *Motifs* : c'est la seule
+  identité stable qu'on ait sans compte ; elle porte les plafonds par abonnement, permet
+  d'exclure l'auteur de l'envoi et de fusionner ses doublons ; et « abonné à ce service »
+  est la meilleure approximation de « parent dont un enfant prend ce bus ».
+- **Plafond par IP en second rang seulement**, contre un script : 20 écritures par heure
+  et par empreinte d'IP, dans `debit` sous une clé distincte (`retard:` + IP). Pas plus
+  serré : à 07:40, les parents d'un village sur le même opérateur mobile sortent souvent
+  par la même adresse (NAT d'opérateur), un plafond d'IP serré les bloquerait entre eux.
+- **Un abonnement de moins de 24 heures** (`cree_le`) peut signaler, son signalement
+  s'affiche, mais **ne déclenche aucune notification tant qu'une voix d'un abonnement
+  plus ancien ne l'a pas confirmé**. *Motif* : un endpoint se fabrique par script ; un
+  endpoint vieux d'un jour coûte un jour.
+- **Coût, dit franchement** : un parent sans notifications ne peut pas signaler — en
+  particulier sur iPhone, où le push web exige l'application installée sur l'écran
+  d'accueil. Il voit quand même les retards signalés par les autres (§ 4, lecture).
+
+#### 2. La fenêtre
+
+- **Côté serveur**, un signalement est accepté seulement si, à l'heure du serveur
+  (Europe/Luxembourg) : le jour est un jour d'école (`calendrier.ts`) ; le plan en vigueur
+  ce jour-là (`planAu`) porte ce service et le jour de semaine est dans ses `jours` ;
+  l'heure est **entre 5 minutes avant le premier passage prévu du service et 45 minutes
+  après le dernier**. Les 5 minutes absorbent l'écart d'horloge des téléphones.
+- **Côté client**, le bouton « Le bus est en retard » n'apparaît qu'à partir de l'heure
+  prévue **à l'arrêt du foyer** (avant, le bus n'est pas en retard) et jusqu'à 45 minutes
+  après. Ce calcul reste sur l'appareil : le serveur ne connaît pas l'arrêt (§ 4).
+- **Un service sans heure publiée** (aujourd'hui `aller-3-*`) **refuse tout
+  signalement** : sans heure prévue, « en retard » n'a pas de sens, et le deviner serait
+  contraire au second principe. Le client n'y montre pas le bouton.
+- **Un service visé ce jour-là par une perturbation active** (annulation, déviation)
+  refuse les signalements : l'information de la commune prime.
+- **Hors ligne, rien n'est mis en file** : un retard envoyé vingt minutes plus tard est
+  faux. Le bouton dit qu'il faut du réseau.
+
+#### 3. Plafonds, fusion, expiration, annulation
+
+- **Minutes** : 5, 10, 15, 20, « 30 ou plus » (stocké 30). Moins de 5 n'est pas un retard
+  — c'est la marge de 5 minutes que l'application demande déjà avant le bus. Rien entre 20
+  et 30 : au-delà de 20 minutes, la précision d'un parent à l'arrêt est illusoire.
+- **Un signalement par service et par jour** (`unique (service, jour)`). Le premier le
+  crée ; les suivants, d'autres abonnements, **le confirment** (`voix + 1`) et mettent à
+  jour les minutes affichées : **la valeur la plus récente**, parce qu'un retard grandit
+  pendant qu'on attend.
+- **Par abonnement** : 3 écritures par service et par jour (une voix, deux corrections de
+  minutes), 4 services distincts par jour. Au-delà : 429. Une seconde écriture du même
+  abonnement **ne compte jamais comme une seconde voix**.
+- **Notifications par service et par jour : 2 au plus venues des parents.** La première
+  quand le signalement naît (ou quand une voix ancienne confirme celui d'un abonnement
+  neuf) ; la seconde seulement si les minutes montent d'**au moins 10** au-dessus de la
+  valeur déjà notifiée (10 → 20, 15 → 30). Une confirmation, une valeur égale ou plus
+  basse : bandeau mis à jour, **aucun envoi**. Les deux envois portent le même `tag`
+  (`retard-<service>-<jour>`) : le second **remplace** le premier sur le téléphone au lieu
+  de s'empiler.
+- **Destinataires** : les abonnements dont `services` contient ce service, **sauf ceux
+  qui ont déjà une voix** sur ce signalement (l'auteur et les confirmants le savent).
+  Indépendant de la `preference` existante : c'est un consentement à part (§ 7).
+- **Expiration** : à la fin de la fenêtre du service (dernier passage + 45 min). Lecture
+  filtrée sur `expire_le`, comme `ephemere` : le balayeur récupère la place, il ne garantit
+  pas l'expiration. Le TTL push vaut `expire_le − maintenant` (5 min au moins), et non
+  « fin de journée » comme `dureeDeVie` : un téléphone rallumé à 10:00 ne doit pas
+  annoncer le retard de 07:40.
+- **Annulation par la commune** : tout compte qui a la capacité `perturbations`, depuis
+  un onglet « Retards » de `/edition` (T23). Le signalement passe `annule`, **les
+  signalements sur ce service sont fermés jusqu'à la fin de la fenêtre** (sinon le même
+  auteur recommence), et si une notification est partie, **une notification de
+  correction part** sous le même `tag` — hors plafond, puisqu'elle vient d'un compte
+  authentifié et répare une erreur. L'annulation s'inscrit au `journal`.
+- **Pas de retrait par le parent** dans cette version : il corrige ses minutes, la commune
+  annule. Voir les réserves.
+
+#### 4. Ce qui sort de l'appareil, champ par champ
+
+| Échange | Ce qui part | Ce qui ne part pas |
+| --- | --- | --- |
+| `POST /abonner` (opt-in coché) | `services` : liste d'identifiants de service (`aller-1-matin`, `retour-2-soir`…), 12 au plus, validés contre les plans en vigueur ou à venir ; le reste comme aujourd'hui. | Arrêt, adresse, coordonnées, prénoms, cycles, nombre d'enfants, jours de présence, langue. |
+| `POST /retards` | `endpoint` (déjà connu du serveur, preuve d'identité), `service`, `minutes`. **L'heure et le jour sont ceux du serveur**, le client n'en envoie pas. | **L'arrêt**, l'heure prévue à cet arrêt, toute position (jamais demandée), tout ce qui précède. |
+| `GET /retards` | Rien : requête identique pour tous. Réponse = **tous** les signalements actifs du jour (`service`, `minutes`, `voix`, `signale_le`, `mis_a_jour_le`, `statut`, `expire_le`), filtrés **sur l'appareil**. | Ni les services du foyer (la lecture ne trahit pas quel bus on attend), ni aucun endpoint ou empreinte dans la réponse. |
+
+- **L'arrêt ne part pas.** *Motif* : un service couvre de 4 à 16 arrêts sur plusieurs
+  villages ; un arrêt, à Beckerich, c'est quelques foyers dans un hameau. Lié au endpoint
+  — identifiant persistant d'appareil — et répété chaque matin, « cet appareil attend à
+  tel arrêt » revient presque à une adresse. Le service seul laisse deviner, au plus, un
+  ensemble de villages. *Ce que cela coûte* : la notification ne dit pas **où** le retard
+  a été vu, et suppose qu'il se maintient le long du trajet. Chaque appareil recalcule
+  sur place « votre arrêt : prévu 07:35, vers 07:50 si le retard se maintient » à partir
+  de son propre arrêt. L'hypothèse est **affichée** (« le retard peut varier d'un arrêt à
+  l'autre »), pas tue.
+- **La liste de services elle-même** dit quels bus un foyer emprunte ; croisée, elle
+  laisse deviner un village. C'est ce que le premier principe cède, et seulement sur
+  consentement (§ 7), effaçable, affiché sur « Limites » et dans le texte de
+  confidentialité (T23), et sur la vitrine dans la même mise en production (T26 avec T25,
+  jamais avant).
+- **L'IP** : le serveur la voit à chaque requête, comme aujourd'hui. Elle n'est **jamais
+  stockée avec un signalement** ; seule son empreinte vit dans `debit`, une heure. Cette
+  empreinte est un SHA-256 sans sel : l'espace IPv4 se parcourt, c'est une
+  pseudonymisation, pas un anonymat (réserve).
+- **La langue ne part pas.** La charge push porte les champs structurés et le texte
+  court dans les **cinq langues** (quelques centaines d'octets, loin des 4 ko du push) ;
+  `push-handler.js` choisit celle que l'application a rangée sur l'appareil pour le
+  service worker (Cache Storage ou IndexedDB, `localStorage` lui étant inaccessible),
+  sinon `navigator.language`, sinon le français. Cela ajoute `public/push-handler.js` aux
+  chemins de T22.
+
+#### 5. Conservation et journaux
+
+- **Le lien abonnement ↔ service ↔ jour ne vit que le temps de la fenêtre** : les voix
+  sont des lignes `ephemere` (`retard:<service>:<jour>:<endpoint_hash>`, compte
+  d'écritures), qui expirent avec le signalement. Après, le serveur ne sait plus qui a
+  signalé.
+- **`signalement_retard` ne porte aucun endpoint ni empreinte** : service, jour, minutes,
+  voix, horodatages, notifications envoyées, statut, `annule_par`. Gardé **14 jours**
+  (pour l'onglet « Retards » de la commune et pour comprendre un abus signalé), puis
+  supprimé par le balayeur. Aucune statistique agrégée n'est tirée de signalements non
+  vérifiés.
+- **`abonnement.services`** vit autant que l'abonnement : effacé par le désabonnement, la
+  purge sur 404/410, ou le retour à `[]` quand le parent décoche.
+- **`journal`** (90 jours, existant) : seulement les **annulations** par un compte (`qui`
+  = le compte, `action` = `retard-annule`, `detail` = service et jour). Les signalements
+  des parents n'y entrent pas : le journal trace ce que font les comptes.
+- **Journaux du processus** : une ligne par envoi, `retard <service> <jour> : <minutes>
+  min, <voix> voix, <n> envois, <e> échecs`. **Jamais de endpoint, d'empreinte de
+  endpoint ni d'IP** dans une ligne qui concerne un retard.
+
+#### 6. Les mots
+
+« Signalé par un parent, non vérifié », sous chaque retard, dans la notification comme
+dans le bandeau :
+
+| Langue | Texte | Relecture |
+| --- | --- | --- |
+| fr | Signalé par un parent, non vérifié | — |
+| de | Von einem Elternteil gemeldet, nicht überprüft | — |
+| lb | Vun engem Elterendeel gemellt, net iwwerpréift | **à relire par un locuteur** |
+| pt | Assinalado por um pai ou uma mãe, não verificado | **à relire par un locuteur** |
+| en | Reported by a parent, not verified | — |
+
+- **Notification** (fr) — titre : « Aller — Bus 1, matin : environ 15 min de retard » ;
+  corps : « Signalé par un parent à 07:41, non vérifié. Ce n'est pas une information du
+  transporteur. » Le nom vient de `nom` et `periode` du plan, « 30 ou plus » se dit
+  « 30 min ou plus ». **Correction** : « Retard du Bus 1, matin : signalement retiré par la
+  commune. »
+- **Bandeau** (écran « Aujourd'hui », au-dessus du trajet concerné) : « Environ 15 min de
+  retard — signalé par un parent, non vérifié · 3 parents · dernier signalement 07:44 » ;
+  puis, calculé sur l'appareil, « Votre arrêt : prévu 07:35, vers 07:50 si le retard se
+  maintient. » Annulé : « Signalement retiré par la commune. »
+- Clés dans les cinq dictionnaires (T22, porte `verificateur-i18n`) ; lb et pt marqués à
+  relire, comme les textes de T12.
+
+#### 7. Consentement et désabonnement
+
+- **Un interrupteur à part**, éteint par défaut, sous les notifications existantes :
+  « Me prévenir des retards signalés par d'autres parents ». Il exige un abonnement push
+  ; sans abonnement, il propose d'abord le parcours actuel.
+- **Avant d'envoyer quoi que ce soit**, l'écran montre la liste exacte des services
+  calculée sur l'appareil (« Aller — Bus 2, matin », …), chacun décochable, et dit ce qui
+  part (cette liste) et ce qui ne part pas (arrêt, adresse, prénoms, cycles). Bouton
+  « Envoyer cette liste ». *Motif* : « explicite » veut dire que le parent voit ce qui
+  sort, pas seulement qu'il coche.
+- **Signaler fait partie du même consentement** : sans interrupteur, pas de bouton.
+- **La liste suit le foyer** : à chaque ouverture, le client recalcule les services de
+  ses enfants au plan du jour et **renvoie la liste si elle a changé** (enfant ajouté,
+  nouveau plan), en ne gardant que ceux que le parent n'a pas décochés.
+- **Se désabonner** : éteindre l'interrupteur envoie `services: []`, l'abonnement aux
+  urgences reste ; « Désactiver les notifications » (`/desabonner`) efface la ligne
+  entière, services compris. Effet immédiat, côté serveur, sans attendre.
+
+#### 8. La migration qu'en tire T21
+
+`006-retards.sql`, inscrite dans `migrations/index.ts`, **additive seulement** :
+
+```sql
+alter table abonnement
+  add column if not exists services jsonb not null default '[]'
+    check (jsonb_typeof(services) = 'array');
+create index if not exists abonnement_services on abonnement using gin (services);
+
+create table if not exists signalement_retard (
+  id             bigserial   primary key,
+  service        text        not null,
+  jour           date        not null,
+  minutes        integer     not null check (minutes in (5, 10, 15, 20, 30)),
+  voix           integer     not null default 1,
+  signale_le     timestamptz not null default now(),
+  mis_a_jour_le  timestamptz not null default now(),
+  expire_le      timestamptz not null,
+  minutes_notifiees integer,
+  notifications  integer     not null default 0,
+  annule_le      timestamptz,
+  annule_par     text,
+  unique (service, jour)
+);
+create index if not exists signalement_retard_expire on signalement_retard (expire_le);
+```
+
+- Aucun abonnement existant ne change de sens : `'[]'` = n'a rien demandé, et ne reçoit
+  ni n'émet de retard.
+- **Retour à l'image précédente** : elle n'applique que les migrations qu'elle connaît et
+  ignore la ligne `006` de `migration` ; ses `insert` nomment leurs colonnes, donc la
+  valeur par défaut s'applique ; elle ne lit ni la table ni la colonne. Les retards
+  cessent, les listes restent, et reprennent au redéploiement. À constater en T25 sur une
+  copie de la sauvegarde, pas à croire.
+- Les voix vont dans `ephemere`, les compteurs d'IP dans `debit` : **aucune autre table**.
+
+#### Réserves ouvertes de T20
+
+1. **Aucune de ces décisions n'est validée par Alex** — en particulier : l'arrêt qui ne
+   part pas (et la notification qui ne dit pas où), le seuil de 24 heures, les 14 jours,
+   l'absence de retrait par le parent.
+2. **lb et pt** du libellé et des notifications : à relire par un locuteur.
+3. **Identifiants de service réutilisés d'un plan à l'autre** : `aller-1-matin` existe au
+   plan 2025/2026 et à celui du campus, avec d'autres arrêts. Une liste envoyée sous
+   l'ancien plan vise le service du même nom dans le nouveau, jusqu'à la prochaine
+   ouverture de l'application qui la renvoie. Un identifiant qui disparaît
+   (`aller-dillendapp-midi`) est inerte, jamais effacé par le serveur. Acceptable ? Sinon,
+   préfixer par la période du plan (coût : réabonnement à chaque plan).
+4. **Empreinte d'IP sans sel** dans `debit` (déjà le cas pour les connexions) : un sel
+   tournant par jour en ferait un vrai pseudonyme. À trancher avec `auditeur-serveur`,
+   hors de cette tâche.
+5. **Abonnements dormants** : un téléphone perdu garde sa liste tant que le service de
+   push ne répond pas 404/410. Ni date de dernière vue, ni expiration — comme la
+   `preference` aujourd'hui.
+6. **Abus par un parent légitime** (un abonnement ancien qui ment) : deux notifications
+   au plus par service et par jour, puis la commune annule. La commune n'est pas
+   prévenue d'un signalement : elle le voit si elle ouvre l'onglet. Faut-il la notifier ?
+7. **Le retard est supposé constant le long du trajet** : vrai pour un bus parti en
+   retard, faux pour un bouchon au milieu. Seul l'usage le dira.
+8. **T20 dépend de T15**, qui n'est pas fait au moment d'écrire : ces décisions ne
+   touchent aucun code, elles ne le présupposent pas.
 
 ### Règle de mise en production pour toute cette série
 
