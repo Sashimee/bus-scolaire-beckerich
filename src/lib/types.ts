@@ -149,7 +149,7 @@ export interface Plan {
     confirmationOrale?: boolean
     noteConfirmation?: string
     /** Où lire le règlement du transport scolaire dans le PDF : on y renvoie, on ne le recopie pas. */
-    reglement?: { pages: string }
+    reglement?: { debut: number; fin: number }
   }
   horairesEcole: HorairesEcole
   incertitudes: Incertitude[]

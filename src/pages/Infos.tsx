@@ -56,7 +56,7 @@ export function Limites() {
           {plan.source.reglement && (
             <li>
               <a href={`${import.meta.env.BASE_URL}${plan.source.pdf}`}>
-                {t('limites.reglementLien', { pages: plan.source.reglement.pages })}
+                {t('limites.reglementLien', plan.source.reglement)}
               </a>
             </li>
           )}

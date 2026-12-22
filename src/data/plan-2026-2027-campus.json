@@ -16,7 +16,7 @@
     "confirmeLe": "2026-12",
     "confirmationOrale": false,
     "noteConfirmation": "Brochure publiée par la commune en décembre 2026, relevée deux fois indépendamment (couche texte du PDF, puis lecture de la page) : les 110 heures concordent.",
-    "reglement": { "pages": "12 à 15" }
+    "reglement": { "debut": 12, "fin": 15 }
   },
 
   "horairesEcole": {

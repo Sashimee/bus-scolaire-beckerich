@@ -471,7 +471,7 @@
   "limites": {
     "titre": "Ce que ce site sait faire, et ce qu'il ne sait pas faire",
     "intro": "Ce site est un outil de confort. Il ne remplace pas le plan officiel et ne garantit rien. Voici précisément ses limites.",
-    "reglementLien": "Nouveau règlement du transport scolaire : pages {pages} de la brochure 2026/2027 (texte officiel, non recopié)",
+    "reglementLien": "Nouveau règlement du transport scolaire : pages {debut} à {fin} de la brochure 2026/2027 (texte officiel, non recopié)",
     "marcheTitre": "Les temps de marche sont des estimations",
     "marcheCorps": "La distance est calculée à vol d'oiseau puis majorée d'un tiers pour tenir compte du tracé des rues, à une vitesse de 4,5 km/h. Le site ne connaît ni les trottoirs, ni les dénivelés, ni les traversées de route. Prévoyez une marge.",
     "arretsTitre": "Certaines positions d'arrêts sont approximatives",
