@@ -19,8 +19,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # On laisse toujours finir un déploiement en cours plutôt que de l'annuler : une
 # interruption laisserait le site dans un état intermédiaire. Le groupe est par branche,
@@ -42,12 +40,16 @@ jobs:
       # Une modification de documentation seule (plan, RESUME.md, agents) ne relance ni
       # les tests ni la mise en ligne : elle n'attendrait qu'un créneau pour ne rien
       # prouver. Un `before` tout à zéro (première poussée d'une branche) ou un
-      # déclenchement manuel contrôlent tout.
+      # déclenchement manuel contrôlent tout. Une poussée sur `main` aussi : la
+      # concurrence n'y garde qu'une exécution en attente, et une poussée de
+      # documentation qui en remplacerait une de code laisserait ce code hors ligne.
       - id: tri
         env:
           AVANT: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          EVENEMENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
         run: |
-          if [ "${{ github.event_name }}" = workflow_dispatch ] || [ -z "$AVANT" ] || [ "$AVANT" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$AVANT^{commit}" 2>/dev/null; then
+          if [ "$EVENEMENT" = workflow_dispatch ] || { [ "$EVENEMENT" = push ] && [ "$REF" = refs/heads/main ]; } || [ -z "$AVANT" ] || [ "$AVANT" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$AVANT^{commit}" 2>/dev/null; then
             echo code=true >> "$GITHUB_OUTPUT"; exit 0
           fi
           if git diff --name-only "$AVANT" HEAD | grep -qvE '^(docs/|\.claude/)|\.md$'; then
@@ -122,7 +124,8 @@ jobs:
 
   construction:
     name: Construction du site
-    needs: controle
+    # Le site parle à l'API : il ne part pas si le serveur est rouge.
+    needs: [controle, serveur]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -164,6 +167,10 @@ jobs:
     needs: construction
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
@@ -173,7 +180,7 @@ jobs:
 
   image-serveur:
     name: Image du serveur (GHCR)
-    # Gardée par les tests du serveur : une image ne part JAMAIS sans que les 109 cas
+    # Gardée par les tests du serveur : une image ne part JAMAIS sans que tous ses tests
     # soient passés contre un vrai PostgreSQL. C'est tout l'intérêt de la construire
     # ici plutôt que de laisser Dokploy la bâtir depuis les sources, sans garde-fou.
     needs: serveur
@@ -220,7 +227,7 @@ jobs:
     # Gardée par les tests de l'application, comme l'image du serveur l'est par les
     # siens. C'est l'image qui sert app.schoulbus.lu (lot 23) ; le déploiement Pages
     # ci-dessus reste vivant en parallèle, le temps de la transition.
-    needs: controle
+    needs: [controle, serveur]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
