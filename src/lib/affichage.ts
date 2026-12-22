@@ -21,6 +21,17 @@ import type {
   TypeTrajet,
 } from './types'
 
+const ORDRE_DES_TRAJETS: TypeTrajet[] = [
+  'aller-matin',
+  'navette-dillendapp-matin',
+  'retour-midi',
+  'navette-dillendapp-midi',
+  'aller-apres-midi',
+  'navette-dillendapp-retour',
+  'retour-soir',
+  'retour-soir-dillendapp',
+]
+
 /**
  * L'avis de bascule d'un enfant pour la semaine, en un seul exemplaire : les cinq jours
  * disent presque toujours la même chose, et un avis par jour ferait déborder la feuille.
@@ -29,9 +40,11 @@ import type {
 export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBascule | undefined {
   const avis = journees.flatMap((j) => (j.changement ? [j.changement] : []))
   if (!avis.length) return undefined
-  // Un jour d'école est un jour où l'enfant a un trajet ou un avis : une journée vide
-  // (vacances, férié) ne doit pas faire passer un trajet pour partiel.
-  const joursDEcole = journees.filter((j) => j.trajets.length || j.changement).map((j) => j.jour)
+  // Un jour d'école se lit sur le plan du campus, pas sur la semaine consultée : les
+  // navettes internes de l'ancien plan ajouteraient des jours et le texte de l'avis
+  // changerait d'une date de consultation à l'autre. Le moteur ne vide pas les fériés
+  // (`journeeBrute`) : un jour férié de la semaine compte donc comme un jour d'école.
+  const joursDEcole = journees.filter((j) => j.jourDEcoleDuCampus || j.changement).map((j) => j.jour)
   const completes = (jours: Jour[]) => joursDEcole.every((j) => jours.includes(j))
 
   const variantes = new Map<string, TrajetAvantApres>()
@@ -43,10 +56,10 @@ export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBasc
       else variantes.set(cle, { ...t, jours: [j.jour] })
     }
   }
-  // Les variantes d'un même trajet restent côte à côte, dans l'ordre où le type apparaît.
-  const ordreDesTypes = [...new Set([...variantes.values()].map((t) => t.type))]
+  // L'ordre de la journée, et non celui où les types apparaissent dans la semaine ; le tri
+  // est stable, donc les variantes d'un même type restent côte à côte.
   const trajets = [...variantes.values()]
-    .sort((x, y) => ordreDesTypes.indexOf(x.type) - ordreDesTypes.indexOf(y.type))
+    .sort((x, y) => ORDRE_DES_TRAJETS.indexOf(x.type) - ORDRE_DES_TRAJETS.indexOf(y.type))
     .map(({ jours, ...t }) => (completes(jours!) ? t : { ...t, jours }))
 
   const joursDesManquants = new Map<TypeTrajet, Jour[]>()
@@ -55,7 +68,9 @@ export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBasc
       joursDesManquants.set(m.type, [...(joursDesManquants.get(m.type) ?? []), j.jour])
     }
   }
-  const manquants = [...joursDesManquants].map(([type, jours]) => (completes(jours) ? { type } : { type, jours }))
+  const manquants = [...joursDesManquants]
+    .sort(([x], [y]) => ORDRE_DES_TRAJETS.indexOf(x) - ORDRE_DES_TRAJETS.indexOf(y))
+    .map(([type, jours]) => (completes(jours) ? { type } : { type, jours }))
 
   return {
     ...avis[0],

@@ -846,13 +846,14 @@ function changementDuJour(
   ctx: ContexteEnfant,
   jour: Jour,
   bascule: { du: string; jusquau: string },
-): ChangementBascule | undefined {
+): { changement?: ChangementBascule; jourDEcole: boolean } {
   const veilleDuChangement = veille(bascule.du)
   const ctxAvant = contexteMemorise(ctx.enfant, ctx.adresse, veilleDuChangement)
   const ctxApres = contexteMemorise(ctx.enfant, ctx.adresse, bascule.du)
-  if (!ctxAvant || !ctxApres) return undefined
+  if (!ctxAvant || !ctxApres) return { jourDEcole: false }
   const avant = journeeBrute(ctxAvant, jour)
   const apres = journeeBrute(ctxApres, jour)
+  const jourDEcole = apres.trajets.length > 0
   const marge = maisonRelaisAu(bascule.du).horaires.margeAvantBusMinutes
 
   const indexer = (j: JourneeEnfant) => {
@@ -894,16 +895,19 @@ function changementDuJour(
       : null
   const manquantsDesormais = apres.manquants.filter((m) => !avant.manquants.includes(m))
 
-  if (!mode && !ecole && !trajets.length && !manquantsDesormais.length) return undefined
+  if (!mode && !ecole && !trajets.length && !manquantsDesormais.length) return { jourDEcole }
   return {
-    du: bascule.du,
-    jusquau: bascule.jusquau,
-    avantJusquau: planAu(veilleDuChangement).valideAu,
-    modes,
-    mode,
-    ecole,
-    trajets,
-    manquants: manquantsDesormais.map((type) => ({ type })),
+    jourDEcole,
+    changement: {
+      du: bascule.du,
+      jusquau: bascule.jusquau,
+      avantJusquau: planAu(veilleDuChangement).valideAu,
+      modes,
+      mode,
+      ecole,
+      trajets,
+      manquants: manquantsDesormais.map((type) => ({ type })),
+    },
   }
 }
 
@@ -912,7 +916,8 @@ function changementDuJour(
 export function trajetsDuJour(ctx: ContexteEnfant, jour: Jour): JourneeEnfant {
   const journee = journeeBrute(ctx, jour)
   const bascule = basculeASignaler(ctx.consultation)
-  const changement = bascule ? changementDuJour(ctx, jour, bascule) : undefined
+  const { changement, jourDEcole } = bascule ? changementDuJour(ctx, jour, bascule) : { changement: undefined, jourDEcole: false }
+  if (bascule) journee.jourDEcoleDuCampus = jourDEcole
   if (bascule && changement) {
     journee.changement = changement
     if (!journee.incertitudes.includes(bascule.incertitude)) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alignerServices,
+  changementDeLaSemaine,
   destinationTrajet,
   distanceLisible,
   nomArret,
@@ -10,7 +11,8 @@ import {
 } from './affichage'
 import { arret, plan } from './donnees'
 import fr from '../i18n/fr.json'
-import type { TypeTrajet } from './types'
+import type { ChangementBascule, Jour, JourneeEnfant, TrajetAvantApres, TypeTrajet } from './types'
+import { JOURS } from './types'
 
 const ligne = (id: string) => plan.lignes.find((l) => l.id === id)!
 
@@ -152,5 +154,81 @@ describe('nom d’un arrêt dans un choix d’arrêt', () => {
     // `nomArret` sert les horaires, les fiches et l'agenda : y faire entrer les alias
     // alourdirait chaque ligne. C'est la raison d'être des deux fonctions.
     expect(nomArret(arret('beckerich-leewelerwee'), t)).toBe('Beckerich · Leewelerwee')
+  })
+})
+
+describe('l’avis de la semaine', () => {
+  const avis = (reste: Partial<ChangementBascule>): ChangementBascule => ({
+    du: '2027-01-04',
+    jusquau: '2027-01-29',
+    avantJusquau: '2026-12-18',
+    modes: { avant: 'bus', apres: 'bus' },
+    mode: null,
+    ecole: null,
+    trajets: [],
+    manquants: [],
+    ...reste,
+  })
+  const journee = (jour: Jour, jourDEcole: boolean, changement?: Partial<ChangementBascule>): JourneeEnfant => ({
+    jour,
+    trajets: [],
+    manquants: [],
+    incertitudes: [],
+    jourDEcoleDuCampus: jourDEcole,
+    changement: changement ? avis(changement) : undefined,
+  })
+  const trajet = (type: TypeTrajet, heure: string): TrajetAvantApres => ({
+    type,
+    cote: 'depart',
+    avant: null,
+    apres: { arret: arret('huttange'), heure },
+  })
+  const semaineComplete = (par: (jour: Jour) => JourneeEnfant) => JOURS.map(par)
+
+  it('un déplacement à assurer tous les jours d’école ne porte pas de jours', () => {
+    const journees = semaineComplete((j) => journee(j, true, { manquants: [{ type: 'retour-soir' }] }))
+    expect(changementDeLaSemaine(journees)!.manquants).toEqual([{ type: 'retour-soir' }])
+  })
+
+  it('un déplacement à assurer certains jours seulement les nomme', () => {
+    const journees = semaineComplete((j) =>
+      journee(j, true, j === 'mardi' || j === 'jeudi' ? { manquants: [{ type: 'retour-soir' }] } : { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.manquants).toEqual([{ type: 'retour-soir', jours: ['mardi', 'jeudi'] }])
+  })
+
+  it('un jour sans trajet dans le plan du campus n’est pas un jour d’école', () => {
+    const journees = semaineComplete((j) =>
+      j === 'mercredi' ? journee(j, false) : journee(j, true, { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.trajets[0].jours).toBeUndefined()
+  })
+
+  it('un jour d’école sans changement ce jour-là compte : le trajet des autres jours est partiel', () => {
+    const journees = semaineComplete((j) =>
+      j === 'vendredi' ? journee(j, true) : journee(j, true, { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.trajets[0].jours).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi'])
+  })
+
+  it('range trajets et déplacements à assurer dans l’ordre de la journée, variantes côte à côte', () => {
+    const journees = [
+      journee('lundi', true, {
+        trajets: [trajet('retour-soir', '16:00'), trajet('retour-midi', '12:00'), trajet('aller-matin', '07:00')],
+        manquants: [{ type: 'retour-soir' }, { type: 'retour-midi' }],
+      }),
+      journee('mardi', true, {
+        trajets: [trajet('retour-midi', '12:30'), trajet('aller-apres-midi', '13:00')],
+      }),
+    ]
+    const resultat = changementDeLaSemaine(journees)!
+    expect(resultat.trajets.map((t) => `${t.type} ${t.apres!.heure}`)).toEqual([
+      'aller-matin 07:00',
+      'retour-midi 12:00',
+      'retour-midi 12:30',
+      'aller-apres-midi 13:00',
+      'retour-soir 16:00',
+    ])
+    expect(resultat.manquants.map((m) => m.type)).toEqual(['retour-midi', 'retour-soir'])
   })
 })

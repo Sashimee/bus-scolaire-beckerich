@@ -1058,7 +1058,7 @@
     "modeBus": "en bus",
     "modeSans": "sans transport",
     "ecole": "École",
-    "manquants": "Dès le {date}, à votre charge : {trajets}.",
+    "manquants": "Dès le {date}, à votre charge :",
     "fenetre": "Cet avis reste affiché jusqu'au {date}.",
     "avant": "Jusqu'au {date} : {texte}",
     "apres": "Dès le {date} : {texte}",

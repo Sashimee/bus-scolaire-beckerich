@@ -1058,7 +1058,7 @@
     "modeBus": "mam Bus",
     "modeSans": "ouni Transport",
     "ecole": "Schoul",
-    "manquants": "Vum {date} un musst Dir selwer iwwerhuelen: {trajets}.",
+    "manquants": "Vum {date} un musst Dir selwer iwwerhuelen:",
     "fenetre": "Dësen Hiweis bleift bis den {date} ugewisen.",
     "avant": "Bis den {date}: {texte}",
     "apres": "Ab dem {date}: {texte}",

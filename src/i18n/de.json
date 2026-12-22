@@ -1058,7 +1058,7 @@
     "modeBus": "mit dem Bus",
     "modeSans": "ohne Transport",
     "ecole": "Schule",
-    "manquants": "Ab dem {date} müssen Sie selbst übernehmen: {trajets}.",
+    "manquants": "Ab dem {date} müssen Sie selbst übernehmen:",
     "fenetre": "Dieser Hinweis bleibt bis zum {date} sichtbar.",
     "avant": "Bis {date}: {texte}",
     "apres": "Ab {date}: {texte}",
