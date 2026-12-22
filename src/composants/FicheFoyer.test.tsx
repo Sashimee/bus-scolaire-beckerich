@@ -65,6 +65,8 @@ function monter(adresse: Adresse, enfants: Enfant[], date: string) {
 
 const TITRE_AVIS = fr.changement.titre.replace('{date}', '4 janvier 2027')
 
+const TONTELERWEE: Adresse = { libelle: '1, Tontelerwee', localite: 'Oberpallen', coord: [49.73004, 5.84092] }
+
 describe('la feuille du foyer', () => {
   afterEach(() => vi.useRealTimers())
 
@@ -78,6 +80,20 @@ describe('la feuille du foyer', () => {
     monter(AM_KIEM, [enfant('lea', 'c1')], '2027-01-02')
 
     expect(screen.getAllByText(TITRE_AVIS).length).toBeGreaterThan(0)
+  })
+
+  it('porte l’avis une seule fois par enfant, en tête, et non dans chaque cellule', () => {
+    monter(AM_KIEM, [enfant('lea', 'c1'), enfant('tom', 'c4')], '2027-01-05')
+
+    expect(screen.getAllByText(TITRE_AVIS).length).toBeLessThanOrEqual(2)
+  })
+
+  it('le samedi 2027-01-02, l’en-tête de l’enfant porte l’arrêt du campus, non « à pied »', () => {
+    const arret = contexteEnfant(enfant('lea', 'c1'), TONTELERWEE, '2027-01-04')!.arretDomicile
+    monter(TONTELERWEE, [enfant('lea', 'c1')], '2027-01-02')
+
+    expect(screen.queryAllByText(fr.impression.aPied)).toHaveLength(0)
+    expect(screen.getAllByText(new RegExp(arret.village)).length).toBeGreaterThan(0)
   })
 
   it('ne porte aucun avis hors de la fenêtre', () => {

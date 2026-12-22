@@ -1053,15 +1053,17 @@
   },
   "changement": {
     "titre": "Alteração em {date}",
-    "mode": "Forma de ir para a escola: {avant} → {apres}",
+    "mode": "Forma de ir para a escola",
     "modePied": "a pé",
     "modeBus": "de autocarro",
     "modeSans": "sem transporte",
-    "ecole": "Escola: {avant} → {apres}",
-    "trajet": "{trajet}: {avant} → {apres}",
-    "trajetPrecis": "{heure}, {depart} → {arrivee}",
-    "aucunTrajet": "nenhuma viagem",
+    "ecole": "Escola",
     "manquants": "As viagens que tem de assegurar vós mesmo já não são as mesmas nesse dia.",
-    "fenetre": "Este aviso fica visível até {date}."
+    "fenetre": "Este aviso fica visível até {date}.",
+    "avant": "Até {date}: {texte}",
+    "apres": "A partir de {date}: {texte}",
+    "depuis": "{heure} de {arret}",
+    "arrivee": "{heure}, chegada a {arret}",
+    "pasDeBus": "sem autocarro"
   }
 }

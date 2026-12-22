@@ -33,6 +33,7 @@ import {
 } from './fixtures-etat/adresses'
 import { semaine } from './fixtures-etat/foyers'
 import {
+  ajusterDillendapp,
   arretsProches,
   aucunBus,
   bornesDillendapp,
@@ -44,6 +45,7 @@ import {
   trajetsDuJour,
 } from './plan'
 import { heureUtile } from './aujourdhui'
+import { borneMatin } from './moments'
 import { decoderFoyer, encoderFoyer } from './partage'
 import { chargerFoyer, enregistrerFoyer } from './stockage'
 import { JOURS } from './types'
@@ -493,23 +495,30 @@ describe('la bascule ne change rien en silence', () => {
     const c = contexte(e, a, date)
     return { c, j: trajetsDuJour(c, jour) }
   }
+  const jourDuContexte = (c: ReturnType<typeof contexte>, jour: Jour) => ({ c, j: trajetsDuJour(c, jour) })
 
-  it('toute journée dont le mode ou l’arrêt change le 4 janvier porte l’avis, et seule une heure déplacée l’ajoute', () => {
+  // Un balayage exhaustif exprès : 1159 adresses x 5 cycles x 5 jours, chacun calculé de
+  // part et d'autre de la bascule. Le délai de 5 s par défaut mesure un test, pas ce
+  // balayage ; il ne cache pas un moteur lent (le contexte d'un jour est mémorisé).
+  it('toute journée dont le mode ou l’arrêt change le 4 janvier porte l’avis, et seule une heure déplacée l’ajoute', { timeout: 60_000 }, () => {
     const bilan: Record<string, { changees: number; signalees: number }> = {}
     const manques: string[] = []
     const enTrop: string[] = []
     for (const cycle of CYCLES) {
+      const e = enfant(cycle)
       for (const a of TOUTES_LES_ADRESSES) {
+        const ctxAvant = contexte(e, a, AVANT_CAMPUS)
+        const ctxApres = contexte(e, a, APRES_CAMPUS)
         for (const jour of JOURS_ECOLE) {
-          const avant = jourDe(cycle, a, AVANT_CAMPUS, jour)
-          const apres = jourDe(cycle, a, APRES_CAMPUS, jour)
+          const avant = jourDuContexte(ctxAvant, jour)
+          const apres = jourDuContexte(ctxApres, jour)
           const change = empreinte(avant.j, avant.c) !== empreinte(apres.j, apres.c)
           const b = (bilan[cycle] ??= { changees: 0, signalees: 0 })
           if (change) b.changees++
           if (signale(apres.j)) b.signalees++
           if (change && !signale(apres.j)) manques.push(`${cycle} ${a.libelle} ${jour}`)
           const heureSeule = apres.j.changement?.trajets.every(
-            (t) => t.avant && t.apres && t.avant.depart.id === t.apres.depart.id && t.avant.arrivee.id === t.apres.arrivee.id,
+            (t) => t.avant && t.apres && t.avant.arret.id === t.apres.arret.id,
           )
           if (!change && signale(apres.j) && !heureSeule) enTrop.push(`${cycle} ${a.libelle} ${jour}`)
         }
@@ -680,19 +689,21 @@ describe('l’avis de bascule suit aussi les heures, et se dit avant la date', (
   it('un cycle 2 d’Huttange qui part 30 minutes plus tôt est prévenu, à arrêt identique', () => {
     const c = changement('c2', HUTTANGE, APRES_CAMPUS)!
     const aller = c.trajets.find((t) => t.type === 'aller-matin')!
-    expect(aller.avant!.depart.id).toBe(aller.apres!.depart.id)
+    expect(aller.avant!.arret.id).toBe(aller.apres!.arret.id)
     expect({ avant: aller.avant!.heure, apres: aller.apres!.heure }).toEqual({ avant: '07:55', apres: '07:25' })
   })
 
-  it('un trajet qui garde ses arrêts n’est signalé que si son heure bouge d’au moins la marge', () => {
+  it('un trajet qui garde son arrêt n’est signalé que si son heure bouge d’au moins la marge', { timeout: 60_000 }, () => {
     const marge = maisonRelaisAu(APRES_CAMPUS).horaires.margeAvantBusMinutes
     expect(marge).toBe(5)
     for (const cycle of CYCLES) {
-      for (const a of TOUTES_LES_ADRESSES.slice(0, 200)) {
+      const e = enfant(cycle)
+      for (const a of TOUTES_LES_ADRESSES) {
+        const c = contexte(e, a, APRES_CAMPUS)
         for (const jour of JOURS) {
-          for (const t of changement(cycle, a, APRES_CAMPUS, jour)?.trajets ?? []) {
+          for (const t of trajetsDuJour(c, jour).changement?.trajets ?? []) {
             if (!t.avant || !t.apres) continue
-            const memeArrets = t.avant.depart.id === t.apres.depart.id && t.avant.arrivee.id === t.apres.arrivee.id
+            const memeArrets = t.avant.arret.id === t.apres.arret.id
             if (!memeArrets || !t.avant.heure || !t.apres.heure) continue
             const ecart = Math.abs(enMinutes(t.avant.heure)! - enMinutes(t.apres.heure)!)
             expect(ecart, `${cycle} ${a.libelle} ${jour}`).toBeGreaterThanOrEqual(marge)
@@ -752,5 +763,85 @@ describe('une heure hors des limites ne fait jamais calculer le trajet qu’elle
     expect(chargerFoyer().enfants[0].dillendappDepuis?.lundi).toBe('07:45')
     expect(decoderFoyer(encoderFoyer(foyer))!.enfants[0].dillendappDepuis?.lundi).toBe('07:45')
     localStorage.clear()
+  })
+})
+
+describe('l’école trop loin pour la marche se dit, avec ses minutes, jour par jour', () => {
+  const trouver = (libelle: string) => TOUTES_LES_ADRESSES.find((x) => x.libelle === libelle)!
+  const LEITRENGERHAFF = trouver('1, Leitrengerhaff')
+  const TONTELERWEE = trouver('1, Tontelerwee')
+
+  it('« 1, Leitrengerhaff » en cycle 1, le 2027-01-05 : 28 minutes pour une limite de 10', () => {
+    const j = trajetsDuJour(contexte(enfant('c1'), LEITRENGERHAFF, '2027-01-05'), 'lundi')
+    expect(j.ecoleTropLoinAPied).toEqual({ minutes: 28, max: 10 })
+    expect(j.incertitudes).toContain('marche-a-pied-limite')
+  })
+
+  it('rien de tel avant le campus : l’ancien plan ne borne pas la marche', () => {
+    const j = trajetsDuJour(contexte(enfant('c1'), LEITRENGERHAFF, '2026-10-05'), 'lundi')
+    expect(j.ecoleTropLoinAPied).toBeUndefined()
+    expect(j.incertitudes).not.toContain('marche-a-pied-limite')
+  })
+
+  it('se calcule depuis l’adresse du jour : chez la nounou le mardi, pas depuis le domicile', () => {
+    const e = enfant('c1', { adresses: { mardi: { matin: TONTELERWEE } } })
+    const c = contexte(e, LEITRENGERHAFF, '2027-01-05')
+    const chezLaNounou = trajetsDuJour(contexte(enfant('c1'), TONTELERWEE, '2027-01-05'), 'mardi')
+    expect(trajetsDuJour(c, 'lundi').ecoleTropLoinAPied).toEqual({ minutes: 28, max: 10 })
+    expect(trajetsDuJour(c, 'mardi').ecoleTropLoinAPied).toEqual(chezLaNounou.ecoleTropLoinAPied)
+    expect(trajetsDuJour(c, 'mardi').ecoleTropLoinAPied?.minutes).not.toBe(28)
+  })
+})
+
+describe('l’avis dit le côté famille du trajet, et se juge sur le jour où l’on consulte', () => {
+  const HUTTANGE: Adresse = { libelle: 'Huttange', localite: 'Huttange', coord: [49.7355, 5.898] }
+
+  it('un retour se compare à l’heure d’arrivée à l’arrêt de la famille, pas à celle du départ', () => {
+    const e = enfant('c2')
+    const avant = trajetsDuJour(contexte(e, HUTTANGE, AVANT_CAMPUS), 'lundi')
+    const apres = trajetsDuJour(contexte(e, HUTTANGE, APRES_CAMPUS), 'lundi')
+    const retour = trajetsDuJour(contexte(e, HUTTANGE, APRES_CAMPUS), 'lundi').changement!.trajets.find(
+      (t) => t.type === 'retour-midi',
+    )!
+    expect(retour.cote).toBe('arrivee')
+    expect(retour.avant!.heure).toBe(avant.trajets.find((t) => t.type === 'retour-midi')!.arrivee.heure)
+    expect(retour.apres!.heure).toBe(apres.trajets.find((t) => t.type === 'retour-midi')!.arrivee.heure)
+    expect({ avant: retour.avant!.heure, apres: retour.apres!.heure }).toEqual({ avant: '12:29', apres: '12:36' })
+  })
+
+  it('un aller se compare à l’heure de départ de l’arrêt de la famille', () => {
+    const aller = trajetsDuJour(contexte(enfant('c2'), HUTTANGE, APRES_CAMPUS), 'lundi').changement!.trajets.find(
+      (t) => t.type === 'aller-matin',
+    )!
+    expect(aller.cote).toBe('depart')
+  })
+
+  it('l’avis dit jusqu’à quel jour l’ancien plan court', () => {
+    const c = trajetsDuJour(contexte(enfant('c2'), HUTTANGE, APRES_CAMPUS), 'lundi').changement!
+    expect(c.avantJusquau).toBe(planAu(AVANT_CAMPUS).valideAu)
+  })
+
+  it('la fenêtre se juge sur le jour de consultation, non sur la semaine affichée', () => {
+    const lundi = (date: string) => semaineEnfant(contexte(enfant('c1'), AM_KIEM, date))[0].changement
+    expect(lundi('2026-12-20'), 'la veille de la fenêtre, une semaine qui la dépasse').toBeUndefined()
+    expect(lundi('2026-12-21')).toBeDefined()
+    expect(lundi('2027-01-30'), 'le samedi, pour une semaine qui commence après la fenêtre').toBeDefined()
+    expect(lundi('2027-02-01')).toBeUndefined()
+  })
+})
+
+describe('les limites d’une heure saisie sont celles de la semaine affichée', () => {
+  const e = enSea('c4', '07:45')
+  const limiteDuCampus = bornesDillendapp(contexte(e, KIERCHEWEE, APRES_CAMPUS), 'lundi').depuis!.max
+
+  it('le samedi 2027-01-02, le sélecteur propose les heures de la semaine du campus', () => {
+    expect(limiteDuCampus).toBe('07:41')
+    expect(borneMatin(contexte(e, KIERCHEWEE, '2027-01-02'), 'lundi')!.max).toBe(limiteDuCampus)
+    expect(borneMatin(contexte(e, KIERCHEWEE, '2026-10-05'), 'lundi')!.max).not.toBe(limiteDuCampus)
+  })
+
+  it('ajusterDillendapp ramène l’heure dans les limites de cette même semaine', () => {
+    expect(ajusterDillendapp(e, KIERCHEWEE, '2027-01-02').dillendappDepuis!.lundi).toBe(limiteDuCampus)
+    expect(ajusterDillendapp(e, KIERCHEWEE, '2026-10-05').dillendappDepuis!.lundi).not.toBe(limiteDuCampus)
   })
 })

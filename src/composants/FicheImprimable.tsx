@@ -2,7 +2,7 @@ import { useT } from '../i18n'
 import { AvisChangement, EcoleTropLoinAPied } from './Trajets'
 import {
   arretCoteFamille,
-  changementsDistincts,
+  changementDeLaSemaine,
   cleHorsLimites,
   destinationTrajet,
   nomArret,
@@ -74,9 +74,7 @@ export function FicheImprimable({ ctx: contexteRecu }: { ctx: ContexteEnfant }) 
           {t(`incertitudes.${id}`, { max: ecoleAPiedMaxMinutesDeclaree() ?? '' })}
         </p>
       ))}
-      {changementsDistincts(semaine).map((c) => (
-        <AvisChangement key={JSON.stringify(c)} changement={c} />
-      ))}
+      <AvisChangement changement={changementDeLaSemaine(semaine)} />
       <EcoleTropLoinAPied journee={semaine[0]} />
       {semaine.flatMap((j) =>
         (j.horsLimites ?? []).map((h) => (

@@ -378,11 +378,22 @@ export interface PresenceHorsLimites {
 
 export type ModeDeplacement = 'pied' | 'bus' | 'sans'
 
-/** Un trajet vu de part et d'autre de la bascule : d'où, jusqu'où, à quelle heure. */
+/**
+ * Un trajet vu du côté de la famille : l'arrêt où le parent accompagne ou attend l'enfant
+ * (le départ le matin, l'arrivée au retour) et l'heure à cet arrêt.
+ */
+export interface CoteFamille {
+  arret: Arret
+  heure: string | null
+}
+
+/** Un trajet de part et d'autre de la bascule ; `null` quand il n'existe pas de ce côté. */
 export interface TrajetAvantApres {
   type: TypeTrajet
-  avant: { depart: Arret; arrivee: Arret; heure: string | null } | null
-  apres: { depart: Arret; arrivee: Arret; heure: string | null } | null
+  /** L'arrêt de la famille est celui où l'enfant monte (`depart`) ou celui où il descend (`arrivee`). */
+  cote: 'depart' | 'arrivee'
+  avant: CoteFamille | null
+  apres: CoteFamille | null
 }
 
 /**
@@ -396,6 +407,10 @@ export interface ChangementBascule {
   du: string
   /** Dernier jour où l'avis s'affiche. */
   jusquau: string
+  /** Dernier jour du plan qui s'arrête : « jusqu'au 18 décembre ». */
+  avantJusquau: string
+  /** Comment l'enfant va à l'école de chaque côté, pour dire « à pied » plutôt que « rien ». */
+  modes: { avant: ModeDeplacement; apres: ModeDeplacement }
   mode: { avant: ModeDeplacement; apres: ModeDeplacement } | null
   ecole: { avant: Arret; apres: Arret } | null
   trajets: TrajetAvantApres[]

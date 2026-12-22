@@ -1053,15 +1053,17 @@
   },
   "changement": {
     "titre": "Changement au {date}",
-    "mode": "Façon d'aller à l'école : {avant} → {apres}",
+    "mode": "Façon d'aller à l'école",
     "modePied": "à pied",
     "modeBus": "en bus",
     "modeSans": "sans transport",
-    "ecole": "École : {avant} → {apres}",
-    "trajet": "{trajet} : {avant} → {apres}",
-    "trajetPrecis": "{heure}, {depart} → {arrivee}",
-    "aucunTrajet": "aucun trajet",
+    "ecole": "École",
     "manquants": "Les trajets que vous devez assurer vous-même ne sont plus les mêmes ce jour-là.",
-    "fenetre": "Cet avis reste affiché jusqu'au {date}."
+    "fenetre": "Cet avis reste affiché jusqu'au {date}.",
+    "avant": "Jusqu'au {date} : {texte}",
+    "apres": "Dès le {date} : {texte}",
+    "depuis": "{heure} depuis {arret}",
+    "arrivee": "{heure}, arrivée à {arret}",
+    "pasDeBus": "pas de bus"
   }
 }

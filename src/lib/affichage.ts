@@ -12,6 +12,7 @@ import type {
   ArretDesservi,
   ChangementBascule,
   JourneeEnfant,
+  TrajetAvantApres,
   Ligne,
   PresenceHorsLimites,
   Service,
@@ -19,11 +20,23 @@ import type {
   TypeTrajet,
 } from './types'
 
-/** Les avis de bascule d'une semaine, sans doublon : le même avis ne se lit qu'une fois. */
-export function changementsDistincts(journees: JourneeEnfant[]): ChangementBascule[] {
-  const parContenu = new Map<string, ChangementBascule>()
-  for (const j of journees) if (j.changement) parContenu.set(JSON.stringify(j.changement), j.changement)
-  return [...parContenu.values()]
+/**
+ * L'avis de bascule d'un enfant pour la semaine, en un seul exemplaire : les cinq jours
+ * disent presque toujours la même chose, et un avis par jour ferait déborder la feuille.
+ * Un trajet identique d'un jour à l'autre ne se lit qu'une fois.
+ */
+export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBascule | undefined {
+  const avis = journees.flatMap((j) => (j.changement ? [j.changement] : []))
+  if (!avis.length) return undefined
+  const trajets = new Map<string, TrajetAvantApres>()
+  for (const a of avis) for (const t of a.trajets) trajets.set(JSON.stringify(t), t)
+  return {
+    ...avis[0],
+    mode: avis.find((a) => a.mode)?.mode ?? null,
+    ecole: avis.find((a) => a.ecole)?.ecole ?? null,
+    trajets: [...trajets.values()],
+    manquants: avis.some((a) => a.manquants),
+  }
 }
 
 /** « 4 janvier 2027 », dans la langue de l'écran. */

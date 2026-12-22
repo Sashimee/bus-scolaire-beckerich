@@ -9,7 +9,7 @@ import {
   perturbationsDuTrajet,
   type Perturbation,
 } from '../lib/urgences'
-import type { ChangementBascule, JourneeEnfant, Trajet, TrajetAvantApres } from '../lib/types'
+import type { ChangementBascule, CoteFamille, JourneeEnfant, ModeDeplacement, Trajet } from '../lib/types'
 
 /**
  * Une heure de trajet, telle qu'elle doit se lire une fois les urgences appliquées :
@@ -194,52 +194,59 @@ export function PresencesHorsLimites({
   )
 }
 
-function ligneAvantApres(trajet: TrajetAvantApres, t: ReturnType<typeof useT>['t']) {
-  const vue = (v: TrajetAvantApres['avant']) =>
-    v
-      ? t('changement.trajetPrecis', {
-          heure: v.heure ?? t('trajets.heureNonPubliee'),
-          depart: nomArret(v.depart, t),
-          arrivee: nomArret(v.arrivee, t),
-        })
-      : t('changement.aucunTrajet')
-  return t('changement.trajet', {
-    trajet: t(`trajets.${trajet.type}`),
-    avant: vue(trajet.avant),
-    apres: vue(trajet.apres),
-  })
-}
-
 /**
- * Ce que la bascule vers le plan du campus change pour cette journée : l'ancien et le
- * nouveau côte à côte, pour que le parent n'ait rien à deviner. Titre à part, sans la
- * formule « à vérifier » des incertitudes : ce changement est un fait du plan, seule
- * l'ouverture du campus reste sous réserve.
+ * Ce que la bascule change : l'ancien et le nouveau l'un sous l'autre, chacun daté, pour
+ * que le parent n'ait rien à deviner. Titre à part, sans la formule « à vérifier » des
+ * incertitudes : ce changement est un fait du plan, seule l'ouverture du campus reste
+ * sous réserve.
  */
 export function AvisChangement({ changement }: { changement?: ChangementBascule }) {
   const { t, langue } = useT()
   if (!changement) return null
-  const mode = (m: 'pied' | 'bus' | 'sans') => t(`changement.mode${m[0].toUpperCase()}${m.slice(1)}`)
+  const mode = (m: ModeDeplacement) => t(`changement.mode${m[0].toUpperCase()}${m.slice(1)}`)
+  const avant = (texte: string) =>
+    t('changement.avant', { date: dateLisible(changement.avantJusquau, langue), texte })
+  const apres = (texte: string) =>
+    t('changement.apres', { date: dateLisible(changement.du, langue), texte })
+  const sansTrajet = (m: ModeDeplacement) => (m === 'pied' ? t('changement.modePied') : t('changement.pasDeBus'))
+  const cote = (cle: 'depart' | 'arrivee', c: CoteFamille | null, m: ModeDeplacement) => {
+    if (!c) return sansTrajet(m)
+    const heure = c.heure ?? t('trajets.heureNonPubliee')
+    return t(cle === 'arrivee' ? 'changement.arrivee' : 'changement.depuis', {
+      heure,
+      arret: nomArret(c.arret, t),
+    })
+  }
+  const deuxLignes = (titre: string, a: string, b: string, cle: string) => (
+    <li key={cle}>
+      {titre}
+      <ul className="pile pile--serre">
+        <li>{avant(a)}</li>
+        <li>{apres(b)}</li>
+      </ul>
+    </li>
+  )
   return (
     <div className="encart encart--attention">
       <div className="encart__titre">{t('changement.titre', { date: dateLisible(changement.du, langue) })}</div>
       <ul className="liste-puces pile pile--serre">
-        {changement.mode && (
-          <li>
-            {t('changement.mode', { avant: mode(changement.mode.avant), apres: mode(changement.mode.apres) })}
-          </li>
+        {changement.mode &&
+          deuxLignes(t('changement.mode'), mode(changement.mode.avant), mode(changement.mode.apres), 'mode')}
+        {changement.ecole &&
+          deuxLignes(
+            t('changement.ecole'),
+            nomArret(changement.ecole.avant, t),
+            nomArret(changement.ecole.apres, t),
+            'ecole',
+          )}
+        {changement.trajets.map((x, i) =>
+          deuxLignes(
+            t(`trajets.${x.type}`),
+            cote(x.cote, x.avant, changement.modes.avant),
+            cote(x.cote, x.apres, changement.modes.apres),
+            `${x.type}-${i}`,
+          ),
         )}
-        {changement.ecole && (
-          <li>
-            {t('changement.ecole', {
-              avant: nomArret(changement.ecole.avant, t),
-              apres: nomArret(changement.ecole.apres, t),
-            })}
-          </li>
-        )}
-        {changement.trajets.map((x, i) => (
-          <li key={`${x.type}-${i}`}>{ligneAvantApres(x, t)}</li>
-        ))}
         {changement.manquants && <li>{t('changement.manquants')}</li>}
       </ul>
       <p className="champ__aide">
@@ -312,7 +319,6 @@ export function JourneeTrajets({
 
       <PresencesHorsLimites journee={journee} enfantId={enfantId} />
 
-      <AvisChangement changement={journee.changement} />
       <EcoleTropLoinAPied journee={journee} />
 
       {journee.manquants.map((type) => (

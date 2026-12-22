@@ -1,7 +1,7 @@
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { AvisChangement, PresencesHorsLimites } from './Trajets'
-import { arretCoteFamille, destinationTrajet, nomArret } from '../lib/affichage'
+import { arretCoteFamille, changementDeLaSemaine, destinationTrajet, nomArret } from '../lib/affichage'
 import { plan, siteDuCycle } from '../lib/donnees'
 import { aucunBus, contexteDeLaSemaine, semaineEnfant, type ContexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
@@ -39,15 +39,22 @@ function grouper<T>(elements: T[]): T[][] {
   return pages
 }
 
-/** L'avis de bascule et les heures à corriger d'un jour : dits même quand l'enfant va à pied. */
+/** L'avis de bascule d'un enfant, une fois en tête de feuille et non dans chaque cellule. */
+function AvisDeLEnfant({ ctx }: { ctx: ContexteEnfant }) {
+  const avis = changementDeLaSemaine(semaineEnfant(ctx))
+  if (!avis) return null
+  return (
+    <div className="fiche__note">
+      <strong>{ctx.enfant.prenom}</strong>
+      <AvisChangement changement={avis} />
+    </div>
+  )
+}
+
+/** Les heures à corriger d'un jour : dites même quand l'enfant va à pied. */
 function AvisDuJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
   const journee = semaineEnfant(ctx).find((j) => j.jour === jour)!
-  return (
-    <>
-      <AvisChangement changement={journee.changement} />
-      <PresencesHorsLimites journee={journee} />
-    </>
-  )
+  return <PresencesHorsLimites journee={journee} />
 }
 
 /** Ce qu'une cellule doit dire d'une journée : les trajets, puis ce que le parent doit faire. */
@@ -166,6 +173,10 @@ export function FicheFoyer({ contextes: contextesRecus }: { contextes: ContexteE
               {t('impression.genereLe', { date: new Date().toLocaleDateString(langue) })}
             </p>
           </header>
+
+          {page.map((ctx) => (
+            <AvisDeLEnfant ctx={ctx} key={ctx.enfant.id} />
+          ))}
 
           <table className="fiche__tableau fiche-foyer__tableau">
             <thead>

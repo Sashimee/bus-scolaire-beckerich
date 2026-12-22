@@ -1053,15 +1053,17 @@
   },
   "changement": {
     "titre": "Ännerung den {date}",
-    "mode": "Wee an d'Schoul: {avant} → {apres}",
+    "mode": "Wee an d'Schoul",
     "modePied": "zu Fouss",
     "modeBus": "mam Bus",
     "modeSans": "ouni Transport",
-    "ecole": "Schoul: {avant} → {apres}",
-    "trajet": "{trajet}: {avant} → {apres}",
-    "trajetPrecis": "{heure}, {depart} → {arrivee}",
-    "aucunTrajet": "keng Fahrt",
+    "ecole": "Schoul",
     "manquants": "D'Fahrten, déi Dir selwer iwwerhuele musst, sinn un deem Dag net méi déiselwecht.",
-    "fenetre": "Dësen Hiweis bleift bis den {date} ugewisen."
+    "fenetre": "Dësen Hiweis bleift bis den {date} ugewisen.",
+    "avant": "Bis den {date}: {texte}",
+    "apres": "Ab dem {date}: {texte}",
+    "depuis": "{heure} vun {arret}",
+    "arrivee": "{heure}, Ukunft zu {arret}",
+    "pasDeBus": "kee Bus"
   }
 }

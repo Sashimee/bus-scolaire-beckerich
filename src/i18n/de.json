@@ -1053,15 +1053,17 @@
   },
   "changement": {
     "titre": "Änderung am {date}",
-    "mode": "Weg zur Schule: {avant} → {apres}",
+    "mode": "Weg zur Schule",
     "modePied": "zu Fuß",
     "modeBus": "mit dem Bus",
     "modeSans": "ohne Transport",
-    "ecole": "Schule: {avant} → {apres}",
-    "trajet": "{trajet}: {avant} → {apres}",
-    "trajetPrecis": "{heure}, {depart} → {arrivee}",
-    "aucunTrajet": "keine Fahrt",
+    "ecole": "Schule",
     "manquants": "Die Fahrten, die Sie selbst übernehmen müssen, sind an diesem Tag nicht mehr dieselben.",
-    "fenetre": "Dieser Hinweis bleibt bis zum {date} sichtbar."
+    "fenetre": "Dieser Hinweis bleibt bis zum {date} sichtbar.",
+    "avant": "Bis {date}: {texte}",
+    "apres": "Ab {date}: {texte}",
+    "depuis": "{heure} ab {arret}",
+    "arrivee": "{heure}, Ankunft in {arret}",
+    "pasDeBus": "kein Bus"
   }
 }

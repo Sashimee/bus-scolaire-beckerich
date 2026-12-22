@@ -3433,21 +3433,32 @@ Décisions de l'agent (Alex peut les revoir) :
   marchent (10 minutes au plus). Tranché par l'agent ; **à confirmer par Alex**, ainsi que
   T = 10.
 - **Un avis de bascule structuré, et non plus une incertitude** (`JourneeEnfant.changement`,
-  titre propre « Changement au 4 janvier ») : il dit le mode, l'école, l'arrêt de montée et
-  de descente et l'heure avant → après. Un écart d'heure d'au moins 5 minutes (la marge
-  avant le bus) à arrêt identique le déclenche aussi (cycle 2 d'Huttange 07:55 → 07:25).
-  Il court de 14 jours avant la bascule au 2027-01-31 (`signaler` dans `ecoles.json`, durée
-  choisie par l'agent), sur l'écran du jour, la semaine et les fiches, y compris pour un
-  enfant sans trajet. L'ouverture du campus reste « sous réserve »
-  (`campus-ouverture-sous-reserve`), avant comme après la date. L'en-tête de la fiche se
-  calcule sur le premier jour d'école de la semaine affichée (`contexteDeLaSemaine`), pas
-  sur aujourd'hui, et les bornes du sélecteur d'heure suivent la date du jour choisi.
-  Une date d'école qu'aucun plan ne couvre porte `plan-hors-validite` (`planCouvre`).
+  titre propre « Changement au 4 janvier »). Il dit, **côté famille seulement**, le mode,
+  l'école et chaque trajet sur deux lignes datées : « Jusqu'au 18 décembre : 07:55 depuis
+  Huttange » puis « Dès le 4 janvier : 07:25 depuis Huttange ». Côté famille : l'arrêt et
+  l'heure de départ à l'aller, l'arrêt et l'heure d'arrivée au retour ; les navettes
+  internes n'y figurent pas. Un côté sans trajet se dit « à pied » ou « pas de bus », plus
+  « aucun trajet ». Un écart d'heure d'au moins 5 minutes (la marge avant le bus) à arrêt
+  identique le déclenche aussi (cycle 2 d'Huttange 07:55 → 07:25). Il est fusionné par
+  semaine (`changementDeLaSemaine`) et affiché **une fois par enfant** : en haut de la
+  semaine, de la fiche imprimable, de chaque enfant de la fiche du foyer, de l'écran du
+  jour. La fenêtre (14 jours avant la bascule au 2027-01-31, `signaler` dans `ecoles.json`,
+  durée choisie par l'agent) se juge sur le jour où l'on **consulte**
+  (`ContexteEnfant.consultation`), non sur la semaine affichée : elle court du 21 décembre
+  au 31 janvier. Limite connue : si un même type de trajet change à des heures différentes
+  selon les jours de la semaine, ses lignes s'ajoutent sans étiquette de jour. L'ouverture
+  du campus reste « sous réserve » (`campus-ouverture-sous-reserve`), avant comme après la
+  date. L'en-tête de la fiche et de l'écran d'accueil un jour sans école se calcule sur le
+  premier jour d'école de la semaine affichée (`contexteDeLaSemaine`) : le samedi
+  2027-01-02, l'arrêt annoncé est celui du campus. `ecoleTropLoinAPied` se calcule depuis
+  l'adresse du jour (une nounou le mardi), non depuis le domicile. Les bornes du sélecteur
+  d'heure et `ajusterDillendapp` suivent la semaine affichée ou à venir. Une date d'école
+  qu'aucun plan ne couvre porte `plan-hors-validite` (`planCouvre`).
 - **Une heure de présence au SEA hors des limites du jour est signalée, jamais recalculée
   ni réécrite** (`JourneeEnfant.horsLimites`) : aucune navette n'est calculée à partir
   d'elle (ni retour du soir, ni récupération, ni retour manquant), la valeur stockée reste
   intacte (stockage local et lien de partage, testés), la marge de 5 minutes avant le bus
-  s'applique toujours. L'écran renvoie vers l'assistant pour corriger l'heure. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
+  s'applique toujours (elle change la navette interne, mais rien de ce qu'un parent lit : non vérifié exhaustivement). L'écran renvoie vers l'assistant pour corriger l'heure. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
   cycle 4 à 07:41.
 - **L'écran « Aujourd'hui » garde un trajet sans heure** (l'« Aller Bus 3 ») et l'annonce
   « horaire non publié » ; il n'est jamais « le prochain départ ». Le moteur ne retient
@@ -3459,9 +3470,10 @@ de mode à la bascule : précoce 70 de « à pied » à « sans transport » et 
 sens ; cycle 1 73 de la marche au bus et 11 du bus à la marche ; cycle 2 8 de la marche au
 bus (Dikrecherstrooss, 11 minutes, au-delà de T) ; cycle 4 122 du bus à la marche ; cycle 3
 aucun. Jours portant l'avis (1159 adresses sur 5 jours) : précoce 5795 (son école change
-chaque jour), cycle 1 5795, cycle 2 1430, cycle 3 2065, cycle 4 1930. Effet de la marge de
-5 minutes sur le plan actuel : aucun, elle ne joue que sur les heures comparées à la
-bascule. Le 2026-10-05 (plan actuel), zéro changement de mode face à origin/dev.
+chaque jour), cycle 1 5795, cycle 2 1430, cycle 3 2065, cycle 4 1930. La marge de 5 minutes ne
+joue que sur les heures comparées à la bascule ; elle peut déplacer la navette interne du
+SEA, ce que ne lit aucun parent (non vérifié exhaustivement). Le balayage des 1159 adresses
+mémorise les contextes par adresse et par date, et porte un délai explicite de 60 s. Le 2026-10-05 (plan actuel), zéro changement de mode face à origin/dev.
 
 Ce qui n'a pas pu être vérifié, ou reste à faire :
 

@@ -196,11 +196,12 @@ describe('l’enfant dont l’école change au campus et qui y va à pied', () =
     vi.setSystemTime(new Date(2027, 0, 5, 8, 0))
     monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
 
-    expect(
-      screen.getAllByText(
-        fr.changement.mode.replace('{avant}', fr.changement.modeBus).replace('{apres}', fr.changement.modePied),
-      ).length,
-    ).toBeGreaterThan(0)
+    const avant = (texte: string) =>
+      fr.changement.avant.replace('{date}', '18 décembre 2026').replace('{texte}', texte)
+    const apres = (texte: string) =>
+      fr.changement.apres.replace('{date}', '4 janvier 2027').replace('{texte}', texte)
+    expect(screen.getAllByText(avant(fr.changement.modeBus)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(apres(fr.changement.modePied)).length).toBeGreaterThan(0)
     expect(screen.getAllByText(fr.changement.fenetre.replace('{date}', '31 janvier 2027')).length).toBeGreaterThan(0)
   })
 })

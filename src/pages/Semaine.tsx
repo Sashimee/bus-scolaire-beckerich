@@ -9,7 +9,7 @@ import { FicheImprimable } from '../composants/FicheImprimable'
 import { datesDeLaSemaine } from '../lib/calendrier'
 import { aucunBus, contexteDeLaSemaine, coursApresMidi, semaineEnfant } from '../lib/plan'
 import { matinDuJour, midiDuJour, soirDuJour } from '../lib/moments'
-import { changementsDistincts, distanceLisible, nomArret } from '../lib/affichage'
+import { changementDeLaSemaine, distanceLisible, nomArret } from '../lib/affichage'
 import { siteDuCycle, transportALaDemande } from '../lib/donnees'
 import { JOURS } from '../lib/types'
 import { useUrgences } from '../urgences-contexte'
@@ -96,6 +96,8 @@ export function Semaine() {
         </Link>
       )}
 
+      <AvisChangement changement={changementDeLaSemaine(semaine)} />
+
       {aPied ? (
         <section className="carte pile pile--serre">
           <div className="encart encart--info">
@@ -112,9 +114,6 @@ export function Semaine() {
           {ctx.marcheDirecte && foyer.adresse && (
             <CarteTrajet depuis={foyer.adresse.coord} vers={ctx.arretEcole} />
           )}
-          {changementsDistincts(semaine).map((c) => (
-            <AvisChangement key={JSON.stringify(c)} changement={c} />
-          ))}
           <EcoleTropLoinAPied journee={semaine[0]} />
           <IncertitudesDuJour ids={[...new Set(semaine.flatMap((j) => j.incertitudes))]} />
         </section>
