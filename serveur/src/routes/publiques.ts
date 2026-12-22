@@ -9,7 +9,7 @@
  * toujours un plan et des crédits, même sur une base neuve.
  */
 import type { Hono } from 'hono'
-import { plan as planEmbarque } from '../../../src/lib/donnees.ts'
+import { planAu } from '../../../src/lib/donnees.ts'
 import creditsEmbarques from '../../../src/data/credits.json'
 import {
   lireDocument,
@@ -20,6 +20,12 @@ import { baseConfiguree } from '../stockage/client.ts'
 
 /** L'empreinte du plan embarqué, pour que le client distingue « plan d'usine » d'un plan publié. */
 const VERSION_PLAN_EMBARQUE = 'embarque'
+
+/** La date locale du jour, relue à chaque requête : le plan embarqué change le 2027-01-04. */
+function aujourdhuiIso(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 export function monterPubliques(app: Hono): void {
   /**
@@ -56,7 +62,7 @@ export function monterPubliques(app: Hono): void {
   app.get('/horaires', async (c) => {
     const doc = baseConfiguree() ? await lireDocument('horaires') : null
     if (doc) return c.json({ version: doc.version, misAJour: doc.misAJour, plan: doc.contenu })
-    return c.json({ version: VERSION_PLAN_EMBARQUE, misAJour: new Date(0).toISOString(), plan: planEmbarque })
+    return c.json({ version: VERSION_PLAN_EMBARQUE, misAJour: new Date(0).toISOString(), plan: planAu(aujourdhuiIso()) })
   })
 
   /** Crédits. Le document publié l'emporte ; à défaut, les crédits embarqués. */

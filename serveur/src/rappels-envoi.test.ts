@@ -10,7 +10,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import postgres from 'postgres'
-import { plan as planEmbarque } from '../../src/lib/donnees.ts'
+import { planAu } from '../../src/lib/donnees.ts'
 
 // Simulé avant tout import : `envoyerATous` importe les clés VAPID et sort vers le
 // réseau. On lui substitue un envoi qui « réussit » pour trois abonnés.
@@ -31,10 +31,13 @@ let envoyerRappels: (maintenant?: Date) => Promise<{ rappels: number }>
 let enregistrerPerturbation: (id: string, donnees: unknown) => Promise<unknown>
 let ecrireDocument: (nom: 'horaires', contenu: unknown, version: string) => Promise<unknown>
 let lireEphemere: <T>(cle: string) => Promise<T | null>
+let planEnVigueur: (date: string) => Promise<{ valideDu: string }>
 let etatDuJour: (d: Date) => { ecole: boolean }
 
 /** Le 16 septembre 2026 est un mercredi de classe (rentrée le 15, hors vacances). */
 const SEPT_16 = '2026-09-16'
+/** Le plan que le 16 septembre 2026 vit encore : celui d'avant le campus, quelle que soit la date du banc. */
+const planEmbarque = planAu(SEPT_16)
 /** 05:15 UTC = 07:15 à Beckerich (heure d'été) : un créneau de rappel du matin. */
 const AU_CRENEAU = new Date('2026-09-16T05:15:00Z')
 
@@ -65,7 +68,9 @@ beforeAll(async () => {
   await client.migrer()
   db = client.base()
 
-  envoyerRappels = (await import('./rappels-envoi.ts')).envoyerRappels
+  const rappelsEnvoi = await import('./rappels-envoi.ts')
+  envoyerRappels = rappelsEnvoi.envoyerRappels
+  planEnVigueur = rappelsEnvoi.planEnVigueur
   const publications = await import('./stockage/publications.ts')
   enregistrerPerturbation = publications.enregistrerPerturbation
   ecrireDocument = publications.ecrireDocument
@@ -173,5 +178,54 @@ describe.skipIf(!avecBase)('journal de livraison des rappels', () => {
     const { rappels } = await envoyerRappels(AU_CRENEAU)
     expect(rappels).toBe(0)
     expect(await db`select 1 from journal where action = 'rappel'`).toHaveLength(0)
+  })
+})
+
+describe.skipIf(!avecBase)('le plan se choisit par date, dans le même processus', () => {
+  /** 2026-12-16 : mercredi de classe, dernière semaine du plan d'avant le campus. */
+  const VEILLE = new Date('2026-12-16T06:15:00Z')
+  /** 2027-01-04 : lundi, premier jour du plan du campus (06:15 UTC = 07:15 à Beckerich). */
+  const BASCULE = new Date('2027-01-04T06:15:00Z')
+
+  const alerteSur = (service: string, jour: string) =>
+    alerte({ id: `u-${service}`, service, du: jour, au: jour })
+
+  it('les jours testés sont bien des jours de classe', () => {
+    expect(etatDuJour(VEILLE).ecole).toBe(true)
+    expect(etatDuJour(BASCULE).ecole).toBe(true)
+  })
+
+  it('choisit le plan embarqué de chaque côté du 2027-01-03 / 2027-01-04', async () => {
+    expect((await planEnVigueur('2027-01-03')).valideDu).toBe('2025-09-15')
+    expect((await planEnVigueur('2027-01-04')).valideDu).toBe('2027-01-04')
+  })
+
+  it("rappelle une course d'avant le campus avec l'ancien plan, puis une course du campus avec le nouveau", async () => {
+    // `aller-dillendapp-midi` n'existe que dans l'ancien plan (période midi : pas de
+    // rappel à 07:15). Introuvable, elle ferait sonner à 07:15 : c'est ce que donnerait
+    // le plan du campus appliqué la veille de la bascule.
+    await enregistrerPerturbation('u-ancien', alerteSur('aller-dillendapp-midi', '2026-12-16'))
+    expect((await envoyerRappels(VEILLE)).rappels).toBe(0)
+
+    // `aller-3-apres-midi` n'existe que dans le plan du campus (après-midi : pas de
+    // rappel à 07:15). Avec le plan d'avant, un processus resté sur l'ancien plan
+    // rappellerait à 07:15.
+    await enregistrerPerturbation('u-campus', alerteSur('aller-3-apres-midi', '2027-01-04'))
+    expect((await envoyerRappels(BASCULE)).rappels).toBe(0)
+  })
+
+  it('contre-épreuve : une course inconnue des deux plans rappelle bien à 07:15', async () => {
+    await enregistrerPerturbation('u-inconnue', alerteSur('course-inexistante', '2027-01-04'))
+    expect((await envoyerRappels(BASCULE)).rappels).toBe(1)
+  })
+
+  it("un ancien plan republié ne masque pas le plan du campus, et un plan du campus publié ne vaut qu'à partir de sa date", async () => {
+    await ecrireDocument('horaires', planAu('2026-12-16'), 'v-ancien')
+    expect((await planEnVigueur('2026-12-16')).valideDu).toBe('2025-09-15')
+    expect((await planEnVigueur('2027-01-04')).valideDu).toBe('2027-01-04')
+
+    await ecrireDocument('horaires', { ...planAu('2027-01-04'), anneeScolaire: 'publie' }, 'v-campus')
+    expect(((await planEnVigueur('2027-01-04')) as { anneeScolaire?: string }).anneeScolaire).toBe('publie')
+    expect(((await planEnVigueur('2027-01-03')) as { anneeScolaire?: string }).anneeScolaire).not.toBe('publie')
   })
 })

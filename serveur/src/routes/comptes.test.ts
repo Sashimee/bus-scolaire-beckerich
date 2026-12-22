@@ -636,6 +636,25 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     expect(pub.plan.lignes.length).toBe((planBundle as any).lignes.length)
   })
 
+  it("ne remplace pas en silence le plan publié par un plan d'une autre période", async () => {
+    const ancien = (await import('../../../src/data/plan-2025-2026.json')).default
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    expect((await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))).status).toBe(200)
+
+    const rep = await poster('/edition/horaires', { plan: ancien }, avecJeton(jeton))
+    expect(rep.status).toBe(409)
+    expect(((await rep.json()) as any).erreur).toBe('plan-different-publie')
+    const doc = await db`select contenu from document where nom = 'horaires'`
+    expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
+
+    const voulu = await poster('/edition/horaires', { plan: ancien, remplacerAutrePlan: true }, avecJeton(jeton))
+    expect(voulu.status).toBe(200)
+    const apres = await db`select contenu from document where nom = 'horaires'`
+    expect(apres[0].contenu.valideDu).toBe((ancien as any).valideDu)
+  })
+
   it('refuse un plan invalide sans rien écrire', async () => {
     await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
     const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
