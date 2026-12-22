@@ -95,7 +95,7 @@ function Effacement() {
         type="button"
         className="bouton bouton--danger"
         onClick={() => {
-          void toutEffacer().then(() => location.reload())
+          void toutEffacer().finally(() => location.reload())
         }}
       >
         {traduire('panne.effacerConfirmer')}

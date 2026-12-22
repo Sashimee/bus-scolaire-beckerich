@@ -8,7 +8,11 @@ import type { Cycle, Enfant, Foyer, Jour, RepasMidi, UsageBus } from './types'
 import { JOURS } from './types'
 import { deduireInscriptions } from './plan'
 import { oublierAgendas, oublierJeton } from './agenda/google'
-import { CLE_PREFERENCE, resilierAbonnementAppareil } from './notifications'
+import {
+  CLE_PREFERENCE,
+  DELAI_RESILIATION_TOTAL_MS,
+  resilierAbonnementAppareil,
+} from './notifications'
 
 const CLE_FOYER = 'bus-beckerich.foyer'
 const CLE_LANGUE = 'bus-beckerich.langue'
@@ -154,11 +158,20 @@ export async function toutEffacer(): Promise<void> {
     }
   }
   // Après l'effacement local, jamais avant : une panne réseau ne doit pas le retarder.
-  // La promesse ne rejette pas, pour que l'appelant recharge quoi qu'il arrive — c'est
-  // le cas de la barrière d'erreur, où rien d'autre ne se rattrape.
+  // La promesse ne rejette ni ne reste pendante, pour que l'appelant recharge quoi qu'il
+  // arrive — c'est le cas de la barrière d'erreur, où rien d'autre ne se rattrape. Une
+  // seule échéance couvre les trois étapes, car `getRegistration`, `getSubscription` et
+  // `unsubscribe` peuvent chacune ne jamais se résoudre.
+  let minuteur: ReturnType<typeof setTimeout> | undefined
+  const echeance = new Promise<'delai'>((resoudre) => {
+    minuteur = setTimeout(() => resoudre('delai'), DELAI_RESILIATION_TOTAL_MS)
+  })
   try {
-    await resilierAbonnementAppareil()
+    const issue = await Promise.race([resilierAbonnementAppareil(), echeance])
+    if (issue === 'delai') console.error('Abonnement aux notifications non résilié : délai dépassé')
   } catch (erreur) {
     console.error('Abonnement aux notifications non résilié', erreur)
+  } finally {
+    clearTimeout(minuteur)
   }
 }

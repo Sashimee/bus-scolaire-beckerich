@@ -3,6 +3,8 @@ import { URL_API } from '../config'
 export const CLE_PREFERENCE = 'bus-beckerich.notifications-preference'
 
 const DELAI_RESILIATION_MS = 5000
+/** Borne de tout le désabonnement lors d'un effacement : le rechargement qui suit ne doit jamais l'attendre indéfiniment. */
+export const DELAI_RESILIATION_TOTAL_MS = 8000
 
 /**
  * Résilie côté serveur PUIS côté navigateur : l'ordre inverse perdrait l'identifiant à supprimer.
@@ -17,7 +19,10 @@ export async function resilier(abonnement: PushSubscription): Promise<void> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ endpoint: abonnement.endpoint }),
-      signal: AbortSignal.timeout(DELAI_RESILIATION_MS),
+      // Absent des navigateurs plus anciens : sans lui, le délai global de l'effacement borne l'attente.
+      ...(typeof AbortSignal.timeout === 'function' && {
+        signal: AbortSignal.timeout(DELAI_RESILIATION_MS),
+      }),
     })
   } catch (erreur) {
     console.error('Désabonnement serveur impossible', erreur)

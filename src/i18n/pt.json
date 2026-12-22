@@ -457,7 +457,7 @@
     "themeAuto": "Automático",
     "donnees": "Os meus dados",
     "effacer": "Apagar todos os meus dados",
-    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste dispositivo?",
+    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste dispositivo? As notificações, incluindo os alertas de emergência, serão desativadas neste dispositivo.",
     "efface": "Dados apagados.",
     "mesEnfants": "A minha morada e os meus filhos"
   },
@@ -587,7 +587,7 @@
     "horaires": "Ver os horários oficiais",
     "detail": "Detalhe técnico",
     "effacer": "Se a falha voltar sempre que abre a aplicação",
-    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste aparelho? Será preciso preencher tudo de novo.",
+    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste aparelho? Será preciso preencher tudo de novo. As notificações, incluindo os alertas de emergência, serão desativadas neste aparelho.",
     "effacerConfirmer": "Apagar e recomeçar"
   },
   "commun": {

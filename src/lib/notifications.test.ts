@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLE_PREFERENCE } from './notifications'
+import { CLE_PREFERENCE, DELAI_RESILIATION_TOTAL_MS } from './notifications'
 import { toutEffacer } from './stockage'
 
 const memoire = new Map<string, string>()
@@ -72,5 +72,43 @@ describe('toutEffacer et les notifications', () => {
     expect(memoire.has(CLE_PREFERENCE)).toBe(false)
     expect(desabonnement).toHaveBeenCalledTimes(1)
     expect(erreur).toHaveBeenCalled()
+  })
+
+  describe('quand le navigateur ne répond jamais', () => {
+    const jamais = () => new Promise<never>(() => undefined)
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    })
+    afterEach(() => vi.useRealTimers())
+
+    async function finitApresLeDelai() {
+      let fini = false
+      const promesse = toutEffacer().then(() => {
+        fini = true
+      })
+      await vi.advanceTimersByTimeAsync(DELAI_RESILIATION_TOTAL_MS + 1)
+      await promesse
+      expect(fini).toBe(true)
+      expect(memoire.has(CLE_PREFERENCE)).toBe(false)
+    }
+
+    it('se règle si getRegistration ne se résout pas', async () => {
+      vi.stubGlobal('navigator', { serviceWorker: { getRegistration: jamais } })
+      await finitApresLeDelai()
+    })
+
+    it('se règle si getSubscription ne se résout pas', async () => {
+      vi.stubGlobal('navigator', {
+        serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: jamais } }) },
+      })
+      await finitApresLeDelai()
+    })
+
+    it('se règle si unsubscribe ne se résout pas', async () => {
+      navigateurAvecAbonnement({ endpoint: 'https://push.exemple/abc', unsubscribe: jamais })
+      await finitApresLeDelai()
+    })
   })
 })
