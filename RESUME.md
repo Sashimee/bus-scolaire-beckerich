@@ -43,7 +43,12 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - **T20 (#31) fait le 2026-12-22 : PR #82 → 1bc0e04** — décisions des retards signalés
   dans `docs/plan.md` (« Campus 2027 et retards signalés »), portes gardien-vie-privee et
   gardien-donnees-familles passées en deux tours chacune. T21 et suivantes attendent T15
-  en production. Suite hors champ : #83 (« Tout effacer » garde l'abonnement push).
+  en production. #31 close.
+- **Fusionnées ensuite (2026-12-22)** : #85 (#83, « Tout effacer » résilie aussi
+  l'abonnement push, borne de 8 s) → 3c279d3, #86 (#69 points 1 et 3) → 536fbc2, #87 (#19,
+  lb « Zäiten ») → 3679065, #88 (#20, pt « um dos pais », « maison relais ») → 1c11236,
+  #89 (#48, pt « município ») → 63f345d. #69 point 2 attend R82. R85 : libellés lb/pt de
+  l'effacement à relire par un locuteur.
 - **T14 (#29) fait** : banc 5 PASS + 1 FAIL (#71, corrigé par #72), créneau rendu.
 - **Portes T15 sur `dev`** : gardien-vie-privee PASS (455adcf) ; gardien-donnees-familles
   (572e3be) PASS sur le code, ÉCHEC sur le seul point 5 — aucune sauvegarde de prod récente
@@ -53,8 +58,8 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   sauvegarde exclut `ephemere` et `debit`, rotation sur 14 jours au plus.
 - **Next** : T03 fusionné → sauvegarde de prod + restauration (Alex) → porte
   gardien-mise-en-production → créneau banc T15 auprès de l'Orchestrator → T15 (#30,
-  **en production le 2026-12-30 au plus tard**). Ensuite : T21 (serveur des retards),
-  #83, #48 (termes pt, locuteur), #65 m3, #69.
+  **en production le 2026-12-30 au plus tard**). Ensuite : T21 (#32, serveur des
+  retards), #65 m3, #69 point 2 (avec R82).
 - Repli décidé par l'agent (sur #30) : si R82 n'est pas faite le 2026-12-30, T15 part
   avec la suppression d'événements Google désactivée (écritures seules).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
@@ -62,7 +67,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 672ca25, `dev` = 1bc0e04. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
+- `main` = 672ca25, `dev` = 63f345d. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
