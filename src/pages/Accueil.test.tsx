@@ -18,6 +18,7 @@ import { FournisseurUrgences } from '../urgences-contexte'
 import { FournisseurRechargement } from '../rechargement-contexte'
 import fr from '../i18n/fr.json'
 import { contexteEnfant } from '../lib/plan'
+import { CLE_AGENDAS } from '../lib/agenda/google'
 import { JOURS } from '../lib/types'
 import type { Adresse, Enfant, Foyer, Jour, RepasMidi } from '../lib/types'
 
@@ -175,10 +176,10 @@ describe('un foyer sans enfant', () => {
  * Le samedi qui précède la bascule, l'enfant de cycle 1 d'Oberpallen allait « à pied » selon
  * l'ancien plan et prend le bus au campus : l'en-tête de sa tuile parle du lundi qui vient.
  */
-describe('le samedi 2027-01-02, avant la bascule au campus', () => {
-  const TONTELERWEE: Adresse = { libelle: '1, Tontelerwee', localite: 'Oberpallen', coord: [49.73004, 5.84092] }
-  const LEA: Enfant = { ...MIA, id: 'lea', prenom: 'Léa', cycle: 'c1' }
+const TONTELERWEE: Adresse = { libelle: '1, Tontelerwee', localite: 'Oberpallen', coord: [49.73004, 5.84092] }
+const LEA: Enfant = { ...MIA, id: 'lea', prenom: 'Léa', cycle: 'c1' }
 
+describe('le samedi 2027-01-02, avant la bascule au campus', () => {
   it('porte l’arrêt du campus et jamais « à pied »', () => {
     monter(new Date(2027, 0, 2, 9, 0), { adresse: TONTELERWEE, enfants: [LEA] })
 
@@ -187,5 +188,32 @@ describe('le samedi 2027-01-02, avant la bascule au campus', () => {
     expect(screen.getAllByText(new RegExp(arret.village)).length).toBeGreaterThan(0)
     const titre = fr.changement.titre.replace('{date}', '4 janvier 2027')
     expect(screen.queryAllByText(titre).filter((e) => !e.closest('.fiche'))).toHaveLength(1)
+  })
+})
+
+/*
+ * L'avis du campus ne demande pas la même chose selon que l'appareil a un agenda Google ou
+ * qu'il a servi à importer un fichier : se tromper, c'est demander une action impossible.
+ */
+describe('l’avis du campus et l’agenda', () => {
+  const DANS_LA_FENETRE = new Date(2026, 11, 22, 9, 0)
+  const instruction = (cle: 'agendaGoogle' | 'agendaIcs') =>
+    screen.queryAllByText(fr.changement[cle]).filter((e) => !e.closest('.fiche'))
+
+  afterEach(() => localStorage.removeItem(CLE_AGENDAS))
+
+  it('demande de mettre à jour l’agenda Google quand l’appareil en connaît un', () => {
+    localStorage.setItem(CLE_AGENDAS, JSON.stringify({ lea: 'agenda-google-lea' }))
+    monter(DANS_LA_FENETRE, { adresse: TONTELERWEE, enfants: [LEA] })
+
+    expect(instruction('agendaGoogle')).toHaveLength(1)
+    expect(instruction('agendaIcs')).toHaveLength(0)
+  })
+
+  it('demande de réimporter le fichier quand aucun agenda Google n’est connu', () => {
+    monter(DANS_LA_FENETRE, { adresse: TONTELERWEE, enfants: [LEA] })
+
+    expect(instruction('agendaIcs')).toHaveLength(1)
+    expect(instruction('agendaGoogle')).toHaveLength(0)
   })
 })
