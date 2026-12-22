@@ -447,9 +447,11 @@ export interface JourneeEnfant {
   /** Ce que la bascule du campus change à cette journée, tant que l'avis court. */
   changement?: ChangementBascule
   /**
-   * Ce jour a un trajet dans le plan du campus, quelle que soit la date consultée. L'avis
-   * s'en sert pour dire si un trajet vaut tous les jours d'école : les navettes internes
-   * du plan consulté ne doivent pas en décider, sinon le texte change d'une semaine à l'autre.
+   * Ce jour est un jour de cours dans le plan du campus, quelle que soit la date consultée
+   * et quel que soit le bus que l'enfant prend ce jour-là. L'avis s'en sert pour dire si un
+   * trajet vaut tous les jours d'école : ni les navettes internes du plan consulté, ni un
+   * jour sans bus ne doivent en décider, sinon le texte change d'une semaine à l'autre ou
+   * un « Départ » se lirait comme valable un jour où l'enfant ne prend pas le bus.
    */
   jourDEcoleDuCampus?: boolean
   /** L'école est plus près que l'arrêt pris, mais trop loin à pied : le bus est gardé. */

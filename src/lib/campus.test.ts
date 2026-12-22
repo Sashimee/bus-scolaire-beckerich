@@ -24,6 +24,7 @@ import {
   repartitionsPendant,
   restaurerPlansEmbarques,
   siteDuCycle,
+  vacances,
 } from './donnees'
 import { FOYERS_ARRETS_RETIRES } from './fixtures-etat/arrets-retires'
 import {
@@ -930,6 +931,67 @@ describe('l’avis du campus ne dépend pas de la semaine consultée', () => {
     expect(veille).toBeDefined()
     expect(samedi).toEqual(veille)
     expect(jour).toEqual(veille)
+  })
+})
+
+describe('jourDEcoleDuCampus : un jour de cours du plan du campus, quel que soit le bus', () => {
+  const TONTELERWEE = TOUTES_LES_ADRESSES.find((x) => x.libelle === '1, Tontelerwee')!
+  const bus = semaine<UsageBus>('aller-retour', { mercredi: 'aucun' })
+  const enSeaSansBusLeMercredi = { ...enSea('c4', null), bus }
+  const sansSeaSansBusLeMercredi = enfant('c4', { bus })
+
+  const semaineAu = (e: Enfant, date: string) => semaineEnfant(contexte(e, TONTELERWEE, date))
+  const valeurs = (journees: JourneeEnfant[]) => journees.map((j) => j.jourDEcoleDuCampus)
+  const departs = (e: Enfant, date: string) =>
+    changementDeLaSemaine(semaineAu(e, date))!.trajets.find((t) => t.type === 'aller-matin')!
+
+  it('« 1, Tontelerwee », C4, SEA, pas de bus le mercredi : cinq jours d’école, départ lundi, mardi, jeudi, vendredi', () => {
+    expect(valeurs(semaineAu(enSeaSansBusLeMercredi, APRES_CAMPUS))).toEqual([true, true, true, true, true])
+    expect(departs(enSeaSansBusLeMercredi, APRES_CAMPUS).jours).toEqual(['lundi', 'mardi', 'jeudi', 'vendredi'])
+  })
+
+  it('« 1, Tontelerwee », C4 hors SEA, pas de bus le mercredi : le mercredi reste un jour d’école, le départ ne vaut pas pour lui', () => {
+    expect(valeurs(semaineAu(sansSeaSansBusLeMercredi, APRES_CAMPUS))).toEqual([true, true, true, true, true])
+    // Avant la règle, ce « Départ » était annoncé sans jours, donc lu comme valable aussi le mercredi.
+    expect(departs(sansSeaSansBusLeMercredi, APRES_CAMPUS).jours).toEqual(['lundi', 'mardi', 'jeudi', 'vendredi'])
+  })
+
+  it('l’avis est le même qu’on consulte la semaine d’avant ou celle du campus', () => {
+    expect(departs(sansSeaSansBusLeMercredi, '2026-12-21').jours).toEqual(['lundi', 'mardi', 'jeudi', 'vendredi'])
+  })
+
+  it('hors de la fenêtre de l’avis, la valeur n’est pas posée', () => {
+    expect(valeurs(semaineAu(sansSeaSansBusLeMercredi, '2026-11-02'))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('un jour sans cours dans le plan du campus n’est pas un jour d’école, même avec des trajets', () => {
+    const q = structuredClone(planAu(APRES_CAMPUS))
+    q.horairesEcole.jours.matin = q.horairesEcole.jours.matin.filter((j) => j !== 'vendredi')
+    q.horairesEcole.jours.apresMidi = q.horairesEcole.jours.apresMidi.filter((j) => j !== 'vendredi')
+    remplacerPlan(q)
+
+    const journees = semaineAu(sansSeaSansBusLeMercredi, APRES_CAMPUS)
+    expect(trajetsDuJour(contexte(sansSeaSansBusLeMercredi, TONTELERWEE, APRES_CAMPUS), 'vendredi').trajets.length).toBeGreaterThan(0)
+    expect(valeurs(journees)).toEqual([true, true, true, true, false])
+  })
+
+  it('un jour férié de la semaine compte comme un jour d’école : le départ des autres jours reste unique', () => {
+    const annee = vacances.annees.find((a) => a.debut <= '2027-01-08' && '2027-01-08' <= a.fin)!
+    annee.feries.push({ id: 'essai', date: '2027-01-08' })
+    try {
+      expect(etatDuJour(depuisIso('2027-01-08')).ecole).toBe(false)
+      const e = enfant('c4')
+      expect(valeurs(semaineAu(e, APRES_CAMPUS))).toEqual([true, true, true, true, true])
+      expect(departs(e, APRES_CAMPUS).jours).toBeUndefined()
+    } finally {
+      annee.feries.pop()
+    }
   })
 })
 
