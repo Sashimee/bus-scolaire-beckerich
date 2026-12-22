@@ -457,7 +457,7 @@
     "themeAuto": "Automatesch",
     "donnees": "Meng Donnéeën",
     "effacer": "All meng Donnéeë läschen",
-    "effacerConfirmation": "Adress, Kanner an Astellungen op dësem Apparat läschen?",
+    "effacerConfirmation": "Adress, Kanner an Astellungen op dësem Apparat läschen? Notifikatiounen, och Noutfallmeldungen, ginn op dësem Apparat ausgeschalt.",
     "efface": "Donnéeë geläscht.",
     "mesEnfants": "Meng Adress a meng Kanner"
   },
@@ -587,7 +587,7 @@
     "horaires": "Offiziell Ziichte kucken",
     "detail": "Technesch Detailer",
     "effacer": "Wann de Feeler bei all Opmaachen erëmkënnt",
-    "effacerConfirmation": "Adress, Kanner an Astellungen op dësem Apparat läschen? Alles muss dann nei agitipt ginn.",
+    "effacerConfirmation": "Adress, Kanner an Astellungen op dësem Apparat läschen? Alles muss dann nei agitipt ginn. Notifikatiounen, och Noutfallmeldungen, ginn op dësem Apparat ausgeschalt.",
     "effacerConfirmer": "Läschen an nei ufänken"
   },
   "commun": {

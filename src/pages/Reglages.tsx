@@ -18,6 +18,7 @@ export function Reglages() {
   const [copie, setCopie] = useState(false)
   const [montrerQr, setMontrerQr] = useState(false)
   const [qr, setQr] = useState<string | null>(null)
+  const [efface, setEfface] = useState(false)
 
   const lien = configure ? lienPartage(foyer) : ''
 
@@ -154,14 +155,17 @@ export function Reglages() {
         <button
           type="button"
           className="bouton bouton--danger"
+          disabled={efface}
           onClick={() => {
             if (confirm(t('reglages.effacerConfirmation'))) {
-              toutEffacer()
-              window.location.href = import.meta.env.BASE_URL
+              setEfface(true)
+              void toutEffacer().finally(() => {
+                window.location.href = import.meta.env.BASE_URL
+              })
             }
           }}
         >
-          {t('reglages.effacer')}
+          {efface ? t('commun.chargement') : t('reglages.effacer')}
         </button>
       </section>
       </div>

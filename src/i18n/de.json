@@ -457,7 +457,7 @@
     "themeAuto": "Automatisch",
     "donnees": "Meine Daten",
     "effacer": "Alle meine Daten löschen",
-    "effacerConfirmation": "Adresse, Kinder und Einstellungen auf diesem Gerät löschen?",
+    "effacerConfirmation": "Adresse, Kinder und Einstellungen auf diesem Gerät löschen? Benachrichtigungen, auch Notfallmeldungen, werden auf diesem Gerät deaktiviert.",
     "efface": "Daten gelöscht.",
     "mesEnfants": "Meine Adresse und meine Kinder"
   },
@@ -587,7 +587,7 @@
     "horaires": "Offizielle Fahrzeiten ansehen",
     "detail": "Technische Angabe",
     "effacer": "Wenn der Fehler bei jedem Öffnen wiederkehrt",
-    "effacerConfirmation": "Adresse, Kinder und Einstellungen auf diesem Gerät löschen? Die Eingabe muss dann neu gemacht werden.",
+    "effacerConfirmation": "Adresse, Kinder und Einstellungen auf diesem Gerät löschen? Die Eingabe muss dann neu gemacht werden. Benachrichtigungen, auch Notfallmeldungen, werden auf diesem Gerät deaktiviert.",
     "effacerConfirmer": "Löschen und neu beginnen"
   },
   "commun": {

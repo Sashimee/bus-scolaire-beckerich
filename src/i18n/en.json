@@ -457,7 +457,7 @@
     "themeAuto": "Automatic",
     "donnees": "My data",
     "effacer": "Erase all my data",
-    "effacerConfirmation": "Erase the address, children and preferences saved on this device?",
+    "effacerConfirmation": "Erase the address, children and preferences saved on this device? Notifications, including emergency alerts, will be turned off on this device.",
     "efface": "Data erased.",
     "mesEnfants": "My address and my children"
   },
@@ -587,7 +587,7 @@
     "horaires": "See the official timetable",
     "detail": "Technical detail",
     "effacer": "If the fault comes back every time you open the app",
-    "effacerConfirmation": "Erase the address, the children and the preferences saved on this device? Everything will have to be entered again.",
+    "effacerConfirmation": "Erase the address, the children and the preferences saved on this device? Everything will have to be entered again. Notifications, including emergency alerts, will be turned off on this device.",
     "effacerConfirmer": "Erase and start over"
   },
   "commun": {
