@@ -3,6 +3,8 @@ import { decoderFoyer, encoderFoyer, foyerDepuisUrl, lienPartage } from './parta
 import { contexteEnfant, trajetsDuJour } from './plan'
 import { JOURS } from './types'
 import type { Enfant, Foyer, Jour, RepasMidi, UsageBus } from './types'
+import { FOYERS_ARRETS_RETIRES } from './fixtures-etat/arrets-retires'
+import { LIENS_HISTORIQUES } from './fixtures-etat/liens'
 
 const grille = <T,>(valeur: T) =>
   Object.fromEntries(JOURS.map((j) => [j, valeur])) as Record<Jour, T>
@@ -314,4 +316,62 @@ describe('un lien qui porte un cycle sans transport scolaire', () => {
       expect(trajetsDuJour(ctx, jour).trajets, jour).toEqual([])
     }
   })
+})
+
+describe('liens envoyés par les versions antérieures', () => {
+  for (const lien of LIENS_HISTORIQUES) {
+    describe(`version ${lien.version}, produite par ${lien.commit}`, () => {
+      const relu = () => foyerDepuisUrl(`#partage=${lien.code}`)!
+
+      it('s’ouvre sur la même adresse', () => {
+        expect(relu().adresse).toEqual(lien.adresse)
+      })
+
+      it('retrouve chaque enfant avec son prénom et son cycle', () => {
+        expect(relu().enfants.map((e) => [e.prenom, e.cycle])).toEqual(
+          lien.enfants.map((e) => [e.prenom, e.cycle]),
+        )
+      })
+
+      it('retrouve la semaine de chaque enfant : repas, bus, heures, adresses', () => {
+        relu().enfants.forEach((e, i) => {
+          const attendu = lien.enfants[i]
+          expect(e.repas).toEqual(attendu.repas)
+          expect(e.bus).toEqual(attendu.bus)
+          expect(e.dillendappDepuis).toEqual(attendu.dillendappDepuis)
+          expect(e.dillendappJusqua).toEqual(attendu.dillendappJusqua)
+          expect(e.adresses).toEqual(attendu.adresses)
+        })
+      })
+
+      it('garde les inscriptions au Dillendapp que le lien impliquait', () => {
+        expect(
+          relu().enfants.map((e) => ({ midi: e.periscolaireMidi, horsMidi: e.periscolaireHorsMidi })),
+        ).toEqual(lien.enfants.map((e) => e.inscriptions))
+      })
+
+      it('se réencode sans rien perdre dans le format actuel', () => {
+        // `toMatchObject` : le décodeur ajoute la case périmée `periscolaire`, sans effet
+        // sur les deux inscriptions qui la remplacent.
+        const foyer = relu()
+        expect(decoderFoyer(encoderFoyer(foyer))).toMatchObject(foyer)
+      })
+    })
+  }
+})
+
+describe('liens qui dépendent d’un arrêt que le plan du campus 2027 retire', () => {
+  for (const { arret, foyer } of FOYERS_ARRETS_RETIRES) {
+    it(`garde tous les enfants et leur semaine — ${arret.id}`, () => {
+      const relu = decoderFoyer(encoderFoyer(foyer))!
+      expect(relu.enfants.map((e) => [e.prenom, e.cycle])).toEqual(
+        foyer.enfants.map((e) => [e.prenom, e.cycle]),
+      )
+      for (const e of relu.enfants) {
+        const ctx = contexteEnfant(e, relu.adresse!)
+        expect(ctx, e.prenom).not.toBeNull()
+        for (const jour of JOURS) expect(() => trajetsDuJour(ctx!, jour)).not.toThrow()
+      }
+    })
+  }
 })
