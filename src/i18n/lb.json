@@ -206,7 +206,11 @@
     "midiObligatoire": "Deen Dag ass kee Cours nomëttes: am Dillendapp ze bleiwen heescht, do ze iessen. D’Mëttegiessen gouf deementspriechend agestallt.",
     "transportTitre": "Kënnt Dir et net sichen?",
     "transportDetail": "{nom} ass en Transport op Ufro, deen d'Regioun bedéngt. E muss am Viraus reservéiert ginn — dacks gutt virum Dag selwer: kuckt d'Frist an d'Konditiounen direkt bei hinnen no.",
-    "transportLien": "{nom} kucken"
+    "transportLien": "{nom} kucken",
+    "horsLimites": "Auerzäit ze korrigéieren",
+    "horsLimitesMatin": "Eng Arrivée um {heure} ass un deem Dag net méiglech: fir de leschte Bus ze huelen, muss ee spéitstens um {limite} am Dillendapp sinn. Esou laang d'Auerzäit net korrigéiert ass, gëtt keng Busfaart berechent.",
+    "horsLimitesSoir": "Eng Ofhuelung um {heure} ass un deem Dag net méiglech (Limit: {limite}). Esou laang d'Auerzäit net korrigéiert ass, gëtt keng Busfaart berechent.",
+    "horsLimitesAucune": "Eng Präsenz am Dillendapp um {heure} ass un deem Dag net méiglech. Esou laang d'Auerzäit net korrigéiert ass, gëtt keng Busfaart berechent."
   },
   "bus": {
     "aller-retourCourt": "Hin/zréck",
@@ -329,7 +333,10 @@
     "fin-de-validite-non-publiee": "D'Broschür kënnegt eng zweet Phas vum Campus un, ouni Datum. D'Applikatioun geet dovun aus, datt dëse Plang bis zum Enn vum Schouljoer, de 15. Juli 2027, gëllt. Bei der Gemeng nozefroen.",
     "reglement-transport-non-publie-en-ligne": "Den offizielle Plang verweist op dat neit Schoulbusreglement (Broschür 2026/2027), mee d'Gemeng publizéiert et, souwäit mir wëssen, op kenger stabiller Adress um Internet. D'Applikatioun schreift et net of a resuméiert et net: nëmmen den offiziellen Text zielt. Bei der Gemeng nozefroen.",
     "sea-horaires-non-publies": "D'Broschür gëtt d'Öffnungszäite vum SEA Dillendapp um Campus net un. D'Applikatioun riet se net: si begrenzt just d'Arrivéë vun der Maison relais tëschent 07:00 an 18:30. Bei der Gemeng nozefroen.",
-    "sea-adresse-deduite": "D'Broschür setzt de SEA Dillendapp „um selwechte Site“ wéi de Campus (S. 3), ouni Adress. D'Applikatioun gëtt him d'Adress vum Campus; et ass keng publizéiert Adress. Bei der Gemeng nozefroen."
+    "sea-adresse-deduite": "D'Broschür setzt de SEA Dillendapp „um selwechte Site“ wéi de Campus (S. 3), ouni Adress. D'Applikatioun gëtt him d'Adress vum Campus; et ass keng publizéiert Adress. Bei der Gemeng nozefroen.",
+    "changement-campus": "Vum 4. Januar 2027 un gëlt de Campus-Plang a ännert un deem Dag d'Statioun, wou ee klëmmt, oder d'Aart, wéi een an d'Schoul kënnt (zu Fouss, mam Bus oder ouni Transport). Kuckt d'ugewise Statioun virum éischten Dag no. Bei der Gemeng nozefroen.",
+    "campus-ouverture-sous-reserve": "D'Ouverture vum Campus den 4. Januar 2027 ass en ugekënnegten, kee garantéierten Datum: eng Verspéidung vum Chantier géif en opschiebe. D'Applikatioun wiesselt un deem Datum, ouni et kënne ze wëssen. Bei der Gemeng nozefroen.",
+    "plan-hors-validite": "Kee bekannte Busplang deckt dësen Dag of: d'Applikatioun weist deen nooste, deen net méi muss stëmmen. Bei der Gemeng nozefroen."
   },
   "calendrier": {
     "titre": "An e Kalenner derbäisetzen",

@@ -3417,20 +3417,44 @@ Décisions de l'agent (Alex peut les revoir) :
   'embarque'`, le client vide son cache et revient au paquet : #43.
 - **`validerPlan` contrôle toutes les répartitions en vigueur pendant la validité du plan** :
   un plan qui enjambe le 2027-01-04 doit desservir l'ancienne ET la nouvelle école.
-- **`coursApresMidi` et les bornes d'accueil de la maison relais restent sans date** : les
-  deux plans ont les mêmes après-midi (lundi, mercredi, vendredi) et la répartition ne
-  touche pas à `maisonRelais.horaires`. Un test le fige.
+- **`coursApresMidi` et `horairesDuCycle` lisent le plan de la date** (paramètre de date
+  facultatif pour la première) ; les bornes d'accueil de la maison relais restent celles
+  de `ecoles.json`. Un test avec deux plans aux heures différentes le fige.
+- **La semaine se calcule jour par jour à la date de ce jour** (`semaineEnfant`, via
+  `contexteAu`) : une fiche ouverte le samedi 2027-01-02 montre le lundi 4 au campus. Le
+  contexte porte l'adresse pour pouvoir être recalculé à une autre date.
+- **Règle de la marche : si l'école n'est pas plus loin à pied que l'arrêt le plus proche
+  qui la dessert, l'enfant y va à pied.** Elle remplace « le premier arrêt utile » quand
+  l'école elle-même est plus près : un C4 près du Dillendapp ne prend plus un bus pour
+  s'éloigner de son école. **Elle vaut aussi avant le campus** : 107 foyers du cycle 1 et
+  63 du cycle 4 (jusqu'à 13 et 6 minutes de marche) marchent désormais au lieu de prendre
+  un bus, dès aujourd'hui. Après le campus : 10 du cycle 1 (5 minutes au plus) et 124 du
+  cycle 4 (15 minutes au plus). Tranché par la coordination ; **à confirmer par Alex**.
+- **Aucun changement silencieux à la bascule** : tout jour dont le mode (pied, bus, sans
+  transport), l'arrêt de montée ou l'arrêt de descente change porte l'incertitude
+  `changement-campus`, du 2027-01-04 au 2027-01-31 (`signalerJusquau`, dans `ecoles.json`,
+  durée de 4 semaines choisie par l'agent). Elle s'affiche aussi pour l'enfant qui va à
+  pied et n'a aucun trajet (fiche, semaine, écran du jour, fiche imprimable). L'ouverture
+  du campus est déclarée « sous réserve » (`campus-ouverture-sous-reserve`). Une date
+  d'école qu'aucun plan ne couvre porte `plan-hors-validite` (`planCouvre`).
+- **Une heure de présence au SEA hors des limites du jour est signalée, jamais recalculée
+  ni réécrite** (`JourneeEnfant.horsLimites`) : aucune navette n'est calculée à partir
+  d'elle, la valeur stockée reste intacte, la marge de 5 minutes avant le bus s'applique
+  toujours. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
+  cycle 4 à 07:41.
 - **L'écran « Aujourd'hui » garde un trajet sans heure** (l'« Aller Bus 3 ») et l'annonce
   « horaire non publié » ; il n'est jamais « le prochain départ ». Le moteur ne retient
-  aujourd'hui aucun trajet sans heure, pour aucune des 1159 adresses.
+  aujourd'hui aucun trajet sans heure pour les 1159 adresses (test sur ce seul état du
+  plan, qui ne dit rien d'un plan futur).
 
 Mesure faite sur les 1159 adresses embarquées, avant/après (`campus.test.ts`) : les cycles
-2 à 4 ne changent jamais de mode (marche ou bus). Le cycle 1 perd la marche pour 73
-adresses (l'école d'Oberpallen n'est plus son école) et la gagne pour 2 ; le précoce, sans
-bus, passe de « à pied » à « sans transport » pour 70 adresses. Des arrêts de départ
-changent aussi : les 54 adresses du cycle 4 qui prenaient l'arrêt du Dillendapp (retiré du
-plan) en ont un plus loin de plus de 5 minutes — c'est affiché, le temps de marche étant
-recalculé.
+2 et 3 ne changent jamais de mode. Cycle 1 : 180 foyers passent de la marche au bus
+(l'école d'Oberpallen n'est plus la leur), 12 du bus à la marche. Précoce, sans bus : 133
+passent de « à pied » à « sans transport », 12 de « sans transport » à « à pied ». Cycle 4 :
+61 foyers qui prenaient le Dillendapp marchent désormais. Jours signalés `changement-campus`
+(1159 adresses sur 5 jours) : précoce 725, cycle 1 5795, cycle 2 775, cycle 3 410, cycle 4
+825 ; chaque jour qui change l'est, et aucun autre. Les 54 contre 56 foyers du cycle 4 de la
+première version n'existent plus : plus aucun C4 ne reprend un arrêt plus éloigné.
 
 Ce qui n'a pas pu être vérifié, ou reste à faire :
 
@@ -3438,12 +3462,20 @@ Ce qui n'a pas pu être vérifié, ou reste à faire :
   Ses identifiants positionnels et l'absence de suppression laissent des événements
   orphelins au changement de plan ; le correctif n'est ni petit ni sûr.
 - **Les écrans qui affichent « le plan » (page Plan, Infos, pied de page) montrent celui
-  d'aujourd'hui** : avant le 2027-01-04 on n'y voit pas les horaires du campus, et la page
-  « Semaine » ouverte le week-end précédent montre l'ancien plan. À revoir en T14.
+  d'aujourd'hui** : avant le 2027-01-04 on n'y voit pas les horaires du campus. La
+  variable `plan` du module est figée à l'ouverture de l'onglet : un onglet ouvert avant
+  minuit au 2027-01-04 garde l'ancien plan jusqu'au rechargement (une dizaine de
+  consommateurs, correctif non trivial : #52). À revoir en T14.
 - **Le serveur est inchangé** : `/horaires` sert un plan seul, que le client ignore quand
   il vaut `'embarque'` ; `rappels-envoi` lit `plan` à l'import, donc un processus lancé
   avant le 2027-01-04 garde l'ancien plan jusqu'à son redémarrage. Les rappels, eux, ne
   dépendent pas des heures d'un service (créneaux fixes selon la période).
-- **Textes lb, pt, en des incertitudes ajoutées** : repris du vocabulaire existant, à
-  relire par un locuteur.
+- **Textes lb, pt, en des incertitudes et des messages « hors limites » ajoutés** (cinq
+  textes par langue) : les textes lb sont de l'agent et **demandent un locuteur** ; pt et en
+  reprennent le vocabulaire existant et sont à relire.
+- **Les coordonnées du campus sont approximatives** : les marches de 5 minutes (cycle 1,
+  Am Kiem) et de 15 minutes (cycle 4) viennent de ces coordonnées et ne sont pas vérifiées
+  sur le terrain.
+- **L'écran n'a été vu ni dans un navigateur ni sous Safari** : seuls les tests de rendu
+  (jsdom) couvrent l'avis aux familles et les heures hors limites.
 - **Rien n'a été vu dans un navigateur** : banc en T14.

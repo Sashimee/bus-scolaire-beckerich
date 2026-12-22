@@ -3,7 +3,7 @@ import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { ChampAdresse } from './ChampAdresse'
 import { ChoixSemaine, HeureSemaine, type OptionChoix } from './ChoixSemaine'
-import { aucunBus, coursApresMidi, trajetsDuJour } from '../lib/plan'
+import { aucunBus, coursApresMidi, semaineEnfant } from '../lib/plan'
 import { nomArret, sensTrajet } from '../lib/affichage'
 import { horairesDuCycle, maisonRelais } from '../lib/donnees'
 import {
@@ -67,11 +67,10 @@ function ApercuMoment({ enfant, moment }: { enfant: Enfant; moment: Moment }) {
   const ctx = contextes.get(enfant.id) ?? null
   if (!ctx || aucunBus(ctx)) return null
 
-  const lignes = JOURS.map((jour) => {
-    const journee = trajetsDuJour(ctx, jour)
+  const lignes = semaineEnfant(ctx).map((journee) => {
     const types = TRAJETS_DU_MOMENT[moment]
     return {
-      jour,
+      jour: journee.jour,
       trajets: journee.trajets.filter((tr) => types.includes(tr.type)),
       manquants: journee.manquants.filter((m) => types.includes(m)),
       depose: moment === 'matin' ? (journee.depose?.heure ?? null) : null,

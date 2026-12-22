@@ -459,6 +459,14 @@ describe('course qui repasse au même arrêt', () => {
       remplacerPlan(embarque)
     }
   })
+
+  it('laisse la marge de 5 minutes : à 07:35, le bus de 07:38 est trop juste', () => {
+    const navette = trajetsDuJour(c1DeposeA('07:35'), 'lundi').trajets.find(
+      (t) => t.type === 'navette-dillendapp-matin',
+    )!
+    expect(navette.depart.heure).not.toBe('07:38')
+    expect(navette.depart.heure! >= '07:40').toBe(true)
+  })
 })
 
 describe('incertitudes du jour', () => {

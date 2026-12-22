@@ -208,6 +208,12 @@ export interface MaisonRelais extends SiteScolaire {
  */
 export interface RepartitionDatee {
   du: string
+  /**
+   * Dernier jour où l'application signale à chaque famille ce que le changement lui
+   * fait : passé ce délai, le parent a vu la nouvelle façon d'aller à l'école et l'avis
+   * ne ferait que répéter.
+   */
+  signalerJusquau?: string
   cycles: Pick<CycleScolaire, 'id' | 'site' | 'arretEcole'>[]
   maisonRelais?: Partial<Omit<MaisonRelais, 'id' | 'nom' | 'horaires'>>
 }
@@ -357,6 +363,13 @@ export interface Trajet {
 }
 
 /** Ce que l'application sait d'une journée pour un enfant donné. */
+export interface PresenceHorsLimites {
+  moment: 'matin' | 'soir'
+  heure: string
+  /** La limite franchie, ou `null` quand aucune présence n'est possible ce jour-là. */
+  limite: string | null
+}
+
 export interface JourneeEnfant {
   jour: Jour
   trajets: Trajet[]
@@ -369,6 +382,12 @@ export interface JourneeEnfant {
    * lundi d'une ambiguïté qui ne concerne que le mardi ne fait qu'inquiéter à tort.
    */
   incertitudes: string[]
+  /**
+   * Une heure de présence au Dillendapp que ce jour-là n'autorise pas. L'heure reste
+   * telle que le parent l'a saisie : le moteur ne la corrige jamais, il refuse de bâtir
+   * un trajet dessus et le dit.
+   */
+  horsLimites?: PresenceHorsLimites[]
   /**
    * L'enfant est déposé par ses parents, et non amené par un bus.
    * Renseigné dès que le parent a indiqué une heure de début de présence au Dillendapp.

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useT } from '../i18n'
 import { FicheFoyer } from '../composants/FicheFoyer'
+import { IncertitudesDuJour, PresencesHorsLimites } from '../composants/Trajets'
 import { useFoyer } from '../etat'
 import { useUrgences } from '../urgences-contexte'
 import { etatDuJour, isoDate, jourDeSemaine } from '../lib/calendrier'
@@ -214,6 +215,13 @@ function CarteEnfant({
 
       {montrerHoraire && (
         <HoraireDuJour etapes={etapes} maintenant={maintenant} ecole={ecole} raison={raison} />
+      )}
+
+      {journee && ecole && (
+        <>
+          <PresencesHorsLimites journee={journee} />
+          <IncertitudesDuJour ids={journee.incertitudes} />
+        </>
       )}
 
       <Link to={`/enfant/${ctx.enfant.id}`} className="bouton">

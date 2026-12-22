@@ -7,7 +7,21 @@
 import type { Traduction } from '../i18n'
 import { isoDate } from './calendrier'
 import { arret as trouverArret, plan } from './donnees'
-import type { Arret, ArretDesservi, Ligne, Service, Trajet, TypeTrajet } from './types'
+import type {
+  Arret,
+  ArretDesservi,
+  Ligne,
+  PresenceHorsLimites,
+  Service,
+  Trajet,
+  TypeTrajet,
+} from './types'
+
+/** Le texte qui dit pourquoi une heure de présence ne tient pas ce jour-là. */
+export function cleHorsLimites(h: PresenceHorsLimites): string {
+  if (h.limite === null) return 'dillendapp.horsLimitesAucune'
+  return h.moment === 'matin' ? 'dillendapp.horsLimitesMatin' : 'dillendapp.horsLimitesSoir'
+}
 
 /** Vers quoi va ce trajet. */
 export function destinationTrajet(type: TypeTrajet): 'ecole' | 'maison' | 'dillendapp' {

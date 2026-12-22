@@ -206,7 +206,11 @@
     "midiObligatoire": "Nesse dia não há aulas à tarde: ficar no Dillendapp implica almoçar lá. O almoço foi configurado em conformidade.",
     "transportTitre": "Não pode ir buscá-lo?",
     "transportDetail": "{nom} é um serviço de transporte a pedido que serve a região. Tem de ser reservado com antecedência — muitas vezes bem antes do próprio dia: confirme o prazo e as condições diretamente com eles.",
-    "transportLien": "Ver {nom}"
+    "transportLien": "Ver {nom}",
+    "horsLimites": "Hora a corrigir",
+    "horsLimitesMatin": "Chegar às {heure} não é possível nesse dia: para apanhar o último autocarro, é preciso estar no Dillendapp o mais tardar às {limite}. Enquanto a hora não for corrigida, nenhuma viagem é calculada.",
+    "horsLimitesSoir": "Ir buscar às {heure} não é possível nesse dia (limite: {limite}). Enquanto a hora não for corrigida, nenhuma viagem é calculada.",
+    "horsLimitesAucune": "Uma presença no Dillendapp às {heure} não é possível nesse dia. Enquanto a hora não for corrigida, nenhuma viagem é calculada."
   },
   "bus": {
     "aller-retourCourt": "Ida/volta",
@@ -329,7 +333,10 @@
     "fin-de-validite-non-publiee": "A brochura anuncia uma segunda fase do campus sem indicar a data. A aplicação considera este plano válido até ao fim do ano letivo, a 15 de julho de 2027. A confirmar junto do município.",
     "reglement-transport-non-publie-en-ligne": "O plano oficial remete para o novo regulamento do transporte escolar (brochura 2026/2027), mas, tanto quanto sabemos, o município não o publica num endereço estável na Internet. A aplicação não o copia nem o resume: só o texto oficial faz fé. A confirmar junto do município.",
     "sea-horaires-non-publies": "A brochura não publica o horário de funcionamento do SEA Dillendapp no campus. A aplicação não o adivinha: limita apenas as chegadas à maison relais entre as 07:00 e as 18:30. A confirmar junto do município.",
-    "sea-adresse-deduite": "A brochura situa o SEA Dillendapp «no mesmo local» que o campus (p. 3), sem indicar morada. A aplicação atribui-lhe a morada do campus; não é uma morada publicada. A confirmar junto do município."
+    "sea-adresse-deduite": "A brochura situa o SEA Dillendapp «no mesmo local» que o campus (p. 3), sem indicar morada. A aplicação atribui-lhe a morada do campus; não é uma morada publicada. A confirmar junto do município.",
+    "changement-campus": "A partir de 4 de janeiro de 2027, aplica-se o plano do campus e, nesse dia, muda a paragem de embarque ou a forma de ir para a escola (a pé, de autocarro ou sem transporte). Confirme a paragem indicada antes do primeiro dia. A confirmar junto do município.",
+    "campus-ouverture-sous-reserve": "A abertura do campus a 4 de janeiro de 2027 é uma data anunciada, não garantida: um atraso nas obras adiá-la-ia. A aplicação muda nessa data sem o poder saber. A confirmar junto do município.",
+    "plan-hors-validite": "Nenhum plano de autocarros conhecido cobre este dia: a aplicação mostra o mais próximo, que pode já não estar certo. A confirmar junto do município."
   },
   "calendrier": {
     "titre": "Adicionar a um calendário",

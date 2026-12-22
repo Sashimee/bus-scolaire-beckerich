@@ -1,5 +1,5 @@
 import { useT } from '../i18n'
-import { nomArret, sensTrajet } from '../lib/affichage'
+import { cleHorsLimites, nomArret, sensTrajet } from '../lib/affichage'
 import { incertitude } from '../lib/donnees'
 import {
   heureArriveeEffective,
@@ -139,6 +139,43 @@ export function LigneTrajet({
   )
 }
 
+/**
+ * Ce que le plan ne dit pas, ou dit autrement qu'avant, pour un jour. Rendu à part : un
+ * enfant qui va à pied n'a aucun trajet, et c'est pourtant lui que la bascule du campus
+ * a le plus de raisons de surprendre.
+ */
+export function IncertitudesDuJour({ ids }: { ids: string[] }) {
+  const { t } = useT()
+  return (
+    <>
+      {ids.map((id) => (
+        <div className="encart encart--info" key={id}>
+          <div className="encart__titre">{t('incertitudes.titre')}</div>
+          {t(`incertitudes.${id}`)}
+          {incertitude(id)?.aVerifierAupres && (
+            <p className="champ__aide">{incertitude(id)!.aVerifierAupres}</p>
+          )}
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** Les heures de présence que le jour n'autorise pas : à corriger, jamais corrigées ici. */
+export function PresencesHorsLimites({ journee }: { journee: JourneeEnfant }) {
+  const { t } = useT()
+  return (
+    <>
+      {journee.horsLimites?.map((h) => (
+        <div className="encart encart--attention" key={h.moment}>
+          <div className="encart__titre">{t('dillendapp.horsLimites')}</div>
+          {t(cleHorsLimites(h), { heure: h.heure, limite: h.limite ?? '' })}
+        </div>
+      ))}
+    </>
+  )
+}
+
 /** Les trajets d'une journée, séparant ce qui concerne le parent du reste. */
 export function JourneeTrajets({
   journee,
@@ -151,12 +188,12 @@ export function JourneeTrajets({
   const parent = journee.trajets.filter((x) => x.concerneParent)
   const internes = journee.trajets.filter((x) => !x.concerneParent)
 
-  if (!journee.trajets.length && !journee.manquants.length) {
-    return <p className="champ__aide">{t('trajets.aucun')}</p>
-  }
+  const aucunTrajet = !journee.trajets.length && !journee.manquants.length
 
   return (
     <div className="pile pile--serre">
+      {aucunTrajet && <p className="champ__aide">{t('trajets.aucun')}</p>}
+
       {parent.map((trajet, i) => (
         <LigneTrajet key={`${trajet.type}-${i}`} trajet={trajet} perturbations={perturbations} />
       ))}
@@ -184,6 +221,8 @@ export function JourneeTrajets({
         </div>
       )}
 
+      <PresencesHorsLimites journee={journee} />
+
       {journee.manquants.map((type) => (
         <div className="encart encart--attention" key={type}>
           <div className="encart__titre">{t('manquants.titre')}</div>
@@ -193,15 +232,7 @@ export function JourneeTrajets({
         </div>
       ))}
 
-      {journee.incertitudes.map((id) => (
-        <div className="encart encart--info" key={id}>
-          <div className="encart__titre">{t('incertitudes.titre')}</div>
-          {t(`incertitudes.${id}`)}
-          {incertitude(id)?.aVerifierAupres && (
-            <p className="champ__aide">{incertitude(id)!.aVerifierAupres}</p>
-          )}
-        </div>
-      ))}
+      <IncertitudesDuJour ids={journee.incertitudes} />
     </div>
   )
 }

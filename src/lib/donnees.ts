@@ -49,6 +49,23 @@ export function planAu(date: string): Plan {
   return enVigueur.length ? enVigueur[enVigueur.length - 1] : parDebut[0]
 }
 
+/** Un plan couvre-t-il cette date ? Hors de toute validité, `planAu` rend le plus proche,
+ *  ce qui est mieux que rien mais ne doit pas passer pour une réponse. */
+export function planCouvre(date: string): boolean {
+  return plans.some((p) => p.valideDu <= date && date <= p.valideAu)
+}
+
+/**
+ * Le jour d'une bascule dont les familles doivent encore être prévenues à cette date,
+ * ou `null`. Il vaut du début de la répartition à `signalerJusquau`.
+ */
+export function basculeASignaler(date: string): string | null {
+  const r = ecoles.repartitionsDatees.find(
+    (x) => x.signalerJusquau !== undefined && x.du <= date && date <= x.signalerJusquau,
+  )
+  return r?.du ?? null
+}
+
 /**
  * Le plan d'aujourd'hui, pour les écrans qui n'ont pas de date à eux (pied de page,
  * page « Plan », éditeurs, serveur). `let` : il change quand un plan est remplacé. Le

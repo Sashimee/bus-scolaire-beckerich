@@ -1,5 +1,5 @@
 import { useT } from '../i18n'
-import { arretCoteFamille, destinationTrajet, nomArret } from '../lib/affichage'
+import { arretCoteFamille, cleHorsLimites, destinationTrajet, nomArret } from '../lib/affichage'
 import { siteDuCycle, plan } from '../lib/donnees'
 import { aucunBus, semaineEnfant, type ContexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
@@ -59,6 +59,20 @@ export function FicheImprimable({ ctx }: { ctx: ContexteEnfant }) {
           {ctx.arretDomicile.precision === 'approximative' &&
             ` (${t('arrets.precisionApproximative').toLowerCase()})`}
         </p>
+      )}
+
+      {[...new Set(semaine.flatMap((j) => j.incertitudes))].map((id) => (
+        <p className="fiche__arret" key={id}>
+          {t(`incertitudes.${id}`)}
+        </p>
+      ))}
+      {semaine.flatMap((j) =>
+        (j.horsLimites ?? []).map((h) => (
+          <p className="fiche__arret" key={`${j.jour}-${h.moment}`}>
+            <strong>{t(`jours.${j.jour}`)} :</strong>{' '}
+            {t(cleHorsLimites(h), { heure: h.heure, limite: h.limite ?? '' })}
+          </p>
+        )),
       )}
 
       {!aucunBus(ctx) && (

@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { useInstallation } from '../installation-contexte'
-import { JourneeTrajets } from '../composants/Trajets'
+import { IncertitudesDuJour, JourneeTrajets } from '../composants/Trajets'
 import { CarteTrajet } from '../composants/CarteTrajet'
 import { FicheImprimable } from '../composants/FicheImprimable'
 import { datesDeLaSemaine } from '../lib/calendrier'
@@ -109,6 +109,7 @@ export function Semaine() {
           {ctx.marcheDirecte && foyer.adresse && (
             <CarteTrajet depuis={foyer.adresse.coord} vers={ctx.arretEcole} />
           )}
+          <IncertitudesDuJour ids={[...new Set(semaine.flatMap((j) => j.incertitudes))]} />
         </section>
       ) : (
         <section className="carte pile pile--serre">

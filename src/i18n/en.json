@@ -206,7 +206,11 @@
     "midiObligatoire": "There are no afternoon classes that day: staying at the Dillendapp means having lunch there. Lunch has been set accordingly.",
     "transportTitre": "Can't come and collect them?",
     "transportDetail": "{nom} is an on-demand transport service covering the area. It must be booked ahead — often well before the day itself: check the notice period and conditions with them directly.",
-    "transportLien": "See {nom}"
+    "transportLien": "See {nom}",
+    "horsLimites": "Time to correct",
+    "horsLimitesMatin": "Arriving at {heure} is not possible that day: to catch the last bus, you must be at the Dillendapp by {limite} at the latest. No journey is calculated until the time is corrected.",
+    "horsLimitesSoir": "Collecting at {heure} is not possible that day (limit: {limite}). No journey is calculated until the time is corrected.",
+    "horsLimitesAucune": "Being at the Dillendapp at {heure} is not possible that day. No journey is calculated until the time is corrected."
   },
   "bus": {
     "aller-retourCourt": "Both ways",
@@ -329,7 +333,10 @@
     "fin-de-validite-non-publiee": "The brochure announces a second phase of the campus without giving a date. The app assumes this plan is valid until the end of the school year, 15 July 2027. To be checked with the commune.",
     "reglement-transport-non-publie-en-ligne": "The official plan refers to the new school transport rules (2026/2027 brochure), but as far as we know the commune publishes no stable web address for them. The app neither copies nor summarises them: only the official text counts. To be checked with the commune.",
     "sea-horaires-non-publies": "The brochure does not publish the opening hours of the SEA Dillendapp at the campus. The app does not guess them: it only bounds arrivals at the maison relais between 07:00 and 18:30. To be checked with the commune.",
-    "sea-adresse-deduite": "The brochure places the SEA Dillendapp \"on the same site\" as the campus (p. 3), with no address. The app gives it the campus address; it is not a published address. To be checked with the commune."
+    "sea-adresse-deduite": "The brochure places the SEA Dillendapp \"on the same site\" as the campus (p. 3), with no address. The app gives it the campus address; it is not a published address. To be checked with the commune.",
+    "changement-campus": "From 4 January 2027 the campus plan applies and, on this day, changes the stop where to board or the way to get to school (on foot, by bus or without transport). Check the stop shown before the first day. To be checked with the commune.",
+    "campus-ouverture-sous-reserve": "The campus opening on 4 January 2027 is an announced date, not a guaranteed one: a construction delay would push it back. The app switches on that date without being able to know. To be checked with the commune.",
+    "plan-hors-validite": "No known bus plan covers this day: the app shows the nearest one, which may no longer be accurate. To be checked with the commune."
   },
   "calendrier": {
     "titre": "Add to a calendar",

@@ -91,6 +91,20 @@
       "aVerifierAupres": "Commune de Beckerich"
     },
     {
+      "id": "changement-campus",
+      "portee": "plan",
+      "question": "Le passage au plan du campus change, pour certaines familles, l'arrêt où l'enfant monte ou sa façon d'aller à l'école (à pied, en bus, sans transport).",
+      "hypothese": "L'application compare chaque jour des quatre premières semaines au même jour de la veille de la bascule, et signale tout changement d'arrêt de montée ou de mode ; elle ne signale pas un simple changement d'heure sur le même arrêt.",
+      "aVerifierAupres": "Commune de Beckerich"
+    },
+    {
+      "id": "campus-ouverture-sous-reserve",
+      "portee": "plan",
+      "question": "La date d'ouverture du campus, le 2027-01-04, est annoncée, pas garantie : un retard de chantier la repousserait.",
+      "hypothese": "L'application bascule au plan du campus à cette date, sans pouvoir savoir si l'ouverture a lieu.",
+      "aVerifierAupres": "Commune de Beckerich"
+    },
+    {
       "id": "reglement-transport-non-publie-en-ligne",
       "portee": "plan",
       "question": "La brochure annonce un nouveau règlement du transport scolaire (pp. 12 à 15) et y renvoie. Ni la brochure ni les pages de la commune relevées le 2026-12-22 n'en donnent d'adresse en ligne stable ; le PDF servi par l'application les reproduit (pages 12 à 15 de la brochure).",

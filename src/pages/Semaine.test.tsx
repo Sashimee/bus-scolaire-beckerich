@@ -7,7 +7,7 @@
  * aucun bus à prendre — ce qui se lit comme une panne, pas comme une bonne nouvelle.
  */
 import { useEffect, useRef } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Semaine } from './Semaine'
@@ -17,6 +17,7 @@ import { FournisseurUrgences } from '../urgences-contexte'
 import { FournisseurRechargement } from '../rechargement-contexte'
 import { FournisseurInstallation } from '../installation-contexte'
 import fr from '../i18n/fr.json'
+import { AM_KIEM } from '../lib/fixtures-etat/adresses'
 import { JOURS } from '../lib/types'
 import type { Adresse, Cycle, Enfant, Foyer, Jour, RepasMidi } from '../lib/types'
 
@@ -155,6 +156,32 @@ describe('l’enfant qui va à l’école à pied', () => {
     monter({ adresse: DEVANT_LECOLE, enfants: [TOM] }, 'tom')
 
     expect(screen.queryAllByRole('link', { name: fr.agenda.lienDepuisFiche })).toHaveLength(0)
+  })
+})
+
+/*
+ * Le jour de la bascule, l'enfant qui n'avait pas de bus et n'en a toujours pas n'a rien
+ * à lire : c'est celui dont l'école change sous ses pieds qui doit être prévenu, et il
+ * n'a aucun trajet où l'écrire. L'avis passe donc par la fiche elle-même.
+ */
+describe('l’enfant dont l’école change au campus et qui y va à pied', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('est prévenu du changement, même sans aucun trajet', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 5, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+
+    expect(screen.getByText(fr.enfant.aPied)).toBeDefined()
+    expect(screen.getAllByText(fr.incertitudes['changement-campus']).length).toBeGreaterThan(0)
+  })
+
+  it('n’est pas prévenu avant la bascule', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 15, 8, 0))
+    monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+
+    expect(screen.queryAllByText(fr.incertitudes['changement-campus'])).toHaveLength(0)
   })
 })
 
