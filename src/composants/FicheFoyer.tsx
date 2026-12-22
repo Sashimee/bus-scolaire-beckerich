@@ -161,7 +161,7 @@ export function FicheFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
                   <th scope="col" key={ctx.enfant.id}>
                     <span className="fiche-foyer__prenom">{ctx.enfant.prenom}</span>
                     <span className="fiche__ligne">
-                      {t(`cycles.${ctx.enfant.cycle}`)} · {siteDuCycle(ctx.enfant.cycle).nom}
+                      {t(`cycles.${ctx.enfant.cycle}`)} · {siteDuCycle(ctx.enfant.cycle, ctx.date).nom}
                     </span>
                     <span className="fiche__ligne">
                       {aucunBus(ctx)

@@ -77,7 +77,7 @@ export function Semaine() {
           <span className="etiquette">{t(`cycles.${enfant.cycle}`)}</span>
         </div>
         <p className="champ__aide">
-          {t('enfant.scolariseA', { site: siteDuCycle(enfant.cycle).nom })}
+          {t('enfant.scolariseA', { site: siteDuCycle(enfant.cycle, ctx.date).nom })}
         </p>
       </header>
 
@@ -101,7 +101,7 @@ export function Semaine() {
             </div>
             {t(`enfant.${cleSansBus}Detail`, {
               minutes: ctx.temps,
-              site: siteDuCycle(enfant.cycle).nom,
+              site: siteDuCycle(enfant.cycle, ctx.date).nom,
               prenom: enfant.prenom,
               cycle: t(`cycles.${enfant.cycle}`),
             })}

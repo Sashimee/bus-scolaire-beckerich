@@ -77,6 +77,20 @@
       "aVerifierAupres": "Commune de Beckerich"
     },
     {
+      "id": "sea-horaires-non-publies",
+      "portee": "maison-relais",
+      "question": "La brochure ne publie pas les heures d'ouverture du SEA Dillendapp au campus.",
+      "hypothese": "Aucune heure d'ouverture n'est affichée. Le moteur borne seulement les entrées de la maison relais entre 07:00 et 18:30, sans que ces bornes soient publiées.",
+      "aVerifierAupres": "Commune de Beckerich"
+    },
+    {
+      "id": "sea-adresse-deduite",
+      "portee": "maison-relais",
+      "question": "La brochure place le SEA Dillendapp « sur le même site » que le campus (p. 3) sans donner d'adresse.",
+      "hypothese": "L'application attribue au SEA l'adresse du campus et son arrêt, beckerich-campus ; ce n'est pas une adresse publiée.",
+      "aVerifierAupres": "Commune de Beckerich"
+    },
+    {
       "id": "reglement-transport-non-publie-en-ligne",
       "portee": "plan",
       "question": "La brochure annonce un nouveau règlement du transport scolaire (pp. 12 à 15) et y renvoie. Ni la brochure ni les pages de la commune relevées le 2026-12-22 n'en donnent d'adresse en ligne stable ; le PDF servi par l'application les reproduit (pages 12 à 15 de la brochure).",

@@ -53,7 +53,7 @@ export const MOMENTS: readonly Moment[] = ['matin', 'midi', 'soir']
  * le faisait. R66.
  */
 export function joursMidi(): readonly Jour[] {
-  return JOURS.filter(coursApresMidi)
+  return JOURS.filter((j) => coursApresMidi(j))
 }
 
 /* ------------------------------------------------------------------ lecture */

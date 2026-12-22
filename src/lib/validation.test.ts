@@ -14,7 +14,7 @@ function planValide() {
   return {
     anneeScolaire: '2026/2027',
     valideDu: '2026-09-15',
-    valideAu: '2027-07-15',
+    valideAu: '2026-12-18',
     horairesEcole: {
       jours: {
         matin: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'],
@@ -63,16 +63,24 @@ describe('le plan réellement publié', () => {
 })
 
 describe('le plan du campus, valable dès le 2027-01-04', () => {
-  // `validerPlan` contrôle la répartition que calcule le moteur, encore celle d'avant le
-  // campus : le cycle 1 y va à Oberpallen, que le plan du campus ne dessert plus. La
-  // répartition du campus est datée (`repartitionsDatees` d'ecoles.json, éprouvée dans
-  // donnees.test.ts) ; quand le moteur la lira avec ce plan, ce test passe à
-  // `toEqual([])`. D'ici là, cette erreur empêche aussi de publier le plan du campus
-  // par /edition à un moteur qui ferait perdre ses trajets au cycle 1.
-  it('ne bute que sur la répartition des cycles, encore celle de 2025/2026', () => {
-    expect(erreurs(planCampus)).toEqual([
-      expect.objectContaining({ ou: 'cohérence', message: expect.stringContaining('« oberpallen-ecole »') }),
+  // `validerPlan` contrôle les écoles en vigueur PENDANT la validité du plan : celle du
+  // 2027-01-04 (cycle 1 au campus) est celle que ce plan dessert.
+  it('passe la validation sans la moindre erreur', () => {
+    expect(erreurs(planCampus)).toEqual([])
+  })
+
+  it('refuse un plan d\u2019avant le campus dont la validité enjambe le 2027-01-04', () => {
+    // Le moteur enverrait le cycle 1 à l'arrêt du campus, que ce plan ne dessert pas.
+    const q = { ...planValide(), valideAu: '2027-07-15' }
+    expect(erreurs(q)).toEqual([
+      expect.objectContaining({ ou: 'cohérence', message: expect.stringContaining('« beckerich-campus »') }),
+      expect.objectContaining({ ou: 'cohérence', message: expect.stringContaining('« beckerich-campus »') }),
     ])
+  })
+
+  it('refuse le plan du campus sans le campus, pour un cycle 1 qui y va', () => {
+    const q = { ...planValide(), valideDu: '2027-01-04', valideAu: '2027-07-15' }
+    expect(erreurs(q).map((e) => e.message).join('|')).toContain('« beckerich-campus »')
   })
 
   it('n’invente aucune heure au bus 3, dont la brochure ne publie que le départ', () => {

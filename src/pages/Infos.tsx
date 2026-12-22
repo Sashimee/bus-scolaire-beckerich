@@ -100,7 +100,7 @@ export function Independance() {
         </a>
         <a
           className="bouton"
-          href={`${import.meta.env.BASE_URL}plan-bus-2025-2026.pdf`}
+          href={`${import.meta.env.BASE_URL}${plan.source.pdf}`}
           download
         >
           {t('independance.lienPdf')}

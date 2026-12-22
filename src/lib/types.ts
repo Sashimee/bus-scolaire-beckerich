@@ -164,6 +164,7 @@ export interface SiteScolaire {
   localite: string
   coord: Coord
   precision: Precision
+  source?: string
 }
 
 export interface CycleScolaire {

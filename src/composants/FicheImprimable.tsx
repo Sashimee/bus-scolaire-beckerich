@@ -36,7 +36,7 @@ export function FicheImprimable({ ctx }: { ctx: ContexteEnfant }) {
       <header className="fiche__entete">
         <h1 className="fiche__nom">{enfant.prenom}</h1>
         <p className="fiche__site">
-          {t(`cycles.${enfant.cycle}`)} · {siteDuCycle(enfant.cycle).nom}
+          {t(`cycles.${enfant.cycle}`)} · {siteDuCycle(enfant.cycle, ctx.date).nom}
         </p>
       </header>
 
@@ -47,7 +47,7 @@ export function FicheImprimable({ ctx }: { ctx: ContexteEnfant }) {
           </strong>{' '}
           {t(`enfant.${ctx.sansTransport ? 'sansTransport' : 'aPied'}Detail`, {
             minutes: ctx.temps,
-            site: siteDuCycle(enfant.cycle).nom,
+            site: siteDuCycle(enfant.cycle, ctx.date).nom,
             prenom: enfant.prenom,
             cycle: t(`cycles.${enfant.cycle}`),
           })}

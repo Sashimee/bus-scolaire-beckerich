@@ -256,7 +256,7 @@ export function SectionMatin({ enfant }: { enfant: Enfant }) {
 
 export function SectionMidi({ enfant }: { enfant: Enfant }) {
   const { t } = useT()
-  const { contextes, definirMidi } = useFoyer()
+  const { contextes, definirMidi, date } = useFoyer()
   const ctx = contextes.get(enfant.id) ?? null
   const prenom = enfant.prenom.trim() || t('enfant.sansPrenom')
 
@@ -267,7 +267,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
       valeur: 'maison',
       libelle: t('midi.maison'),
       court: t('midi.maisonCourt'),
-      aide: t('midi.maisonAide', { heure: horairesDuCycle(enfant.cycle).apresMidi.debut }),
+      aide: t('midi.maisonAide', { heure: horairesDuCycle(enfant.cycle, date).apresMidi.debut }),
     },
     {
       valeur: 'relais',
@@ -296,7 +296,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
       <p className="champ__aide">
         {t('midi.sansApresMidi', {
           jours: sansApresMidi.map((j) => t(`jours.${j}`)).join(' · '),
-          heure: horairesDuCycle(enfant.cycle).matin.fin,
+          heure: horairesDuCycle(enfant.cycle, date).matin.fin,
         })}
       </p>
 

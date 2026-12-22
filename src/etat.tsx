@@ -9,6 +9,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { chargerFoyer, enfantCalqueSur, enfantVierge, enregistrerFoyer } from './lib/stockage'
+import { useMaintenant } from './horloge'
+import { isoDate } from './lib/calendrier'
+import { maintenantSimule } from './lib/simulation'
 import { ajusterDillendapp, contexteEnfant, type ContexteEnfant } from './lib/plan'
 import {
   avecHeureMatin,
@@ -30,6 +33,8 @@ interface EtatFoyer {
   /** Contexte de calcul par enfant, `null` si aucun arrêt ne dessert son école. */
   contextes: Map<string, ContexteEnfant | null>
   configure: boolean
+  /** Le jour du calcul (AAAA-MM-JJ), simulé le cas échéant : il choisit plan et écoles. */
+  date: string
   definirAdresse: (a: Adresse) => void
   /**
    * Renvoie l'identifiant du nouvel enfant, pour enchaîner sur son assistant.
@@ -75,6 +80,9 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
   const [theme, setThemeEtat] = useState<Theme>(themeInitial)
   // Une correction de position d'arrêt doit relancer le calcul des trajets.
   const { versionArrets } = useUrgences()
+  // L'horloge fait changer le jour à minuit sans rechargement ; la simulation est relue à chaque rendu.
+  useMaintenant()
+  const date = isoDate(maintenantSimule())
 
   useEffect(() => {
     enregistrerFoyer(foyer)
@@ -94,10 +102,10 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
   const contextes = useMemo(() => {
     const m = new Map<string, ContexteEnfant | null>()
     if (!foyer.adresse) return m
-    for (const e of foyer.enfants) m.set(e.id, contexteEnfant(e, foyer.adresse))
+    for (const e of foyer.enfants) m.set(e.id, contexteEnfant(e, foyer.adresse, date))
     return m
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [foyer, versionArrets])
+  }, [foyer, versionArrets, date])
 
   const majEnfant = useCallback((id: string, transformer: (e: Enfant) => Enfant) => {
     setFoyer((f) => ({
@@ -111,6 +119,7 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
       foyer,
       contextes,
       configure: foyer.adresse !== null && foyer.enfants.length > 0,
+      date,
 
       definirAdresse: (adresse) => setFoyer((f) => ({ ...f, adresse })),
 
@@ -133,7 +142,7 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
             : enfantVierge(id, prenom, cycle)
           return {
             ...f,
-            enfants: [...f.enfants, f.adresse ? ajusterDillendapp(neuf, f.adresse) : neuf],
+            enfants: [...f.enfants, f.adresse ? ajusterDillendapp(neuf, f.adresse, date) : neuf],
           }
         })
         return id
@@ -148,7 +157,7 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
         majEnfant(id, (e) => {
           const modifie = { ...e, ...champs }
           if (!champs.cycle || champs.cycle === e.cycle || !foyer.adresse) return modifie
-          return ajusterDillendapp(modifie, foyer.adresse)
+          return ajusterDillendapp(modifie, foyer.adresse, date)
         }),
 
       definirMatin: (id, jours, choix) =>
@@ -187,7 +196,7 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
       theme,
       definirTheme: setThemeEtat,
     }),
-    [foyer, contextes, majEnfant, theme],
+    [foyer, contextes, majEnfant, theme, date],
   )
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>

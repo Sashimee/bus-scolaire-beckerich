@@ -4,8 +4,8 @@ import { useT } from '../i18n'
 import { FicheFoyer } from '../composants/FicheFoyer'
 import { useFoyer } from '../etat'
 import { useUrgences } from '../urgences-contexte'
-import { etatDuJour, jourDeSemaine } from '../lib/calendrier'
-import { aucunBus, trajetsDuJour } from '../lib/plan'
+import { etatDuJour, isoDate, jourDeSemaine } from '../lib/calendrier'
+import { aucunBus, contexteAu, trajetsDuJour } from '../lib/plan'
 import {
   estPassee,
   etapesDuJour,
@@ -120,8 +120,11 @@ function HoraireDuJour({
                 }`}
                 key={`${e.trajet.type}-${i}`}
               >
-                <span className="sous-tuile__heure">{e.effective}</span>
-                <span>{t(`trajets.${e.trajet.type}`)}</span>
+                <span className="sous-tuile__heure">{e.effective ?? '—'}</span>
+                <span>
+                  {t(`trajets.${e.trajet.type}`)}
+                  {e.effective === null && ` (${t('trajets.heureNonPubliee')})`}
+                </span>
               </li>
             ))}
           </ul>
@@ -132,7 +135,7 @@ function HoraireDuJour({
 }
 
 function CarteEnfant({
-  ctx,
+  ctx: ctxFoyer,
   maintenant,
   ecole,
   raison,
@@ -144,6 +147,8 @@ function CarteEnfant({
 }) {
   const { t } = useT()
   const { urgences } = useUrgences()
+  const { foyer } = useFoyer()
+  const ctx = foyer.adresse ? contexteAu(ctxFoyer, foyer.adresse, isoDate(maintenant)) : ctxFoyer
   const jour = jourDeSemaine(maintenant)
   const journee = jour ? trajetsDuJour(ctx, jour) : null
 
@@ -165,7 +170,7 @@ function CarteEnfant({
       </div>
 
       <p className="champ__aide">
-        {t('enfant.scolariseA', { site: siteDuCycle(ctx.enfant.cycle).nom })}
+        {t('enfant.scolariseA', { site: siteDuCycle(ctx.enfant.cycle, ctx.date).nom })}
       </p>
 
       {aucunBus(ctx) ? (

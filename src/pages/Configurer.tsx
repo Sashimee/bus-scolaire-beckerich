@@ -10,7 +10,7 @@ import type { Cycle } from '../lib/types'
 /** Saisie et modification de l'adresse et des enfants. Sert d'accueil au premier lancement. */
 export function Configurer() {
   const { t } = useT()
-  const { foyer, definirAdresse, ajouterEnfant, modifierEnfant, supprimerEnfant, configure } =
+  const { foyer, definirAdresse, ajouterEnfant, modifierEnfant, supprimerEnfant, configure, date } =
     useFoyer()
 
   const naviguer = useNavigate()
@@ -70,7 +70,7 @@ export function Configurer() {
               <span className="repli__resume">
                 <span className="texte-fort">{enfant.prenom || t('enfant.sansPrenom')}</span>
                 <span className="champ__aide">
-                  {t(`cycles.${enfant.cycle}`)} · {siteDuCycle(enfant.cycle).nom}
+                  {t(`cycles.${enfant.cycle}`)} · {siteDuCycle(enfant.cycle, date).nom}
                 </span>
               </span>
             </summary>
@@ -106,7 +106,7 @@ export function Configurer() {
             </div>
 
             <p className="champ__aide">
-              {t('enfant.scolariseA', { site: siteDuCycle(enfant.cycle).nom })} —{' '}
+              {t('enfant.scolariseA', { site: siteDuCycle(enfant.cycle, date).nom })} —{' '}
               {t('enfant.cycleAide')}
             </p>
 

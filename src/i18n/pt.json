@@ -322,12 +322,14 @@
   },
   "incertitudes": {
     "titre": "Ponto não esclarecido pelo plano oficial",
-    "nouveau-campus-janvier-2027": "A brochura 2026/2027 anuncia novos horários e itinerários com a abertura do campus, em janeiro de 2027, sem os publicar. A aplicação considera este plano válido até 18 de dezembro de 2026 e, depois, declara-o caducado. A confirmar junto do município.",
+    "nouveau-campus-janvier-2027": "A brochura 2026/2027 anuncia novos horários e itinerários com a abertura do campus, em janeiro de 2027. A aplicação aplica este plano até 18 de dezembro de 2026 e, a partir de 4 de janeiro de 2027, o plano do campus. A confirmar junto do município.",
     "depart-midi-vendredi-hall-sportif": "O plano anterior indicava uma partida do pavilhão desportivo à sexta-feira; o de 2026/2027 já não o diz. A aplicação segue o plano em vigor: partida da escola de Noerdange. A confirmar junto do município.",
     "aller-3-horaires-non-publies": "O plano oficial só publica a hora de partida do «Aller Bus 3» em Huttange, não as horas de passagem no campus, em Elvange e em Noerdange. A aplicação não as adivinha. A confirmar junto do município.",
     "huttange-aller-1-tous-cycles": "O plano anterior reservava a paragem de Huttange do «Aller Bus 1» às crianças do ciclo 3; o plano do campus já não o diz. A aplicação abre-a portanto a todos os ciclos. A confirmar junto do município.",
     "fin-de-validite-non-publiee": "A brochura anuncia uma segunda fase do campus sem indicar a data. A aplicação considera este plano válido até ao fim do ano letivo, a 15 de julho de 2027. A confirmar junto do município.",
-    "reglement-transport-non-publie-en-ligne": "O plano oficial remete para o novo regulamento do transporte escolar (brochura 2026/2027), mas, tanto quanto sabemos, o município não o publica num endereço estável na Internet. A aplicação não o copia nem o resume: só o texto oficial faz fé. A confirmar junto do município."
+    "reglement-transport-non-publie-en-ligne": "O plano oficial remete para o novo regulamento do transporte escolar (brochura 2026/2027), mas, tanto quanto sabemos, o município não o publica num endereço estável na Internet. A aplicação não o copia nem o resume: só o texto oficial faz fé. A confirmar junto do município.",
+    "sea-horaires-non-publies": "A brochura não publica o horário de funcionamento do SEA Dillendapp no campus. A aplicação não o adivinha: limita apenas as chegadas à maison relais entre as 07:00 e as 18:30. A confirmar junto do município.",
+    "sea-adresse-deduite": "A brochura situa o SEA Dillendapp «no mesmo local» que o campus (p. 3), sem indicar morada. A aplicação atribui-lhe a morada do campus; não é uma morada publicada. A confirmar junto do município."
   },
   "calendrier": {
     "titre": "Adicionar a um calendário",

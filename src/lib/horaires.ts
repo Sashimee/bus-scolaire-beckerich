@@ -10,7 +10,7 @@
  * déjà ouvert garde son plan jusqu'à la prochaine ouverture). Ce qui compte, c'est qu'un
  * plan malformé ne remplace JAMAIS un plan valide — une erreur ici ferait rater un bus.
  */
-import { remplacerPlan } from './donnees'
+import { remplacerPlan, restaurerPlansEmbarques } from './donnees'
 import { validerPlan } from './validation'
 import type { Plan } from './types'
 import { URL_API } from '../config'
@@ -30,6 +30,14 @@ function lireCache(): HorairesEnCache | null {
     return brut ? (JSON.parse(brut) as HorairesEnCache) : null
   } catch {
     return null
+  }
+}
+
+function viderCache(): void {
+  try {
+    localStorage.removeItem(CLE_CACHE)
+  } catch {
+    /* stockage indisponible : il n'y a rien à vider non plus */
   }
 }
 
@@ -70,8 +78,15 @@ export async function initialiserHoraires(): Promise<void> {
     if (!rep.ok) return
 
     const recu = (await rep.json()) as { version?: string; plan?: unknown }
-    // 'embarque' = aucun plan publié : le fichier du bundle fait déjà autorité.
-    if (!recu?.version || recu.version === 'embarque' || recu.version === cache?.version) return
+    if (!recu?.version) return
+    // 'embarque' = plus aucun plan publié : un cache d'un plan retiré ou périmé ne doit
+    // pas continuer de masquer le bundle (#43).
+    if (recu.version === 'embarque') {
+      viderCache()
+      restaurerPlansEmbarques()
+      return
+    }
+    if (recu.version === cache?.version) return
 
     const valide = planValide(recu.plan)
     if (valide) {

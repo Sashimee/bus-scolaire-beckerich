@@ -10,7 +10,7 @@
  * continue AVANT le déploiement. Un plan invalide fait échouer la construction, et le
  * site reste sur sa version précédente plutôt que de partir cassé.
  */
-import { arrets, cycles } from './donnees'
+import { arrets, cycles, repartitionAu, repartitionsPendant } from './donnees'
 // Mêmes expressions que la relecture des entrées : deux copies finiraient par
 // diverger, et l'une laisserait passer ce que l'autre refuse.
 import { DATE_ISO, HEURE } from './nettoyage'
@@ -93,6 +93,18 @@ export function validerPlan(brut: unknown): Probleme[] {
   ) {
     erreur('racine', 'La fin de validité doit être postérieure au début.')
   }
+
+  // Les écoles que le moteur dessert pendant la validité de CE plan : une répartition
+  // datée qui tombe dans la période compte aussi, sans quoi on publierait un plan que le
+  // moteur ne saurait pas servir.
+  const repartitions =
+    typeof brut.valideDu === 'string' &&
+    typeof brut.valideAu === 'string' &&
+    DATE_ISO.test(brut.valideDu) &&
+    DATE_ISO.test(brut.valideAu) &&
+    brut.valideDu < brut.valideAu
+      ? repartitionsPendant(brut.valideDu, brut.valideAu)
+      : [repartitionAu('0000-00-00')]
 
   // — Horaires de l'école ————————————————————————————————————
   const horaires = brut.horairesEcole
@@ -379,8 +391,11 @@ export function validerPlan(brut: unknown): Probleme[] {
   }
 
   // — Cohérence d'ensemble ——————————————————————————————————
-  for (const c of cycles) {
-    if (!arretsUtilises.has(c.arretEcole)) {
+  const signales = new Set<string>()
+  for (const repartition of repartitions) {
+    for (const c of repartition.cycles) {
+      if (arretsUtilises.has(c.arretEcole) || signales.has(`${c.id}|${c.arretEcole}`)) continue
+      signales.add(`${c.id}|${c.arretEcole}`)
       erreur(
         'cohérence',
         `Aucune course ne dessert « ${c.arretEcole} », l'école du ${c.id}. Les enfants de ce cycle n'auraient aucun trajet.`,

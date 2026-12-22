@@ -20,6 +20,7 @@ import { ETATS_FOYER } from './fixtures-etat/foyers'
 import { CLES_STOCKAGE } from './fixtures-etat/reglages'
 import type { Enfant, Foyer, Jour, RepasMidi } from './types'
 import { JOURS } from './types'
+import { APRES_CAMPUS, AVANT_CAMPUS } from './dates-test'
 
 const grille = <T,>(v: T) => Object.fromEntries(JOURS.map((j) => [j, v])) as Record<Jour, T>
 
@@ -106,13 +107,15 @@ const formes = (cle: string) => CLES_STOCKAGE.find((c) => c.cle === cle)!.formes
 /** Le plan de la semaine se calcule pour chaque enfant, et ne passe que par des arrêts connus. */
 function semaineCalculable(foyer: Foyer) {
   for (const e of foyer.enfants) {
-    const ctx = contexteEnfant(e, foyer.adresse!)
-    expect(ctx, e.prenom).not.toBeNull()
-    for (const jour of JOURS) {
-      const journee = trajetsDuJour(ctx!, jour)
-      for (const t of journee.trajets) {
-        expect(() => arret(t.depart.arret.id)).not.toThrow()
-        expect(() => arret(t.arrivee.arret.id)).not.toThrow()
+    for (const date of [AVANT_CAMPUS, APRES_CAMPUS]) {
+      const ctx = contexteEnfant(e, foyer.adresse!, date)
+      expect(ctx, `${e.prenom} au ${date}`).not.toBeNull()
+      for (const jour of JOURS) {
+        const journee = trajetsDuJour(ctx!, jour)
+        for (const t of journee.trajets) {
+          expect(() => arret(t.depart.arret.id)).not.toThrow()
+          expect(() => arret(t.arrivee.arret.id)).not.toThrow()
+        }
       }
     }
   }

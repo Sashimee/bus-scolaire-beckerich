@@ -4,7 +4,8 @@
  * Les fichiers JSON de `src/data/` sont la seule source de vérité : aucun horaire,
  * aucune coordonnée et aucune règle ne doit être écrite en dur ailleurs dans le code.
  */
-import planJson from '../data/plan-2025-2026.json'
+import planAvantCampusJson from '../data/plan-2025-2026.json'
+import planCampusJson from '../data/plan-2026-2027-campus.json'
 import arretsJson from '../data/arrets.json'
 import ecolesJson from '../data/ecoles.json'
 import vacancesJson from '../data/vacances-lu.json'
@@ -21,23 +22,59 @@ import type {
   TransportALaDemande,
 } from './types'
 
-/**
- * Le plan de référence. `let` et non `const` : depuis le lot 25, il peut être REMPLACÉ
- * au démarrage par la version publiée en base (voir `remplacerPlan`), le fichier
- * embarqué servant de graine et de repli hors ligne.
- *
- * Ce remplacement est un choix sûr et vérifié : AUCUN module ne lit `plan` au moment de
- * son chargement — toutes les lectures sont dans des fonctions ou des rendus, donc
- * postérieures au remplacement, qui a lieu AVANT le montage de React. Les index
- * précalculés ci-dessous portent sur `arrets`/`cycles`/`sites`, jamais sur `plan` :
- * les échanger n'invalide donc rien. Un binding `let` d'un module ES est vivant : les
- * `import { plan }` voient la nouvelle valeur dès la réaffectation.
- */
-export let plan = planJson as unknown as Plan
+const plansEmbarques = [planAvantCampusJson, planCampusJson] as unknown as Plan[]
 
-/** Remplace le plan de référence. Appelé une seule fois, au démarrage, avant le montage. */
+/**
+ * Les plans connus : les deux du paquet, qu'un plan publié en base ou mis en cache
+ * REMPLACE s'il a la même date de début (voir `remplacerPlan`). Aucun n'est « le » plan :
+ * c'est la date qui choisit (`planAu`), pour que le 2027-01-03 se calcule encore avec les
+ * horaires d'avant le campus et le 2027-01-04 avec ceux du campus.
+ */
+let plans: Plan[] = [...plansEmbarques]
+
+/** La date locale du jour. Recopiée de `calendrier.ts`, qui importe ce module. */
+function aujourdhuiIso(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * Le plan qui vaut à une date (AAAA-MM-JJ) : celui dont la validité a commencé le plus
+ * récemment. Après sa fin il reste le dernier connu — l'application se déclare alors
+ * périmée plutôt que de ne plus rien savoir. Avant le premier, c'est le premier.
+ */
+export function planAu(date: string): Plan {
+  const parDebut = [...plans].sort((a, b) => a.valideDu.localeCompare(b.valideDu))
+  const enVigueur = parDebut.filter((p) => p.valideDu <= date)
+  return enVigueur.length ? enVigueur[enVigueur.length - 1] : parDebut[0]
+}
+
+/**
+ * Le plan d'aujourd'hui, pour les écrans qui n'ont pas de date à eux (pied de page,
+ * page « Plan », éditeurs, serveur). `let` : il change quand un plan est remplacé. Le
+ * moteur ne le lit jamais : il passe par `planAu(date)`.
+ *
+ * Aucun module ne lit `plan` au moment de son chargement : toutes les lectures sont dans
+ * des fonctions ou des rendus, postérieures au remplacement, qui a lieu AVANT le montage
+ * de React. Un binding `let` d'un module ES est vivant.
+ */
+export let plan: Plan = planAu(aujourdhuiIso())
+
+/**
+ * Remplace le plan de même date de début, ou en ajoute un. Appelé au démarrage, avant le
+ * montage : la version publiée l'emporte sur celle du paquet, mais seulement sur sa
+ * propre période — publier un plan 2025/2026 ne masque pas celui du campus.
+ */
 export function remplacerPlan(nouveau: Plan): void {
-  plan = nouveau
+  plans = [...plans.filter((p) => p.valideDu !== nouveau.valideDu), nouveau]
+  plan = planAu(aujourdhuiIso())
+}
+
+/** Revient aux plans du paquet : le serveur dit qu'aucun plan n'est publié, un plan gardé
+ *  en cache sur l'appareil ne fait donc plus autorité. */
+export function restaurerPlansEmbarques(): void {
+  plans = [...plansEmbarques]
+  plan = planAu(aujourdhuiIso())
 }
 
 export const arrets: Arret[] = (arretsJson as unknown as { arrets: Arret[] }).arrets
@@ -95,11 +132,6 @@ export function site(id: string): SiteScolaire {
   return s
 }
 
-/** Le site scolaire fréquenté par un cycle donné. */
-export function siteDuCycle(id: Cycle): SiteScolaire {
-  return site(cycleScolaire(id).site)
-}
-
 /** Les cycles qui n'empruntent pas le bus scolaire, et qu'on ne propose donc pas. Ils
  *  restent dans `ecoles.json` : un lien de partage ancien peut en porter un, et il faut
  *  alors savoir où l'enfant est scolarisé. */
@@ -118,14 +150,19 @@ export function cyclesProposes(actuel: Cycle): Cycle[] {
   return proposes.includes(actuel) ? proposes : [actuel, ...proposes]
 }
 
+type Repartition = { cycles: CycleScolaire[]; maisonRelais: MaisonRelais }
+const repartitionsCalculees = new Map<string, Repartition>()
+
 /**
  * La répartition des cycles et la maison relais en vigueur à une date (AAAA-MM-JJ).
  *
- * `cycles` et `maisonRelais` restent la répartition d'avant le campus, celle que le plan
- * 2025/2026 dessert : y lire la répartition du campus ôterait tous ses trajets au
- * cycle 1. Le moteur ne passera par cette fonction qu'avec le plan du campus.
+ * `cycles` et `maisonRelais` sont la répartition d'avant le campus, celle que dessert le
+ * plan 2025/2026 : y lire celle du campus ôterait tous ses trajets au cycle 1 avant le
+ * 2027-01-04. Le moteur et `validerPlan` passent tous deux par cette fonction.
  */
-export function repartitionAu(date: string): { cycles: CycleScolaire[]; maisonRelais: MaisonRelais } {
+export function repartitionAu(date: string): Repartition {
+  const connue = repartitionsCalculees.get(date)
+  if (connue) return connue
   let enVigueur = cycles
   let relais = maisonRelais
   const parDate = [...ecoles.repartitionsDatees].sort((a, b) => a.du.localeCompare(b.du))
@@ -145,25 +182,59 @@ export function repartitionAu(date: string): { cycles: CycleScolaire[]; maisonRe
       arret(relais.arret)
     }
   }
-  return { cycles: enVigueur, maisonRelais: relais }
+  const resultat = { cycles: enVigueur, maisonRelais: relais }
+  repartitionsCalculees.set(date, resultat)
+  return resultat
 }
 
-/** L'arrêt « école » desservi pour un cycle donné. */
-export function arretEcoleDuCycle(id: Cycle): Arret {
-  return arret(cycleScolaire(id).arretEcole)
+/** Les répartitions en vigueur à un moment ou l'autre d'une période : celle du premier
+ *  jour, puis chaque changement daté qui tombe avant la fin. */
+export function repartitionsPendant(du: string, au: string): Repartition[] {
+  const dates = ecoles.repartitionsDatees.map((r) => r.du).filter((d) => d > du && d <= au)
+  return [du, ...dates].map(repartitionAu)
 }
 
-/** Les heures de cours d'un cycle. Elles varient d'un site à l'autre : un enfant de
- *  Noerdange sort à 12:05, un enfant de Beckerich à 12:00. */
-export function horairesDuCycle(id: Cycle): { matin: Creneau; apresMidi: Creneau } {
-  const h = plan.horairesEcole.parCycle[id]
+/** Le cycle tel qu'il est réparti à une date. */
+function cycleAu(id: Cycle, date: string): CycleScolaire {
+  const c = repartitionAu(date).cycles.find((x) => x.id === id)
+  if (!c) throw new Error(`Cycle inconnu : ${id}`)
+  return c
+}
+
+/** Le site scolaire fréquenté par un cycle à une date. */
+export function siteDuCycle(id: Cycle, date: string): SiteScolaire {
+  return site(cycleAu(id, date).site)
+}
+
+/** L'arrêt « école » desservi pour un cycle à une date. */
+export function arretEcoleDuCycle(id: Cycle, date: string): Arret {
+  return arret(cycleAu(id, date).arretEcole)
+}
+
+/** La maison relais à une date (l'arrêt, l'adresse : le SEA déménage au campus). */
+export function maisonRelaisAu(date: string): MaisonRelais {
+  return repartitionAu(date).maisonRelais
+}
+
+/** Les heures de cours d'un cycle, selon le plan en vigueur à cette date. Elles varient
+ *  d'un site à l'autre : un enfant de Noerdange sort à 12:05, un de Beckerich à 12:00. */
+export function horairesDuCycle(
+  id: Cycle,
+  date: string,
+): { matin: Creneau; apresMidi: Creneau } {
+  const h = planAu(date).horairesEcole.parCycle[id]
   if (!h) throw new Error(`Horaires de cours inconnus pour le cycle : ${id}`)
   return h
 }
 
-/** L'incertitude déclarée dans le plan, si elle existe. */
+/** L'incertitude déclarée dans un plan connu, si elle existe. Le plan d'aujourd'hui est
+ *  consulté en premier : un identifiant peut se retrouver d'un plan à l'autre. */
 export function incertitude(id: string) {
-  return plan.incertitudes.find((i) => i.id === id)
+  for (const p of [plan, ...plans]) {
+    const trouvee = p.incertitudes.find((i) => i.id === id)
+    if (trouvee) return trouvee
+  }
+  return undefined
 }
 
 /** État d'origine des arrêts, conservé pour pouvoir revenir en arrière. */

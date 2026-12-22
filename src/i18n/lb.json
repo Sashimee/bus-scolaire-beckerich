@@ -322,12 +322,14 @@
   },
   "incertitudes": {
     "titre": "Vum offizielle Plang net gekläert",
-    "nouveau-campus-janvier-2027": "D'Broschür 2026/2027 kënnegt fir d'Ouverture vum Campus am Januar 2027 nei Zäiten an Itinéraire un, ouni se ze publizéieren. D'Applikatioun hält dëse Plang bis den 18. Dezember 2026 fir gëlteg an erkläert en duerno fir ofgelaf. Bei der Gemeng nozefroen.",
+    "nouveau-campus-janvier-2027": "D'Broschür 2026/2027 kënnegt fir d'Ouverture vum Campus am Januar 2027 nei Zäiten an Itinéraire un. D'Applikatioun went dëse Plang bis den 18. Dezember 2026 un, duerno de Campus-Plang vum 4. Januar 2027 un. Bei der Gemeng nozefroen.",
     "depart-midi-vendredi-hall-sportif": "De virege Plang huet freides eng Offahrt bei der Sportshal genannt; de Plang 2026/2027 seet dat net méi. D'Applikatioun follegt dem gëltege Plang: Offahrt bei der Schoul zu Noerdange. Bei der Gemeng nozefroen.",
     "aller-3-horaires-non-publies": "Den offizielle Plang gëtt fir den „Aller Bus 3“ just d'Offahrtszäit zu Hüttingen un, net d'Zäiten um Campus, zu Elvange an zu Noerdange. D'Applikatioun riet se net. Bei der Gemeng nozefroen.",
     "huttange-aller-1-tous-cycles": "De virege Plang huet d'Arrêt Hüttingen vum „Aller Bus 1“ de Kanner vum Zyklus 3 reservéiert; de Campus-Plang seet dat net méi. D'Applikatioun mécht en dofir fir all Zyklen op. Bei der Gemeng nozefroen.",
     "fin-de-validite-non-publiee": "D'Broschür kënnegt eng zweet Phas vum Campus un, ouni Datum. D'Applikatioun geet dovun aus, datt dëse Plang bis zum Enn vum Schouljoer, de 15. Juli 2027, gëllt. Bei der Gemeng nozefroen.",
-    "reglement-transport-non-publie-en-ligne": "Den offizielle Plang verweist op dat neit Schoulbusreglement (Broschür 2026/2027), mee d'Gemeng publizéiert et, souwäit mir wëssen, op kenger stabiller Adress um Internet. D'Applikatioun schreift et net of a resuméiert et net: nëmmen den offiziellen Text zielt. Bei der Gemeng nozefroen."
+    "reglement-transport-non-publie-en-ligne": "Den offizielle Plang verweist op dat neit Schoulbusreglement (Broschür 2026/2027), mee d'Gemeng publizéiert et, souwäit mir wëssen, op kenger stabiller Adress um Internet. D'Applikatioun schreift et net of a resuméiert et net: nëmmen den offiziellen Text zielt. Bei der Gemeng nozefroen.",
+    "sea-horaires-non-publies": "D'Broschür gëtt d'Öffnungszäite vum SEA Dillendapp um Campus net un. D'Applikatioun riet se net: si begrenzt just d'Arrivéë vun der Maison relais tëschent 07:00 an 18:30. Bei der Gemeng nozefroen.",
+    "sea-adresse-deduite": "D'Broschür setzt de SEA Dillendapp „um selwechte Site“ wéi de Campus (S. 3), ouni Adress. D'Applikatioun gëtt him d'Adress vum Campus; et ass keng publizéiert Adress. Bei der Gemeng nozefroen."
   },
   "calendrier": {
     "titre": "An e Kalenner derbäisetzen",

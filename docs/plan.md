@@ -115,7 +115,7 @@ perdue. Elle se raye quand la vérification a été faite, pas avant.
 | R78 | 2026-09-14 | **L'étiquette d'une ligne de bus n'a plus de couleur à elle.** `--accent-2` servait à distinguer « Aller — Bus 1 » d'une étiquette d'heure ; c'était un violet, franchement autre chose que l'accent. La charte de la vitrine n'a pas de troisième couleur à offrir — le corail y est réservé à ce qui presse —, et `--accent-2` prend donc la sarcelle forte : `#a5dedf` en sombre, `#0b3f45` en clair. En thème clair, elle voisine l'encre `#1c2725`. Aucun test ne la garde : `src/contraste.test.ts` ne mesure pas `--accent-2`. | Regarder une semaine réelle en thème clair et dire si la ligne se distingue encore d'une heure. Sinon, lui donner une teinte propre — et l'inscrire dans le test, qui ne la voit pas. |
 | R79 | 2026-09-14 | **Quatre `backdrop-filter` flouttent désormais sous des surfaces opaques.** En reprenant la charte de la vitrine, les cartes cessent d'être des voiles translucides : `--surface` vaut une couleur pleine. Les règles qui posent `backdrop-filter: var(--flou)` sur ces surfaces (quatre endroits dans `src/index.css`) coûtent toujours une couche de composition, pour un effet que plus rien ne laisse voir. Le rail et le voile de dialogue, eux, restent translucides et gardent le leur. | Retirer `backdrop-filter` des règles dont le fond est opaque, puis remesurer au banc que rien ne change à l'écran. Non fait ici : c'est du rendu, pas de la couleur, et le lot ne devait toucher qu'à la palette. |
 | R80 | 2026-09-16 | **Google n'a pas encore vu le site sans `noindex`.** La balise est retirée, `robots.txt` et `sitemap.xml` sont servis, mais l'indexation est un fait que seul Google constate, à son rythme — et Search Console affichait encore le refus au moment du déploiement. Le miroir GitHub Pages, lui, garde `noindex` par `HORS_INDEX=1` : rien ne vérifie que la variable est bien lue par le job `construction`, sinon la CI elle-même. | Dans Search Console, demander l'inspection de `https://app.schoulbus.lu/` après le déploiement, puis soumettre `https://app.schoulbus.lu/sitemap.xml`. Vérifier une fois que `https://sashimee.github.io/bus-scolaire-beckerich/` sert toujours `<meta name="robots" content="noindex">`. |
-| R81 | 2026-12-22 | **La répartition du campus est écrite, datée, mais le moteur ne la lit pas.** `ecoles.json › repartitionsDatees` envoie le précoce, le cycle 1 et le SEA Dillendapp à `beckerich-campus` dès le 2027-01-04 ; `cycles` et `maisonRelais`, que lisent le moteur et `validerPlan`, restent ceux de 2025/2026. Une mise en production sans T12 laisse donc, au 4 janvier, le cycle 1 sur les bus d'Oberpallen. | T12 (#27) fait lire `repartitionAu(date)` au moteur et à `validerPlan` en même temps qu'il passe au plan du campus ; `validation.test.ts` passe alors à `toEqual([])` pour ce plan. |
+| ~~R81~~ | 2026-12-22 | ~~La répartition du campus est écrite, datée, mais le moteur ne la lit pas.~~ **Soldée le 2026-12-22 par T12 (#27)** : le moteur, les recherches après l'école et `validerPlan` lisent `repartitionAu(date)`, et le plan lui-même se choisit par date (`planAu`). Le test du plan du campus passe à `toEqual([])`. | — |
 | ~~R49~~ | 2026-09-07 | ~~La charte graphique n'est pas déployée, et `dev` ne la porte plus.~~ **Tranchée le 2026-09-07** : la charte est abandonnée. `dev` a été remise sur `main` par avance rapide (`db3173e` → `18549fa`, aucun commit perdu) et les quatre commits de `charte-et-pile-dev-2026-08-25` — refonte de `src/index.css`, `LogoBus`, icônes régénérées, `src/contraste.test.ts`, `src/style.test.ts`, pile dev du compose — ne seront pas repris. La branche reste sur GitHub comme trace. L'agent communal verra donc l'apparence actuelle, et c'est assumé. |
 
 ### Mise en service — faite
@@ -3398,3 +3398,52 @@ tranché par T10. Fonction `repartitionAu(date)` dans `src/lib/donnees.ts`, épr
   (règlement, art. 1, p. 13). Ce que cela change aux écrans du précoce relève de T12.
 - Les horaires de cours du précoce et du cycle 1 étaient déjà dans le plan du campus
   (T10) ; ils sont relus et inchangés, et un test les fige.
+
+### T12 — moteur au plan du campus (2026-12-22, #27)
+
+Le moteur choisit le plan ET la répartition des écoles par date : avant le 2027-01-04
+tout foyer calcule comme avant, à partir de ce jour le plan du campus s'applique avec
+`repartitionAu(date)` (cycles et maison relais). `donnees.ts` porte un registre des plans
+embarqués (`planAu`, `remplacerPlan`, `restaurerPlansEmbarques`) ; `contexteEnfant`,
+`arretUtile`, `ajusterDillendapp`, `siteDuCycle`, `arretEcoleDuCycle` et `horairesDuCycle`
+prennent une date **obligatoire**, de sorte que le typecheck trouve chaque appelant.
+Tests : `src/lib/campus.test.ts` (nouveau), plus `validation.test.ts`, `aujourdhui.test.ts`,
+`horaires.test.ts` et `stockage.test.ts` (chaque foyer des fixtures, avant et après).
+
+Décisions de l'agent (Alex peut les revoir) :
+
+- **Un registre de plans, et non un plan unique** : publier un plan 2025/2026 en base ne
+  masque plus celui du campus (remplacement à `valideDu` identique). Sur `version:
+  'embarque'`, le client vide son cache et revient au paquet : #43.
+- **`validerPlan` contrôle toutes les répartitions en vigueur pendant la validité du plan** :
+  un plan qui enjambe le 2027-01-04 doit desservir l'ancienne ET la nouvelle école.
+- **`coursApresMidi` et les bornes d'accueil de la maison relais restent sans date** : les
+  deux plans ont les mêmes après-midi (lundi, mercredi, vendredi) et la répartition ne
+  touche pas à `maisonRelais.horaires`. Un test le fige.
+- **L'écran « Aujourd'hui » garde un trajet sans heure** (l'« Aller Bus 3 ») et l'annonce
+  « horaire non publié » ; il n'est jamais « le prochain départ ». Le moteur ne retient
+  aujourd'hui aucun trajet sans heure, pour aucune des 1159 adresses.
+
+Mesure faite sur les 1159 adresses embarquées, avant/après (`campus.test.ts`) : les cycles
+2 à 4 ne changent jamais de mode (marche ou bus). Le cycle 1 perd la marche pour 73
+adresses (l'école d'Oberpallen n'est plus son école) et la gagne pour 2 ; le précoce, sans
+bus, passe de « à pied » à « sans transport » pour 70 adresses. Des arrêts de départ
+changent aussi : les 54 adresses du cycle 4 qui prenaient l'arrêt du Dillendapp (retiré du
+plan) en ont un plus loin de plus de 5 minutes — c'est affiché, le temps de marche étant
+recalculé.
+
+Ce qui n'a pas pu être vérifié, ou reste à faire :
+
+- **Export Google Agenda** (point 4 du gardien) : non traité, #49, **requis avant T15**.
+  Ses identifiants positionnels et l'absence de suppression laissent des événements
+  orphelins au changement de plan ; le correctif n'est ni petit ni sûr.
+- **Les écrans qui affichent « le plan » (page Plan, Infos, pied de page) montrent celui
+  d'aujourd'hui** : avant le 2027-01-04 on n'y voit pas les horaires du campus, et la page
+  « Semaine » ouverte le week-end précédent montre l'ancien plan. À revoir en T14.
+- **Le serveur est inchangé** : `/horaires` sert un plan seul, que le client ignore quand
+  il vaut `'embarque'` ; `rappels-envoi` lit `plan` à l'import, donc un processus lancé
+  avant le 2027-01-04 garde l'ancien plan jusqu'à son redémarrage. Les rappels, eux, ne
+  dépendent pas des heures d'un service (créneaux fixes selon la période).
+- **Textes lb, pt, en des incertitudes ajoutées** : repris du vocabulaire existant, à
+  relire par un locuteur.
+- **Rien n'a été vu dans un navigateur** : banc en T14.
