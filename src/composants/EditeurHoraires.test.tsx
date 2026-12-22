@@ -131,4 +131,31 @@ describe('plan publié d’une autre période', () => {
     expect(publier).toHaveBeenCalledTimes(1)
     await act(async () => finir())
   })
+
+  it('n’envoie qu’un remplacement quand on reclique « Oui, remplacer » pendant l’attente', async () => {
+    accepterLaConfirmationNavigateur()
+    let finir!: () => void
+    const publier = vi
+      .fn()
+      .mockRejectedValueOnce(refus)
+      .mockReturnValueOnce(new Promise<void>((ok) => (finir = ok)))
+    monter(publier)
+    retoucherPremiereHeure()
+    await cliquer(fr.commune.publierPlan)
+
+    const remplacer = screen.getByRole('button', { name: /Oui, remplacer/ }) as HTMLButtonElement
+    await act(async () => {
+      remplacer.click()
+    })
+    // La demande se retire dès l'envoi ; si elle restait affichée, le bouton devrait être
+    // désactivé : dans les deux cas, pas de second envoi possible.
+    const encore = screen.queryByRole('button', { name: /Oui, remplacer/ }) as HTMLButtonElement | null
+    if (encore) expect(encore.disabled).toBe(true)
+    await act(async () => {
+      ;(encore ?? remplacer).click()
+    })
+
+    expect(publier).toHaveBeenCalledTimes(2)
+    await act(async () => finir())
+  })
 })
