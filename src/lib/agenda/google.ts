@@ -27,7 +27,7 @@ const PORTEE = 'https://www.googleapis.com/auth/calendar.app.created'
 
 const CLE_VERIFICATEUR = 'bus-beckerich.google-verificateur'
 const CLE_JETON = 'bus-beckerich.google-session'
-const CLE_AGENDAS = 'bus-beckerich.google-agendas'
+export const CLE_AGENDAS = 'bus-beckerich.google-agendas'
 
 const JOUR_ICS: Record<Jour, string> = {
   lundi: 'MO',
