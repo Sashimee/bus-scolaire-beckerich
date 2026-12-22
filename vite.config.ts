@@ -384,8 +384,9 @@ export default defineConfig({
     // `serveur/` a sa propre configuration, son propre environnement (node, pas
     // jsdom) et ses propres tests, dont certains exigent un PostgreSQL. Les laisser
     // remonter ici rendrait `npm test` dépendant de Docker, et personne ne lancerait
-    // plus la boucle courte.
-    exclude: ['**/node_modules/**', '**/dist/**', 'serveur/**'],
+    // plus la boucle courte. `.claude/` porte les copies de travail des agents : leurs
+    // tests y remonteraient en double, ceux du serveur sans base et sous jsdom.
+    exclude: ['**/node_modules/**', '**/dist/**', 'serveur/**', '.claude/**'],
     // Toutes les règles de date de cette application sont luxembourgeoises : la fin
     // de validité du plan, les vacances, l'heure du prochain bus. Laisser le fuseau
     // à celui de la machine rendait certains tests inertes en intégration continue
