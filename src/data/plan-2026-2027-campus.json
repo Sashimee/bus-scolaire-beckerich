@@ -19,7 +19,7 @@
   },
 
   "horairesEcole": {
-    "$commentaire": "La page 4 de la brochure dit que les horaires scolaires ne changent pas avec le campus : ces heures sont celles du plan 2025/2026. Leur relevé détaillé et la répartition des cycles entre les sites relèvent de T11 (ecoles.json). La version française écrit « 15h4 » pour la fin du précoce ; la version luxembourgeoise, à côté, écrit 15:45 et fait foi.",
+    "$commentaire": "La page 4 de la brochure dit que les horaires scolaires ne changent pas avec le campus : ces heures sont celles du plan 2025/2026. Relevé en double saisie (couche texte du PDF, puis image de la page) : les heures du précoce et du cycle 1 concordent dans les deux langues, sauf la fin du précoce l'après-midi. La répartition des cycles entre les sites vit dans ecoles.json (`repartitionsDatees`). La version française écrit « 15h4 » pour la fin du précoce ; la version luxembourgeoise, à côté, écrit 15:45 et fait foi : le chiffre manque aussi sur l'image (coquille, pas défaut d'extraction), et 15:45 est l'heure du cycle 1 comme celle de 2025/2026, que les deux langues disent inchangée.",
     "jours": {
       "matin": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"],
       "apresMidi": ["lundi", "mercredi", "vendredi"]
