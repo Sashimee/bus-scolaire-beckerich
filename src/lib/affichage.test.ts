@@ -197,11 +197,25 @@ describe('l’avis de la semaine', () => {
     expect(changementDeLaSemaine(journees)!.manquants).toEqual([{ type: 'retour-soir', jours: ['mardi', 'jeudi'] }])
   })
 
-  it('un jour sans trajet dans le plan du campus n’est pas un jour d’école', () => {
+  it('un jour sans cours dans le plan du campus n’est pas un jour d’école', () => {
     const journees = semaineComplete((j) =>
       j === 'mercredi' ? journee(j, false) : journee(j, true, { trajets: [trajet('aller-matin', '07:00')] }),
     )
     expect(changementDeLaSemaine(journees)!.trajets[0].jours).toBeUndefined()
+  })
+
+  it('un jour porteur d’un changement compte comme jour d’école même si le moteur ne l’a pas marqué', () => {
+    const journees = semaineComplete((j) =>
+      j === 'vendredi'
+        ? { ...journee(j, false, { trajets: [trajet('retour-soir', '16:00')] }), jourDEcoleDuCampus: undefined }
+        : journee(j, true, { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.trajets.find((t) => t.type === 'aller-matin')!.jours).toEqual([
+      'lundi',
+      'mardi',
+      'mercredi',
+      'jeudi',
+    ])
   })
 
   it('un jour d’école sans changement ce jour-là compte : le trajet des autres jours est partiel', () => {

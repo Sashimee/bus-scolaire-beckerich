@@ -17,6 +17,16 @@ import type { Adresse, Cycle, Enfant, RepasMidi } from '../lib/types'
 Object.defineProperty(navigator, 'languages', { value: ['fr'], configurable: true })
 Object.defineProperty(navigator, 'language', { value: 'fr', configurable: true })
 
+/** Visible à l'œil : ni `hidden`, ni `display: none`, ni `visibility: hidden` sur lui ou un ancêtre.
+ *  `getByText` ne regarde pas, et une liste masquée ferait passer un test de contenu. */
+const estVisible = (el: Element | null): boolean => {
+  for (let n = el; n; n = n.parentElement) {
+    const { display, visibility } = getComputedStyle(n)
+    if (n.hasAttribute('hidden') || display === 'none' || visibility === 'hidden') return false
+  }
+  return el !== null
+}
+
 const enfant = (cycle: Cycle): Enfant => ({
   id: 'e',
   prenom: 'Mia',
@@ -127,7 +137,8 @@ describe('AvisChangement, sur toute la semaine', () => {
       j.map((x) => fr.joursEnLigne[x]).join(', ')
     expect(screen.getByText(`${soir} (${jours('lundi', 'mercredi', 'vendredi')})`)).toBeDefined()
     expect(screen.getByText(fr.changement.manquants.replace('{date}', '4 janvier 2027'))).toBeDefined()
-    expect(screen.getByText(`${soir} (${jours('mardi', 'jeudi')})`)).toBeDefined()
+    const manque = screen.getByText(`${soir} (${jours('mardi', 'jeudi')})`)
+    expect(estVisible(manque)).toBe(true)
   })
 
   it('met chaque déplacement à assurer sur sa ligne, sans étiquette majuscule au milieu d’une phrase', () => {
@@ -155,7 +166,9 @@ describe('AvisChangement, sur toute la semaine', () => {
     habille(<AvisChangement changement={changement} />)
 
     const titre = screen.getByText(fr.changement.manquants.replace('{date}', '4 janvier 2027'))
-    const lignes = within(titre).getAllByRole('listitem').map((li) => li.textContent)
+    const liste = within(titre).getByRole('list')
+    expect(estVisible(liste)).toBe(true)
+    const lignes = within(liste).getAllByRole('listitem').map((li) => li.textContent)
     expect(lignes).toEqual([fr.trajets['retour-midi'], fr.trajets['retour-soir']])
   })
 })
