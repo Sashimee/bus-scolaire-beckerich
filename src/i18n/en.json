@@ -385,7 +385,7 @@
     ],
     "googleTitre": "Write straight into Google Calendar",
     "googleAide": "No file to import: the app creates one calendar per child and writes the journeys into it.",
-    "googlePortee": "The permission requested only grants access to calendars created by this app. Your personal calendar stays out of reach, even for reading. What goes to Google: the child's first name, the journey label, the stop name and the times, as well as the name of the calendar created, which carries the first name too.",
+    "googlePortee": "The permission requested only grants access to calendars created by this app. Your personal calendar stays out of reach, even for reading. What goes to Google: the child's first name, the journey label, the stop name, the times, the estimated walking time to the stop and an internal child identifier (no name or address), as well as the name of the calendar created, which carries the first name too.",
     "googleConnexion": "Connect my Google account",
     "googleDeconnexion": "Disconnect my Google account",
     "googleSynchroniser": "Update the calendar",
