@@ -11,6 +11,7 @@ import brut from '../data/adresses-beckerich.json'
 import { depuisIso, etatDuJour } from './calendrier'
 import { APRES_CAMPUS, AVANT_CAMPUS } from './dates-test'
 import {
+  appliquerCorrectionsArrets,
   arrets,
   arretEcoleDuCycle,
   basculeASignaler,
@@ -44,6 +45,7 @@ import {
   semaineEnfant,
   trajetsDuJour,
 } from './plan'
+import { changementDeLaSemaine } from './affichage'
 import { heureUtile } from './aujourdhui'
 import { borneMatin } from './moments'
 import { decoderFoyer, encoderFoyer } from './partage'
@@ -96,7 +98,10 @@ const arretsTouches = (e: Enfant, a: Adresse, date: string, jour: Jour = 'lundi'
     t.arrivee.arret.id,
   ])
 
-afterEach(() => restaurerPlansEmbarques())
+afterEach(() => {
+  restaurerPlansEmbarques()
+  appliquerCorrectionsArrets([])
+})
 
 describe('le plan et la répartition suivent la date', () => {
   it('la veille du campus vaut le plan 2025/2026, le jour même le plan du campus', () => {
@@ -840,8 +845,63 @@ describe('les limites d’une heure saisie sont celles de la semaine affichée',
     expect(borneMatin(contexte(e, KIERCHEWEE, '2026-10-05'), 'lundi')!.max).not.toBe(limiteDuCampus)
   })
 
+  it('en semaine de vacances, ce sont les limites de la prochaine semaine d’école', () => {
+    const vacances = '2026-12-22'
+    expect(etatDuJour(depuisIso(vacances)).ecole).toBe(false)
+    expect(borneMatin(contexte(e, KIERCHEWEE, vacances), 'lundi')!.max).toBe('07:41')
+    expect(ajusterDillendapp(e, KIERCHEWEE, vacances).dillendappDepuis!.lundi).toBe('07:41')
+  })
+
   it('ajusterDillendapp ramène l’heure dans les limites de cette même semaine', () => {
     expect(ajusterDillendapp(e, KIERCHEWEE, '2027-01-02').dillendappDepuis!.lundi).toBe(limiteDuCampus)
     expect(ajusterDillendapp(e, KIERCHEWEE, '2026-10-05').dillendappDepuis!.lundi).not.toBe(limiteDuCampus)
+  })
+})
+
+describe('l’avis ne garde pas un arrêt que la commune a corrigé depuis', () => {
+  const HUTTANGE: Adresse = { libelle: 'Huttange', localite: 'Huttange', coord: [49.7355, 5.898] }
+  const CORRECTION = [{ arret: 'huttange', coord: [49.8, 6.1] as [number, number] }]
+  const avis = (e: Enfant, a: Adresse) => trajetsDuJour(contexte(e, a, APRES_CAMPUS), 'lundi').changement
+
+  it('le même enfant et la même adresse, relus après une correction de position', () => {
+    const e = enfant('c2')
+    expect(avis(e, HUTTANGE)!.trajets[0].avant!.arret.id).toBe('huttange')
+
+    appliquerCorrectionsArrets(CORRECTION)
+    expect(contexte(e, HUTTANGE, AVANT_CAMPUS).arretDomicile.id).toBe('beckerich-fraiheetsbam')
+    expect(avis(e, HUTTANGE)).toBeUndefined()
+
+    appliquerCorrectionsArrets([])
+    expect(avis(e, HUTTANGE)!.trajets[0].avant!.arret.id).toBe('huttange')
+  })
+
+  it('un enfant modifié, sur des objets neufs, voit lui aussi l’arrêt corrigé', () => {
+    expect(avis(enfant('c2'), HUTTANGE)).toBeDefined()
+    appliquerCorrectionsArrets(CORRECTION)
+    expect(avis(enfant('c2', { prenom: 'Léa' }), { ...HUTTANGE })).toBeUndefined()
+  })
+})
+
+describe('l’avis de la semaine dit les jours quand un trajet change autrement selon eux', () => {
+  const TONTELERWEE = TOUTES_LES_ADRESSES.find((x) => x.libelle === '1, Tontelerwee')!
+  const DIKRECHERSTROOSS = TOUTES_LES_ADRESSES.find((x) => x.libelle === '45, Dikrecherstrooss')!
+  const avisDeLaSemaine = (e: Enfant, a: Adresse) =>
+    changementDeLaSemaine(semaineEnfant(contexte(e, a, APRES_CAMPUS)))!
+
+  it('« 1, Tontelerwee » en cycle 1 : le retour de midi est à 12:05 deux jours et à 12:39 les trois autres', () => {
+    const midis = avisDeLaSemaine(enfant('c1'), TONTELERWEE).trajets.filter((t) => t.type === 'retour-midi')
+    const parHeure = Object.fromEntries(midis.map((t) => [t.apres!.heure, t.jours]))
+    expect(parHeure).toEqual({ '12:39': ['lundi', 'mercredi', 'vendredi'], '12:05': ['mardi', 'jeudi'] })
+  })
+
+  it('un trajet identique tous les jours ne porte pas de jours', () => {
+    const trajets = avisDeLaSemaine(enfant('c1'), TONTELERWEE).trajets.filter((t) => t.type === 'aller-matin')
+    expect(trajets).toHaveLength(1)
+    expect(trajets[0].jours).toBeUndefined()
+  })
+
+  it('« 45, Dikrecherstrooss » en cycle 2 au Dillendapp : l’avis nomme le retour du soir à assurer', () => {
+    const e = enfant('c2', { repas: semaine<RepasMidi>('dillendapp'), periscolaireMidi: true, periscolaireHorsMidi: true })
+    expect(avisDeLaSemaine(e, DIKRECHERSTROOSS).manquants).toEqual(['retour-soir'])
   })
 })

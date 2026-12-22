@@ -1058,12 +1058,13 @@
     "modeBus": "by bus",
     "modeSans": "without transport",
     "ecole": "School",
-    "manquants": "The journeys you must cover yourself are no longer the same that day.",
+    "manquants": "From {date}, you cover yourself: {trajets}.",
     "fenetre": "This notice stays displayed until {date}.",
     "avant": "Until {date}: {texte}",
     "apres": "From {date}: {texte}",
     "depuis": "{heure} from {arret}",
     "arrivee": "{heure}, arrival at {arret}",
-    "pasDeBus": "no bus"
+    "pasDeBus": "no bus",
+    "trajetJours": "{trajet} ({jours})"
   }
 }

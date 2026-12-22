@@ -1058,12 +1058,13 @@
     "modeBus": "mit dem Bus",
     "modeSans": "ohne Transport",
     "ecole": "Schule",
-    "manquants": "Die Fahrten, die Sie selbst übernehmen müssen, sind an diesem Tag nicht mehr dieselben.",
+    "manquants": "Ab dem {date} müssen Sie selbst übernehmen: {trajets}.",
     "fenetre": "Dieser Hinweis bleibt bis zum {date} sichtbar.",
     "avant": "Bis {date}: {texte}",
     "apres": "Ab {date}: {texte}",
     "depuis": "{heure} ab {arret}",
     "arrivee": "{heure}, Ankunft in {arret}",
-    "pasDeBus": "kein Bus"
+    "pasDeBus": "kein Bus",
+    "trajetJours": "{trajet} ({jours})"
   }
 }

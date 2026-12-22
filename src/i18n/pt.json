@@ -1058,12 +1058,13 @@
     "modeBus": "de autocarro",
     "modeSans": "sem transporte",
     "ecole": "Escola",
-    "manquants": "As viagens que tem de assegurar vós mesmo já não são as mesmas nesse dia.",
+    "manquants": "A partir de {date}, fica a seu cargo: {trajets}.",
     "fenetre": "Este aviso fica visível até {date}.",
     "avant": "Até {date}: {texte}",
     "apres": "A partir de {date}: {texte}",
     "depuis": "{heure} de {arret}",
     "arrivee": "{heure}, chegada a {arret}",
-    "pasDeBus": "sem autocarro"
+    "pasDeBus": "sem autocarro",
+    "trajetJours": "{trajet} ({jours})"
   }
 }

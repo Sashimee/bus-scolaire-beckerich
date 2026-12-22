@@ -241,13 +241,25 @@ export function AvisChangement({ changement }: { changement?: ChangementBascule 
           )}
         {changement.trajets.map((x, i) =>
           deuxLignes(
-            t(`trajets.${x.type}`),
+            x.jours
+              ? t('changement.trajetJours', {
+                  trajet: t(`trajets.${x.type}`),
+                  jours: x.jours.map((j) => t(`jours.${j}`)).join(', '),
+                })
+              : t(`trajets.${x.type}`),
             cote(x.cote, x.avant, changement.modes.avant),
             cote(x.cote, x.apres, changement.modes.apres),
             `${x.type}-${i}`,
           ),
         )}
-        {changement.manquants && <li>{t('changement.manquants')}</li>}
+        {changement.manquants.length > 0 && (
+          <li>
+            {t('changement.manquants', {
+              date: dateLisible(changement.du, langue),
+              trajets: changement.manquants.map((m) => t(`trajets.${m}`)).join(', '),
+            })}
+          </li>
+        )}
       </ul>
       <p className="champ__aide">
         {t('changement.fenetre', { date: dateLisible(changement.jusquau, langue) })}

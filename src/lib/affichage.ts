@@ -28,14 +28,26 @@ import type {
 export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBascule | undefined {
   const avis = journees.flatMap((j) => (j.changement ? [j.changement] : []))
   if (!avis.length) return undefined
-  const trajets = new Map<string, TrajetAvantApres>()
-  for (const a of avis) for (const t of a.trajets) trajets.set(JSON.stringify(t), t)
+  const variantes = new Map<string, TrajetAvantApres>()
+  for (const j of journees) {
+    for (const t of j.changement?.trajets ?? []) {
+      const cle = JSON.stringify(t)
+      const connu = variantes.get(cle)
+      if (connu) connu.jours!.push(j.jour)
+      else variantes.set(cle, { ...t, jours: [j.jour] })
+    }
+  }
+  const parType = new Map<string, number>()
+  for (const t of variantes.values()) parType.set(t.type, (parType.get(t.type) ?? 0) + 1)
+  const trajets = [...variantes.values()].map(({ jours, ...t }) =>
+    (parType.get(t.type) ?? 0) > 1 ? { ...t, jours } : t,
+  )
   return {
     ...avis[0],
     mode: avis.find((a) => a.mode)?.mode ?? null,
     ecole: avis.find((a) => a.ecole)?.ecole ?? null,
-    trajets: [...trajets.values()],
-    manquants: avis.some((a) => a.manquants),
+    trajets,
+    manquants: [...new Set(avis.flatMap((a) => a.manquants))],
   }
 }
 

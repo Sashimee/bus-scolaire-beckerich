@@ -10,7 +10,8 @@ import { FournisseurTraduction } from '../i18n'
 import fr from '../i18n/fr.json'
 import brut from '../data/adresses-beckerich.json'
 import { semaine } from '../lib/fixtures-etat/foyers'
-import { contexteEnfant, trajetsDuJour } from '../lib/plan'
+import { changementDeLaSemaine } from '../lib/affichage'
+import { contexteEnfant, semaineEnfant, trajetsDuJour } from '../lib/plan'
 import type { Adresse, Cycle, Enfant, RepasMidi } from '../lib/types'
 
 Object.defineProperty(navigator, 'languages', { value: ['fr'], configurable: true })
@@ -66,6 +67,43 @@ describe('EcoleTropLoinAPied', () => {
     const { container } = habille(<EcoleTropLoinAPied journee={journee} />)
 
     expect(container.textContent).toBe('')
+  })
+})
+
+describe('AvisChangement, sur toute la semaine', () => {
+  it('étiquette de ses jours le trajet dont l’heure change d’un jour à l’autre', () => {
+    const tontelerwee = jeu.adresses
+      .map(([iRue, numero, iLoc, , lat, lon]) => ({
+        libelle: `${numero}, ${jeu.rues[iRue]}`,
+        localite: jeu.localites[iLoc],
+        coord: [lat, lon] as [number, number],
+      }))
+      .find((a) => a.libelle === '1, Tontelerwee')!
+    const changement = changementDeLaSemaine(semaineEnfant(contexteEnfant(enfant('c1'), tontelerwee, '2027-01-04')!))
+    habille(<AvisChangement changement={changement} />)
+
+    const midi = fr.trajets['retour-midi']
+    expect(screen.getByText(`${midi} (${fr.jours.mardi}, ${fr.jours.jeudi})`)).toBeDefined()
+    expect(screen.getByText(`${midi} (${fr.jours.lundi}, ${fr.jours.mercredi}, ${fr.jours.vendredi})`)).toBeDefined()
+    expect(screen.getByText(fr.trajets['aller-matin'])).toBeDefined()
+  })
+
+  it('nomme le trajet que le parent assure désormais lui-même', () => {
+    const dikrecher = jeu.adresses
+      .map(([iRue, numero, iLoc, , lat, lon]) => ({
+        libelle: `${numero}, ${jeu.rues[iRue]}`,
+        localite: jeu.localites[iLoc],
+        coord: [lat, lon] as [number, number],
+      }))
+      .find((a) => a.libelle === '45, Dikrecherstrooss')!
+    const e: Enfant = { ...enfant('c2'), repas: semaine<RepasMidi>('dillendapp'), periscolaireMidi: true, periscolaireHorsMidi: true }
+    habille(<AvisChangement changement={changementDeLaSemaine(semaineEnfant(contexteEnfant(e, dikrecher, '2027-01-04')!))} />)
+
+    expect(
+      screen.getByText(
+        fr.changement.manquants.replace('{date}', '4 janvier 2027').replace('{trajets}', fr.trajets['retour-soir']),
+      ),
+    ).toBeDefined()
   })
 })
 

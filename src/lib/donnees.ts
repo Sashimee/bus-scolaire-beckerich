@@ -292,6 +292,11 @@ export function incertitude(id: string) {
 /** État d'origine des arrêts, conservé pour pouvoir revenir en arrière. */
 const arretsOrigine = new Map(arrets.map((a) => [a.id, { coord: a.coord, precision: a.precision }]))
 
+let versionCorrections = 0
+
+/** Change à chaque correction appliquée : les calculs mémorisés sur les arrêts s'en servent pour se périmer. */
+export const versionCorrectionsArrets = () => versionCorrections
+
 /**
  * Applique des corrections de position venues du fichier des urgences.
  *
@@ -308,6 +313,7 @@ export function appliquerCorrectionsArrets(
 ): number {
   const corriges = new Map(corrections.map((c) => [c.arret, c.coord]))
   let modifies = 0
+  versionCorrections++
 
   for (const a of arrets) {
     const origine = arretsOrigine.get(a.id)!

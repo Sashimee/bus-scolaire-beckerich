@@ -3445,20 +3445,28 @@ Décisions de l'agent (Alex peut les revoir) :
   jour. La fenêtre (14 jours avant la bascule au 2027-01-31, `signaler` dans `ecoles.json`,
   durée choisie par l'agent) se juge sur le jour où l'on **consulte**
   (`ContexteEnfant.consultation`), non sur la semaine affichée : elle court du 21 décembre
-  au 31 janvier. Limite connue : si un même type de trajet change à des heures différentes
-  selon les jours de la semaine, ses lignes s'ajoutent sans étiquette de jour. L'ouverture
+  au 31 janvier. Quand un même trajet change à des heures différentes selon les jours
+  (cycle 1 d'Oberpallen : retour de midi à 12:05 le mardi et le jeudi, 12:39 les autres
+  jours), chaque ligne porte ses jours : « Retour à la maison, midi (Mardi, Jeudi) ». Le
+  trajet qui change toute la semaine pareil n'en porte pas. Les trajets que le parent doit
+  désormais assurer lui-même sont nommés (« Dès le 4 janvier, à votre charge : retour du
+  soir »). L'ouverture
   du campus reste « sous réserve » (`campus-ouverture-sous-reserve`), avant comme après la
   date. L'en-tête de la fiche et de l'écran d'accueil un jour sans école se calcule sur le
   premier jour d'école de la semaine affichée (`contexteDeLaSemaine`) : le samedi
   2027-01-02, l'arrêt annoncé est celui du campus. `ecoleTropLoinAPied` se calcule depuis
   l'adresse du jour (une nounou le mardi), non depuis le domicile. Les bornes du sélecteur
-  d'heure et `ajusterDillendapp` suivent la semaine affichée ou à venir. Une date d'école
+  d'heure et `ajusterDillendapp` suivent la semaine affichée, ou la prochaine semaine d'école quand celle-ci est
+  entièrement en vacances (`contexteDesLimites`) : le 2026-12-22, le cycle 4 de
+  « 28, Kierchewee » est borné à 07:41, non à 07:50. Le contexte mémorisé de l'avis
+  (`contexteMemorise`) se périme avec le plan et avec les corrections d'arrêts
+  (`versionCorrectionsArrets`). Une date d'école
   qu'aucun plan ne couvre porte `plan-hors-validite` (`planCouvre`).
 - **Une heure de présence au SEA hors des limites du jour est signalée, jamais recalculée
   ni réécrite** (`JourneeEnfant.horsLimites`) : aucune navette n'est calculée à partir
   d'elle (ni retour du soir, ni récupération, ni retour manquant), la valeur stockée reste
   intacte (stockage local et lien de partage, testés), la marge de 5 minutes avant le bus
-  s'applique toujours (elle change la navette interne, mais rien de ce qu'un parent lit : non vérifié exhaustivement). L'écran renvoie vers l'assistant pour corriger l'heure. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
+  s'applique toujours. L'écran renvoie vers l'assistant pour corriger l'heure. Au campus le dernier départ du cycle 2 est à 07:36 (07:47 avant), celui du
   cycle 4 à 07:41.
 - **L'écran « Aujourd'hui » garde un trajet sans heure** (l'« Aller Bus 3 ») et l'annonce
   « horaire non publié » ; il n'est jamais « le prochain départ ». Le moteur ne retient
@@ -3470,9 +3478,12 @@ de mode à la bascule : précoce 70 de « à pied » à « sans transport » et 
 sens ; cycle 1 73 de la marche au bus et 11 du bus à la marche ; cycle 2 8 de la marche au
 bus (Dikrecherstrooss, 11 minutes, au-delà de T) ; cycle 4 122 du bus à la marche ; cycle 3
 aucun. Jours portant l'avis (1159 adresses sur 5 jours) : précoce 5795 (son école change
-chaque jour), cycle 1 5795, cycle 2 1430, cycle 3 2065, cycle 4 1930. La marge de 5 minutes ne
-joue que sur les heures comparées à la bascule ; elle peut déplacer la navette interne du
-SEA, ce que ne lit aucun parent (non vérifié exhaustivement). Le balayage des 1159 adresses
+chaque jour), cycle 1 5795, cycle 2 1430, cycle 3 2065, cycle 4 1930. Deux choses distinctes
+portent le même nombre : le seuil de 5 minutes qui déclenche l'avis (écart d'heure du côté
+famille) et la marge de sécurité de la maison relais avant le bus
+(`margeAvantBusMinutes`), qui borne la navette interne et les heures de présence. La
+seconde déplace des heures de navette, visibles dans la section interne de la fiche ; son
+effet sur chaque adresse n'a pas été balayé. Le balayage des 1159 adresses
 mémorise les contextes par adresse et par date, et porte un délai explicite de 60 s. Le 2026-10-05 (plan actuel), zéro changement de mode face à origin/dev.
 
 Ce qui n'a pas pu être vérifié, ou reste à faire :

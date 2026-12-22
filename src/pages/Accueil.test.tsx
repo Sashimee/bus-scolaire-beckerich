@@ -185,6 +185,7 @@ describe('le samedi 2027-01-02, avant la bascule au campus', () => {
     const arret = contexteEnfant(LEA, TONTELERWEE, '2027-01-04')!.arretDomicile
     expect(screen.queryAllByText(fr.enfant.aPied)).toHaveLength(0)
     expect(screen.getAllByText(new RegExp(arret.village)).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(fr.changement.titre.replace('{date}', '4 janvier 2027')).length).toBeGreaterThan(0)
+    const titre = fr.changement.titre.replace('{date}', '4 janvier 2027')
+    expect(screen.queryAllByText(titre).filter((e) => !e.closest('.fiche'))).toHaveLength(1)
   })
 })

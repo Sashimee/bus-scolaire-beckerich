@@ -1058,12 +1058,13 @@
     "modeBus": "en bus",
     "modeSans": "sans transport",
     "ecole": "École",
-    "manquants": "Les trajets que vous devez assurer vous-même ne sont plus les mêmes ce jour-là.",
+    "manquants": "Dès le {date}, à votre charge : {trajets}.",
     "fenetre": "Cet avis reste affiché jusqu'au {date}.",
     "avant": "Jusqu'au {date} : {texte}",
     "apres": "Dès le {date} : {texte}",
     "depuis": "{heure} depuis {arret}",
     "arrivee": "{heure}, arrivée à {arret}",
-    "pasDeBus": "pas de bus"
+    "pasDeBus": "pas de bus",
+    "trajetJours": "{trajet} ({jours})"
   }
 }

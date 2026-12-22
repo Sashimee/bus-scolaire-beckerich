@@ -104,6 +104,10 @@ function monter(foyer: Foyer, id: string) {
 const carteDuJour = (jour: string) =>
   screen.getByRole('heading', { level: 3, name: jour }).closest('section')!
 
+/** Ce que l'écran montre, la fiche imprimable (`.fiche`) exclue : elle porte la même copie. */
+const surEcran = (texte: string) =>
+  screen.queryAllByText(texte).filter((e) => !e.closest('.fiche'))
+
 const TITRE_AVIS = fr.changement.titre.replace('{date}', '4 janvier 2027')
 
 const MIA = enfant('mia', 'Mia', 'c2')
@@ -176,19 +180,20 @@ describe('l’enfant dont l’école change au campus et qui y va à pied', () =
     monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
 
     expect(screen.getByText(fr.enfant.aPied)).toBeDefined()
-    expect(screen.getAllByText(TITRE_AVIS).length).toBeGreaterThan(0)
+    expect(surEcran(TITRE_AVIS)).toHaveLength(1)
   })
 
   it('l’est dès 14 jours avant la bascule, pas plus tôt', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 18, 8, 0))
     monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
+    expect(surEcran(TITRE_AVIS)).toHaveLength(0)
     expect(screen.queryAllByText(TITRE_AVIS)).toHaveLength(0)
     cleanup()
 
     vi.setSystemTime(new Date(2026, 11, 21, 8, 0))
     monter({ adresse: AM_KIEM, enfants: [enfant('lea', 'Léa', 'c1')] }, 'lea')
-    expect(screen.getAllByText(TITRE_AVIS).length).toBeGreaterThan(0)
+    expect(surEcran(TITRE_AVIS)).toHaveLength(1)
   })
 
   it('dit ce qui change, avec son propre titre et la fin de l’avis', () => {
@@ -200,9 +205,9 @@ describe('l’enfant dont l’école change au campus et qui y va à pied', () =
       fr.changement.avant.replace('{date}', '18 décembre 2026').replace('{texte}', texte)
     const apres = (texte: string) =>
       fr.changement.apres.replace('{date}', '4 janvier 2027').replace('{texte}', texte)
-    expect(screen.getAllByText(avant(fr.changement.modeBus)).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(apres(fr.changement.modePied)).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(fr.changement.fenetre.replace('{date}', '31 janvier 2027')).length).toBeGreaterThan(0)
+    expect(surEcran(avant(fr.changement.modeBus))).not.toHaveLength(0)
+    expect(surEcran(apres(fr.changement.modePied))).not.toHaveLength(0)
+    expect(surEcran(fr.changement.fenetre.replace('{date}', '31 janvier 2027'))).toHaveLength(1)
   })
 })
 

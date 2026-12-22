@@ -15,7 +15,7 @@
  */
 import {
   bornesDillendapp,
-  contexteDuJour,
+  contexteDesLimites,
   coursApresMidi,
   deduireInscriptions,
   type BorneHeure,
@@ -175,12 +175,12 @@ function repli(): { depuis: BorneHeure; jusqua: BorneHeure } {
 
 /** Heures de dépose possibles ce matin-là. `null` : aucune présence n'y est possible. */
 export function borneMatin(ctx: ContexteEnfant | null, jour: Jour): BorneHeure | null {
-  return ctx ? bornesDillendapp(contexteDuJour(ctx, jour), jour).depuis : repli().depuis
+  return ctx ? bornesDillendapp(contexteDesLimites(ctx, jour), jour).depuis : repli().depuis
 }
 
 /** Heures de récupération possibles ce jour-là. `null` : la maison relais est hors jeu. */
 export function borneSoir(ctx: ContexteEnfant | null, jour: Jour): BorneHeure | null {
-  return ctx ? bornesDillendapp(contexteDuJour(ctx, jour), jour).jusqua : repli().jusqua
+  return ctx ? bornesDillendapp(contexteDesLimites(ctx, jour), jour).jusqua : repli().jusqua
 }
 
 /**

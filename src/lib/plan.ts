@@ -20,6 +20,7 @@ import {
   plan,
   planAu,
   planCouvre,
+  versionCorrectionsArrets,
 } from './donnees'
 import type {
   Adresse,
@@ -447,14 +448,15 @@ export function contexteAu(ctx: ContexteEnfant, adresse: Adresse, date: string):
   return autre ? { ...autre, consultation: ctx.consultation } : ctx
 }
 
-type ContextesMemorises = Map<string, { plan: ReturnType<typeof planAu>; ctx: ContexteEnfant | null }>
+type ContextesMemorises = Map<string, { plan: ReturnType<typeof planAu>; ctx: ContexteEnfant | null; corrections: number }>
 const memoContextes = new WeakMap<Enfant, WeakMap<Adresse, ContextesMemorises>>()
 
 /**
  * `contexteEnfant` mémorisé par enfant, adresse et date, pour la comparaison d'avant et
  * d'après la bascule : elle recalcule les mêmes deux contextes pour chaque jour de chaque
  * semaine, et c'est ce qui rendait le balayage de toutes les adresses plus lent que le
- * reste du moteur. L'entrée porte son plan : un plan remplacé invalide le contexte.
+ * reste du moteur. L'entrée porte son plan et la version des corrections d'arrêts : un plan
+ * remplacé ou un arrêt déplacé en place invalide le contexte.
  */
 function contexteMemorise(enfant: Enfant, adresse: Adresse, date: string): ContexteEnfant | null {
   let parAdresse = memoContextes.get(enfant)
@@ -463,9 +465,10 @@ function contexteMemorise(enfant: Enfant, adresse: Adresse, date: string): Conte
   if (!parDate) parAdresse.set(adresse, (parDate = new Map()))
   const plan = planAu(date)
   const connu = parDate.get(date)
-  if (connu && connu.plan === plan) return connu.ctx
+  const corrections = versionCorrectionsArrets()
+  if (connu && connu.plan === plan && connu.corrections === corrections) return connu.ctx
   const ctx = contexteEnfant(enfant, adresse, date)
-  parDate.set(date, { plan, ctx })
+  parDate.set(date, { plan, ctx, corrections })
   return ctx
 }
 
@@ -889,10 +892,9 @@ function changementDuJour(
     ctxAvant.arretEcole.id !== ctxApres.arretEcole.id
       ? { avant: ctxAvant.arretEcole, apres: ctxApres.arretEcole }
       : null
-  const manquantsDifferent =
-    [...avant.manquants].sort().join('|') !== [...apres.manquants].sort().join('|')
+  const manquantsDesormais = apres.manquants.filter((m) => !avant.manquants.includes(m))
 
-  if (!mode && !ecole && !trajets.length && !manquantsDifferent) return undefined
+  if (!mode && !ecole && !trajets.length && !manquantsDesormais.length) return undefined
   return {
     du: bascule.du,
     jusquau: bascule.jusquau,
@@ -901,7 +903,7 @@ function changementDuJour(
     mode,
     ecole,
     trajets,
-    manquants: manquantsDifferent,
+    manquants: manquantsDesormais,
   }
 }
 
@@ -1058,7 +1060,7 @@ export function ajusterDillendapp(enfant: Enfant, adresse: Adresse, date: string
   }
 
   for (const jour of JOURS) {
-    const bornes = bornesDillendapp(contexteDuJour(ctx, jour), jour)
+    const bornes = bornesDillendapp(contexteDesLimites(ctx, jour), jour)
     const d = ecreter(enfant.dillendappDepuis?.[jour], bornes.depuis)
     const j = ecreter(enfant.dillendappJusqua?.[jour], bornes.jusqua)
     if (d !== (enfant.dillendappDepuis?.[jour] ?? null)) modifie = true
@@ -1088,6 +1090,25 @@ export function contexteDuJour(ctx: ContexteEnfant, jour: Jour): ContexteEnfant 
   const dates = datesDeLaSemaine(depuisIso(ctx.date))
   return contexteAu(ctx, ctx.adresse, isoDate(dates[jour]))
 }
+
+/**
+ * Le contexte dont on tire les heures permises à un jour : celui de la semaine affichée,
+ * ou de la prochaine semaine d'école quand celle-ci est entièrement en vacances. Le
+ * 2026-12-22, un parent règle le premier jour de la reprise : les limites d'une semaine
+ * sans classe n'existent pas, celles d'une semaine d'avant le campus seraient fausses.
+ */
+export function contexteDesLimites(ctx: ContexteEnfant, jour: Jour): ContexteEnfant {
+  const reference = depuisIso(ctx.date)
+  for (let semaines = 0; semaines < SEMAINES_MAX_SANS_ECOLE; semaines++) {
+    const debut = new Date(reference)
+    debut.setDate(debut.getDate() + 7 * semaines)
+    const dates = datesDeLaSemaine(debut)
+    if (JOURS.some((j) => etatDuJour(dates[j]).ecole)) return contexteAu(ctx, ctx.adresse, isoDate(dates[jour]))
+  }
+  return contexteDuJour(ctx, jour)
+}
+
+const SEMAINES_MAX_SANS_ECOLE = 10
 
 /**
  * Le contexte du premier jour d'école de la semaine affichée, ou de son lundi quand

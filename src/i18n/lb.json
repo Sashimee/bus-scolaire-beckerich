@@ -1058,12 +1058,13 @@
     "modeBus": "mam Bus",
     "modeSans": "ouni Transport",
     "ecole": "Schoul",
-    "manquants": "D'Fahrten, déi Dir selwer iwwerhuele musst, sinn un deem Dag net méi déiselwecht.",
+    "manquants": "Vum {date} un musst Dir selwer iwwerhuelen: {trajets}.",
     "fenetre": "Dësen Hiweis bleift bis den {date} ugewisen.",
     "avant": "Bis den {date}: {texte}",
     "apres": "Ab dem {date}: {texte}",
     "depuis": "{heure} vun {arret}",
     "arrivee": "{heure}, Ukunft zu {arret}",
-    "pasDeBus": "kee Bus"
+    "pasDeBus": "kee Bus",
+    "trajetJours": "{trajet} ({jours})"
   }
 }
