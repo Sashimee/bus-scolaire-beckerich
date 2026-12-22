@@ -1058,6 +1058,7 @@
     "ayantRecu": "{ayantRecu} have already received a notification. The others never received anything — a subscription stays on file until the push service declares it gone."
   },
   "changement": {
+    "ficheFoyer": "Times change on {date} for {prenoms}. Details in the app.",
     "titre": "Change on {date}",
     "mode": "Way to school",
     "modePied": "on foot",

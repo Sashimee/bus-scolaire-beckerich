@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   alignerServices,
+  avisDuFoyer,
   changementDeLaSemaine,
   destinationTrajet,
   distanceLisible,
@@ -12,6 +13,9 @@ import {
 import { arret, planAu } from './donnees'
 import fr from '../i18n/fr.json'
 import { PLAN_ACTUEL } from './dates-test'
+import { contexteEnfant } from './plan'
+import { AM_KIEM } from './fixtures-etat/adresses'
+import { semaine } from './fixtures-etat/foyers'
 import type { ChangementBascule, Jour, JourneeEnfant, TrajetAvantApres, TypeTrajet } from './types'
 import { JOURS } from './types'
 
@@ -259,5 +263,37 @@ describe('l’avis de la semaine', () => {
       'retour-soir 16:00',
     ])
     expect(resultat.manquants.map((m) => m.type)).toEqual(['retour-midi', 'retour-soir'])
+  })
+})
+
+describe('avisDuFoyer', () => {
+  const enfant = (id: string, cycle: 'c1' | 'c4') => ({
+    id,
+    prenom: id,
+    cycle,
+    repas: semaine('maison' as const),
+    bus: semaine('aller-retour' as const),
+    periscolaireMidi: false,
+    periscolaireHorsMidi: false,
+    dillendappDepuis: semaine<string | null>(null),
+    dillendappJusqua: semaine<string | null>(null),
+    adresses: {},
+  })
+  const contextes = (date: string) =>
+    [enfant('lea', 'c1'), enfant('tom', 'c4')].map((e) => contexteEnfant(e, AM_KIEM, date)!)
+
+  it('nomme les enfants concernés, avec la date de bascule', () => {
+    const avis = avisDuFoyer(contextes('2027-01-05'))
+    expect(avis?.du).toBe('2027-01-04')
+    expect(avis?.prenoms.length).toBeGreaterThan(0)
+  })
+
+  it('ne dit rien hors de la fenêtre, avant comme après', () => {
+    expect(avisDuFoyer(contextes('2026-10-05'))).toBeUndefined()
+    expect(avisDuFoyer(contextes('2027-02-02'))).toBeUndefined()
+  })
+
+  it('ne dit rien d’un foyer sans enfant', () => {
+    expect(avisDuFoyer([])).toBeUndefined()
   })
 })

@@ -1058,6 +1058,7 @@
     "ayantRecu": "{ayantRecu} já receberam uma notificação. As restantes nunca receberam nada — uma subscrição fica registada enquanto o serviço de push não a declarar terminada."
   },
   "changement": {
+    "ficheFoyer": "Os horários mudam em {date} para {prenoms}. Detalhes na aplicação.",
     "titre": "Alteração em {date}",
     "mode": "Forma de ir para a escola",
     "modePied": "a pé",

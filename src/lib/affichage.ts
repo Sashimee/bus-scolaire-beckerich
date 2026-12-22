@@ -7,6 +7,7 @@
 import type { Traduction } from '../i18n'
 import { isoDate } from './calendrier'
 import { arret as trouverArret, planAu } from './donnees'
+import { semaineEnfant, type ContexteEnfant } from './plan'
 import type {
   Arret,
   ArretDesservi,
@@ -31,6 +32,25 @@ const ORDRE_DES_TRAJETS: TypeTrajet[] = [
   'retour-soir',
   'retour-soir-dillendapp',
 ]
+
+/**
+ * La bascule du campus pour toute la feuille du foyer, en une ligne.
+ *
+ * Le détail enfant par enfant (avant/après, trajets, jours) mesurait 250 mm pour trois
+ * enfants : la feuille passait sur deux pages A4 pendant toute la fenêtre d'avis. La
+ * feuille ne garde que ce qui fait agir — la date et qui est concerné — et renvoie à
+ * l'application pour le reste.
+ */
+export function avisDuFoyer(
+  contextes: ContexteEnfant[],
+): { du: string; prenoms: string[] } | undefined {
+  const concernes = contextes.flatMap((ctx) => {
+    const avis = changementDeLaSemaine(semaineEnfant(ctx))
+    return avis ? [{ du: avis.du, prenom: ctx.enfant.prenom }] : []
+  })
+  if (!concernes.length) return undefined
+  return { du: concernes[0].du, prenoms: concernes.map((c) => c.prenom) }
+}
 
 /**
  * L'avis de bascule d'un enfant pour la semaine, en un seul exemplaire : les cinq jours

@@ -1058,6 +1058,7 @@
     "ayantRecu": "{ayantRecu} hu scho eng Notifikatioun kritt. Déi aner hunn nach ni eppes kritt — eng Umeldung bleift gespäichert, bis de Push-Déngscht se fir fort erkläert."
   },
   "changement": {
+    "ficheFoyer": "D'Zäite ännere sech den {date} fir {prenoms}. Detailer an der App.",
     "titre": "Ännerung den {date}",
     "mode": "Wee an d'Schoul",
     "modePied": "zu Fouss",
