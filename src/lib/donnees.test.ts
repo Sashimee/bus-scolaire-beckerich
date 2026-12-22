@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { cycleSansBus, cycles, maisonRelais, repartitionAu } from './donnees'
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+  cycleSansBus,
+  cycles,
+  incertitude,
+  maisonRelais,
+  planAu,
+  remplacerPlan,
+  repartitionAu,
+  restaurerPlansEmbarques,
+} from './donnees'
 import planReel from '../data/plan-2025-2026.json'
 import planCampus from '../data/plan-2026-2027-campus.json'
 import type { Plan } from './types'
@@ -93,5 +102,20 @@ describe('horaires de cours du précoce et du cycle 1 au campus (p. 4)', () => {
     for (const c of ['precoce', 'c1'] as const) {
       expect(parCycle[c]).toMatchObject({ matin: avant[c].matin, apresMidi: avant[c].apresMidi })
     }
+  })
+})
+
+describe('incertitude : le plan en vigueur à la date passe en premier', () => {
+  afterEach(() => restaurerPlansEmbarques())
+
+  it('lit la version de chaque plan quand deux plans déclarent le même identifiant', () => {
+    const avant = planAu('2027-01-03')
+    const id = avant.incertitudes[0].id
+    const campus = structuredClone(planAu('2027-01-04'))
+    campus.incertitudes.push({ ...avant.incertitudes[0], question: 'Version du campus' })
+    remplacerPlan(campus)
+
+    expect(incertitude(id, '2027-01-04')?.question).toBe('Version du campus')
+    expect(incertitude(id, '2027-01-03')?.question).toBe(avant.incertitudes[0].question)
   })
 })

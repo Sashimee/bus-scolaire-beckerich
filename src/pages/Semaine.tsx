@@ -6,7 +6,7 @@ import { useInstallation } from '../installation-contexte'
 import { AvisChangement, EcoleTropLoinAPied, IncertitudesDuJour, JourneeTrajets } from '../composants/Trajets'
 import { CarteTrajet } from '../composants/CarteTrajet'
 import { FicheImprimable } from '../composants/FicheImprimable'
-import { datesDeLaSemaine } from '../lib/calendrier'
+import { datesDeLaSemaine, depuisIso } from '../lib/calendrier'
 import { aucunBus, contexteDeLaSemaine, coursApresMidiAffiche, semaineEnfant } from '../lib/plan'
 import { matinDuJour, midiDuJour, soirDuJour } from '../lib/moments'
 import { changementDeLaSemaine, distanceLisible, nomArret } from '../lib/affichage'
@@ -32,7 +32,7 @@ export function Semaine() {
   }, [noterFicheVue])
   // Les perturbations portent une date ; la fiche raisonne en jours de semaine.
   // On rattache donc chaque jour à sa date réelle dans la semaine en cours.
-  const dates = datesDeLaSemaine()
+  const dates = datesDeLaSemaine(depuisIso(date))
 
   const enfant = foyer.enfants.find((e) => e.id === id)
   // L'en-tête (à pied ou en bus, arrêt, école) parle de la semaine affichée, pas d'aujourd'hui :

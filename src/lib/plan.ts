@@ -490,8 +490,8 @@ export function aucunBus(ctx: ContexteEnfant): boolean {
  * avertissement pour un jour qui n'est pas le leur. Sans `jours` déclarés, l'incertitude
  * vaut pour tous les jours de la course — c'est le cas le plus sûr.
  */
-function incertitudePorteSur(id: string, jour: Jour): boolean {
-  const jours = incertitude(id)?.jours
+function incertitudePorteSur(id: string, jour: Jour, date: string): boolean {
+  const jours = incertitude(id, date)?.jours
   return !jours || jours.includes(jour)
 }
 
@@ -639,7 +639,7 @@ function journeeBrute(ctx: ContexteEnfant, jour: Jour): JourneeEnfant {
     // c'est le seul canal PAR JOUR dont dispose l'application pour dire ce qu'elle ne
     // sait pas. Il était déclaré, rendu par `Trajets.tsx`, et jamais alimenté. R66.
     const doute = principal.service.incertitude
-    if (doute && !incertitudes.includes(doute) && incertitudePorteSur(doute, jour)) {
+    if (doute && !incertitudes.includes(doute) && incertitudePorteSur(doute, jour, base.date)) {
       incertitudes.push(doute)
     }
     trajets.push({
