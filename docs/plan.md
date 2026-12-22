@@ -115,6 +115,7 @@ perdue. Elle se raye quand la vérification a été faite, pas avant.
 | R78 | 2026-09-14 | **L'étiquette d'une ligne de bus n'a plus de couleur à elle.** `--accent-2` servait à distinguer « Aller — Bus 1 » d'une étiquette d'heure ; c'était un violet, franchement autre chose que l'accent. La charte de la vitrine n'a pas de troisième couleur à offrir — le corail y est réservé à ce qui presse —, et `--accent-2` prend donc la sarcelle forte : `#a5dedf` en sombre, `#0b3f45` en clair. En thème clair, elle voisine l'encre `#1c2725`. Aucun test ne la garde : `src/contraste.test.ts` ne mesure pas `--accent-2`. | Regarder une semaine réelle en thème clair et dire si la ligne se distingue encore d'une heure. Sinon, lui donner une teinte propre — et l'inscrire dans le test, qui ne la voit pas. |
 | R79 | 2026-09-14 | **Quatre `backdrop-filter` flouttent désormais sous des surfaces opaques.** En reprenant la charte de la vitrine, les cartes cessent d'être des voiles translucides : `--surface` vaut une couleur pleine. Les règles qui posent `backdrop-filter: var(--flou)` sur ces surfaces (quatre endroits dans `src/index.css`) coûtent toujours une couche de composition, pour un effet que plus rien ne laisse voir. Le rail et le voile de dialogue, eux, restent translucides et gardent le leur. | Retirer `backdrop-filter` des règles dont le fond est opaque, puis remesurer au banc que rien ne change à l'écran. Non fait ici : c'est du rendu, pas de la couleur, et le lot ne devait toucher qu'à la palette. |
 | R80 | 2026-09-16 | **Google n'a pas encore vu le site sans `noindex`.** La balise est retirée, `robots.txt` et `sitemap.xml` sont servis, mais l'indexation est un fait que seul Google constate, à son rythme — et Search Console affichait encore le refus au moment du déploiement. Le miroir GitHub Pages, lui, garde `noindex` par `HORS_INDEX=1` : rien ne vérifie que la variable est bien lue par le job `construction`, sinon la CI elle-même. | Dans Search Console, demander l'inspection de `https://app.schoulbus.lu/` après le déploiement, puis soumettre `https://app.schoulbus.lu/sitemap.xml`. Vérifier une fois que `https://sashimee.github.io/bus-scolaire-beckerich/` sert toujours `<meta name="robots" content="noindex">`. |
+| R81 | 2026-12-22 | **La répartition du campus est écrite, datée, mais le moteur ne la lit pas.** `ecoles.json › repartitionsDatees` envoie le précoce, le cycle 1 et le SEA Dillendapp à `beckerich-campus` dès le 2027-01-04 ; `cycles` et `maisonRelais`, que lisent le moteur et `validerPlan`, restent ceux de 2025/2026. Une mise en production sans T12 laisse donc, au 4 janvier, le cycle 1 sur les bus d'Oberpallen. | T12 (#27) fait lire `repartitionAu(date)` au moteur et à `validerPlan` en même temps qu'il passe au plan du campus ; `validation.test.ts` passe alors à `toEqual([])` pour ce plan. |
 | ~~R49~~ | 2026-09-07 | ~~La charte graphique n'est pas déployée, et `dev` ne la porte plus.~~ **Tranchée le 2026-09-07** : la charte est abandonnée. `dev` a été remise sur `main` par avance rapide (`db3173e` → `18549fa`, aucun commit perdu) et les quatre commits de `charte-et-pile-dev-2026-08-25` — refonte de `src/index.css`, `LogoBus`, icônes régénérées, `src/contraste.test.ts`, `src/style.test.ts`, pile dev du compose — ne seront pas repris. La branche reste sur GitHub comme trace. L'agent communal verra donc l'apparence actuelle, et c'est assumé. |
 
 ### Mise en service — faite
@@ -3372,3 +3373,28 @@ tableaux concordent. Ce qui n'a pas pu être vérifié, ou s'écarte du texte du
   deux noms n'existent qu'à Hovelange.
 - La clé `arrets.campus` est ajoutée aux cinq dictionnaires (hors chemins de T10) : le
   sélecteur d'arrêt liste TOUS les arrêts, il aurait affiché la clé brute.
+
+
+### T11 — répartition au campus (2026-12-22, #26)
+
+`src/data/ecoles.json` : site `beckerich-campus` (5, Jos Seyler Strooss, L-8522,
+coordonnées BD-Adresses, `approximative`) et `repartitionsDatees` : dès le 2027-01-04,
+précoce et cycle 1 → campus, SEA Dillendapp → campus (arrêt `beckerich-campus`). Double
+saisie des pages 2 à 6 (image, puis couche texte) : aucun écart, hormis « 15h4 » déjà
+tranché par T10. Fonction `repartitionAu(date)` dans `src/lib/donnees.ts`, éprouvée par
+`src/lib/donnees.test.ts`. Écarts et réserves :
+
+- **Répartition datée plutôt que remplacée** (choix de l'agent, Alex peut le revoir) : le
+  modèle n'avait pas de date ; remplacer `cycles` aurait ôté tous ses trajets au cycle 1
+  sous le plan 2025/2026, que `dev` calcule encore et qui peut partir en production le
+  2026-12-30, et fait refuser ce plan par `validerPlan` (donc aussi par le serveur). → R81.
+- **`validerPlan` n'est pas rendu sensible à la date** : il le serait avant le moteur, et
+  accepterait alors qu'on publie par `/edition` le plan du campus à un moteur qui, lui,
+  enverrait encore le cycle 1 à Oberpallen. Le test du plan du campus garde son erreur.
+- **L'adresse du SEA n'est pas imprimée à part** : celle du campus est retenue (« même
+  site », p. 3), précision `approximative`. Ses heures d'accueil ne sont pas dans la
+  brochure et restent 07:00–18:30.
+- **Le précoce peut désormais aller au SEA Dillendapp** (p. 5) ; il reste sans bus
+  (règlement, art. 1, p. 13). Ce que cela change aux écrans du précoce relève de T12.
+- Les horaires de cours du précoce et du cycle 1 étaient déjà dans le plan du campus
+  (T10) ; ils sont relus et inchangés, et un test les fige.

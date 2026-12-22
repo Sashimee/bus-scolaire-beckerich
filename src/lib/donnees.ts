@@ -16,6 +16,7 @@ import type {
   CycleScolaire,
   MaisonRelais,
   Plan,
+  RepartitionDatee,
   SiteScolaire,
   TransportALaDemande,
 } from './types'
@@ -44,6 +45,7 @@ export const arrets: Arret[] = (arretsJson as unknown as { arrets: Arret[] }).ar
 const ecoles = ecolesJson as unknown as {
   cycles: CycleScolaire[]
   sites: SiteScolaire[]
+  repartitionsDatees: RepartitionDatee[]
   maisonRelais: MaisonRelais
 }
 
@@ -114,6 +116,36 @@ export function cycleSansBus(id: Cycle): boolean {
 export function cyclesProposes(actuel: Cycle): Cycle[] {
   const proposes = cycles.map((c) => c.id).filter((id) => !CYCLES_SANS_BUS.includes(id))
   return proposes.includes(actuel) ? proposes : [actuel, ...proposes]
+}
+
+/**
+ * La répartition des cycles et la maison relais en vigueur à une date (AAAA-MM-JJ).
+ *
+ * `cycles` et `maisonRelais` restent la répartition d'avant le campus, celle que le plan
+ * 2025/2026 dessert : y lire la répartition du campus ôterait tous ses trajets au
+ * cycle 1. Le moteur ne passera par cette fonction qu'avec le plan du campus.
+ */
+export function repartitionAu(date: string): { cycles: CycleScolaire[]; maisonRelais: MaisonRelais } {
+  let enVigueur = cycles
+  let relais = maisonRelais
+  const parDate = [...ecoles.repartitionsDatees].sort((a, b) => a.du.localeCompare(b.du))
+  for (const r of parDate) {
+    if (r.du > date) break
+    // Lèvent sur un identifiant inconnu : une faute de frappe ici ôterait en silence
+    // l'école d'un cycle le jour où la répartition prend effet.
+    for (const c of r.cycles) {
+      cycleScolaire(c.id)
+      site(c.site)
+      arret(c.arretEcole)
+    }
+    const change = new Map(r.cycles.map((c) => [c.id, c]))
+    enVigueur = enVigueur.map((c) => ({ ...c, ...change.get(c.id) }))
+    if (r.maisonRelais) {
+      relais = { ...relais, ...r.maisonRelais }
+      arret(relais.arret)
+    }
+  }
+  return { cycles: enVigueur, maisonRelais: relais }
 }
 
 /** L'arrêt « école » desservi pour un cycle donné. */

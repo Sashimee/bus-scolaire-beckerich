@@ -63,9 +63,12 @@ describe('le plan réellement publié', () => {
 })
 
 describe('le plan du campus, valable dès le 2027-01-04', () => {
-  // Tant que ecoles.json envoie le cycle 1 à Oberpallen, école que le plan du campus ne
-  // dessert plus, cette erreur est la bonne réponse. T11 reporte la répartition de la
-  // brochure ; le test passe alors à `toEqual([])`.
+  // `validerPlan` contrôle la répartition que calcule le moteur, encore celle d'avant le
+  // campus : le cycle 1 y va à Oberpallen, que le plan du campus ne dessert plus. La
+  // répartition du campus est datée (`repartitionsDatees` d'ecoles.json, éprouvée dans
+  // donnees.test.ts) ; quand le moteur la lira avec ce plan, ce test passe à
+  // `toEqual([])`. D'ici là, cette erreur empêche aussi de publier le plan du campus
+  // par /edition à un moteur qui ferait perdre ses trajets au cycle 1.
   it('ne bute que sur la répartition des cycles, encore celle de 2025/2026', () => {
     expect(erreurs(planCampus)).toEqual([
       expect.objectContaining({ ou: 'cohérence', message: expect.stringContaining('« oberpallen-ecole »') }),

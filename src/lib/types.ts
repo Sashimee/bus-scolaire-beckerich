@@ -199,6 +199,16 @@ export interface MaisonRelais extends SiteScolaire {
   horaires: HorairesMaisonRelais
 }
 
+/**
+ * Une répartition qui prend effet à une date : la commune annonce un déménagement des
+ * mois à l'avance, et l'application doit pouvoir le porter sans l'appliquer trop tôt.
+ */
+export interface RepartitionDatee {
+  du: string
+  cycles: Pick<CycleScolaire, 'id' | 'site' | 'arretEcole'>[]
+  maisonRelais?: Partial<Omit<MaisonRelais, 'id' | 'nom' | 'horaires'>>
+}
+
 export interface Adresse {
   libelle: string
   localite: string
