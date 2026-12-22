@@ -129,9 +129,10 @@ function BlocGoogle() {
     }
   }, [])
 
-  const enfants = foyer.enfants
+  const tous = foyer.enfants
     .map((e) => contextes.get(e.id))
-    .filter((c): c is ContexteEnfant => c !== null && c !== undefined && !aucunBus(c))
+    .filter((c): c is ContexteEnfant => c !== null && c !== undefined)
+  const enfants = tous.filter((c) => !aucunBus(c))
 
   const synchroniser = async () => {
     if (!jeton) return
@@ -152,8 +153,10 @@ function BlocGoogle() {
       const actif = (await jetonValide()) ?? jeton
       let total = 0
       let refuses = 0
-      for (const ctx of enfants) {
-        const r = await synchroniserEnfant(actif, ctx.enfant.prenom, evenementsEnfant(ctx, options))
+      // Tous les enfants, même sans bus aujourd'hui : celui dont les trajets disparaissent
+      // au plan du campus doit voir ses anciens rendez-vous retirés, pas oubliés.
+      for (const ctx of tous) {
+        const r = await synchroniserEnfant(actif, ctx.enfant, evenementsEnfant(ctx, options))
         total += r.ecrits
         refuses += r.echecs
       }

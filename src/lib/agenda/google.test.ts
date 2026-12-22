@@ -17,6 +17,8 @@ describe('activation de l’intégration Google', () => {
   })
 })
 
+const LEA = { id: 'lea', prenom: 'Léa' }
+
 const EVENEMENT: EvenementRecurrent = {
   id: 'lea-aller',
   titre: 'Bus — aller',
@@ -90,24 +92,24 @@ describe('synchronisation d’un enfant', () => {
     // répondait « 403 insufficient authentication scopes » avant toute écriture, et
     // faisait accuser à tort la configuration du projet Google.
     googleSimule()
-    await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    await synchroniserEnfant('jeton', LEA, [EVENEMENT])
     expect(appels.some((a) => a.includes('calendarList'))).toBe(false)
   })
 
   it('crée l’agenda de l’enfant, puis le réutilise à la synchronisation suivante', async () => {
     googleSimule()
-    const premiere = await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
-    expect(premiere).toEqual({ agenda: 'Bus scolaire — Léa', ecrits: 1, echecs: 0 })
+    const premiere = await synchroniserEnfant('jeton', LEA, [EVENEMENT])
+    expect(premiere).toEqual({ agenda: 'Bus scolaire — Léa', ecrits: 1, supprimes: 0, echecs: 0 })
     expect(appels.filter((a) => a === 'POST /calendars')).toHaveLength(1)
 
     // Deuxième passage : l'identifiant retenu est vérifié, pas un second agenda créé.
     googleSimule((methode) => (methode === 'PUT' ? reponse(200, {}) : null))
-    const seconde = await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    const seconde = await synchroniserEnfant('jeton', LEA, [EVENEMENT])
     expect(seconde.ecrits).toBe(1)
-    expect(appels).toEqual([
-      'GET /calendars/agenda-neuf',
-      'PUT /calendars/agenda-neuf/events/lea0aller',
-    ])
+    expect(appels[0]).toBe('GET /calendars/agenda-neuf')
+    expect(appels[1]).toBe('PUT /calendars/agenda-neuf/events/lea0aller')
+    expect(appels[2]).toMatch(/^GET \/calendars\/agenda-neuf\/events\?/)
+    expect(appels).toHaveLength(3)
   })
 
   it('crée l’événement absent au lieu de compter un échec', async () => {
@@ -115,19 +117,19 @@ describe('synchronisation d’un enfant', () => {
     // événement, comptés en échecs silencieux, et « 0 rendez-vous écrits » annoncé
     // comme une réussite.
     googleSimule()
-    const r = await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    const r = await synchroniserEnfant('jeton', LEA, [EVENEMENT])
     expect(r.ecrits).toBe(1)
     expect(appels).toContain('POST /calendars/agenda-neuf/events')
   })
 
   it('refait un agenda quand le parent a supprimé le sien', async () => {
     googleSimule()
-    await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    await synchroniserEnfant('jeton', LEA, [EVENEMENT])
 
     googleSimule((methode, chemin) =>
-      methode === 'GET' && chemin.startsWith('/calendars/') ? reponse(404, ABSENT_404) : null,
+      methode === 'GET' && !chemin.includes('/events') ? reponse(404, ABSENT_404) : null,
     )
-    const r = await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    const r = await synchroniserEnfant('jeton', LEA, [EVENEMENT])
     expect(r.ecrits).toBe(1)
     expect(appels).toContain('POST /calendars')
   })
@@ -136,11 +138,11 @@ describe('synchronisation d’un enfant', () => {
     // Sans cela, un parent qui efface tout verrait la synchronisation suivante réécrire
     // dans les agendas dont il croyait avoir coupé le lien.
     googleSimule()
-    await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    await synchroniserEnfant('jeton', LEA, [EVENEMENT])
     oublierAgendas()
 
     googleSimule()
-    await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    await synchroniserEnfant('jeton', LEA, [EVENEMENT])
     expect(appels).toContain('POST /calendars')
   })
 
@@ -151,17 +153,17 @@ describe('synchronisation d’un enfant', () => {
       chemin.includes('/events') || methode === 'PUT' ? reponse(401, REFUS_401) : null,
     )
 
-    await expect(synchroniserEnfant('jeton-mort', 'Léa', [EVENEMENT])).rejects.toMatchObject({
+    await expect(synchroniserEnfant('jeton-mort', LEA, [EVENEMENT])).rejects.toMatchObject({
       statut: 401,
     })
   })
 
   it('ne crée pas un second agenda quand le jeton est refusé', async () => {
     googleSimule()
-    await synchroniserEnfant('jeton', 'Léa', [EVENEMENT])
+    await synchroniserEnfant('jeton', LEA, [EVENEMENT])
 
     googleSimule(() => reponse(401, REFUS_401))
-    await expect(synchroniserEnfant('jeton-mort', 'Léa', [EVENEMENT])).rejects.toMatchObject({
+    await expect(synchroniserEnfant('jeton-mort', LEA, [EVENEMENT])).rejects.toMatchObject({
       statut: 401,
     })
     expect(appels).toEqual(['GET /calendars/agenda-neuf'])
@@ -172,7 +174,7 @@ describe('synchronisation d’un enfant', () => {
     // contrôle de la connexion : c'est ici qu'il faut le reconnaître.
     googleSimule(() => reponse(403, REFUS_403))
 
-    await expect(synchroniserEnfant('jeton-court', 'Léa', [EVENEMENT])).rejects.toThrow(
+    await expect(synchroniserEnfant('jeton-court', LEA, [EVENEMENT])).rejects.toThrow(
       'portee-absente',
     )
   })
@@ -180,7 +182,7 @@ describe('synchronisation d’un enfant', () => {
   it('remonte une portée absente rencontrée à l’écriture', async () => {
     googleSimule((methode) => (methode === 'PUT' ? reponse(403, REFUS_403) : null))
 
-    await expect(synchroniserEnfant('jeton-court', 'Léa', [EVENEMENT])).rejects.toThrow(
+    await expect(synchroniserEnfant('jeton-court', LEA, [EVENEMENT])).rejects.toThrow(
       'portee-absente',
     )
   })
@@ -197,11 +199,11 @@ describe('synchronisation d’un enfant', () => {
         : reponse(200, {})
     })
 
-    const r = await synchroniserEnfant('jeton', 'Léa', [
+    const r = await synchroniserEnfant('jeton', LEA, [
       EVENEMENT,
       { ...EVENEMENT, id: 'lea-retour' },
     ])
-    expect(r).toEqual({ agenda: 'Bus scolaire — Léa', ecrits: 1, echecs: 1 })
+    expect(r).toEqual({ agenda: 'Bus scolaire — Léa', ecrits: 1, supprimes: 0, echecs: 1 })
   })
 })
 
