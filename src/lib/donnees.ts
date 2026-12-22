@@ -287,6 +287,7 @@ export function incertitude(id: string, date: string) {
 const arretsOrigine = new Map(arrets.map((a) => [a.id, { coord: a.coord, precision: a.precision }]))
 
 let versionCorrections = 0
+let empreinteCorrections: string | null = null
 
 /** Change à chaque correction appliquée : les calculs mémorisés sur les arrêts s'en servent pour se périmer. */
 export const versionCorrectionsArrets = () => versionCorrections
@@ -307,7 +308,17 @@ export function appliquerCorrectionsArrets(
 ): number {
   const corriges = new Map(corrections.map((c) => [c.arret, c.coord]))
   let modifies = 0
-  versionCorrections++
+
+  // L'ordre ne compte que pour un arrêt cité deux fois (la dernière correction l'emporte,
+  // `corriges` en tient déjà compte) ; l'empreinte porte donc sur l'effet obtenu, trié, pas
+  // sur la liste reçue. Une correction pour un arrêt inconnu n'a aucun effet : elle est ignorée.
+  const empreinte = JSON.stringify(
+    arrets.filter((a) => corriges.has(a.id)).map((a) => [a.id, corriges.get(a.id)]),
+  )
+  if (empreinte !== empreinteCorrections) {
+    empreinteCorrections = empreinte
+    versionCorrections++
+  }
 
   for (const a of arrets) {
     const origine = arretsOrigine.get(a.id)!
