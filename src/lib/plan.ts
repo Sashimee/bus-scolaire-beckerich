@@ -1090,6 +1090,39 @@ export function ajusterDillendapp(enfant: Enfant, adresse: Adresse, date: string
   return modifie ? { ...enfant, dillendappDepuis: depuis, dillendappJusqua: jusqua } : enfant
 }
 
+/** Une heure Dillendapp que `ajusterDillendapp` a changée, jours identiques regroupés. */
+export interface AjustementDillendapp {
+  sens: 'depuis' | 'jusqua'
+  jours: Jour[]
+  avant: string
+  /** `null` : plus aucune heure n'est possible dans ce cycle, la valeur a été retirée. */
+  apres: string | null
+}
+
+/**
+ * Ce que l'ajustement a changé, pour le dire au parent plutôt que de le laisser
+ * découvrir une autre heure dans le champ.
+ *
+ * Les jours qui passent de la même heure à la même heure sont regroupés : un enfant
+ * dont les cinq jours disent 07:50 n'a pas besoin de cinq lignes.
+ */
+export function ajustementsDillendapp(avant: Enfant, apres: Enfant): AjustementDillendapp[] {
+  const regroupes = new Map<string, AjustementDillendapp>()
+  for (const sens of ['depuis', 'jusqua'] as const) {
+    const cle = sens === 'depuis' ? 'dillendappDepuis' : 'dillendappJusqua'
+    for (const jour of JOURS) {
+      const ancienne = avant[cle]?.[jour] ?? null
+      const nouvelle = apres[cle]?.[jour] ?? null
+      if (!ancienne || ancienne === nouvelle) continue
+      const regroupement = `${sens}|${ancienne}|${nouvelle}`
+      const existant = regroupes.get(regroupement)
+      if (existant) existant.jours.push(jour)
+      else regroupes.set(regroupement, { sens, jours: [jour], avant: ancienne, apres: nouvelle })
+    }
+  }
+  return [...regroupes.values()]
+}
+
 /**
  * La semaine complète d'un enfant, chaque jour calculé à SA date.
  *

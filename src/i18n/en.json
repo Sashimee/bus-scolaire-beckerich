@@ -211,6 +211,12 @@
     "horsLimitesMatin": "Arriving at {heure} is not possible that day: to catch the last bus, you must be at the Dillendapp by {limite} at the latest. The morning shuttle is not calculated until the time is corrected.",
     "horsLimitesSoir": "Collecting at {heure} is not possible that day: the earliest allowed is {limite}. The evening return is not calculated until the time is corrected.",
     "horsLimitesAucune": "Being at the Dillendapp at {heure} is not possible that day. The Dillendapp journeys are not calculated until the time is corrected.",
+    "avisTitre": "Dillendapp time adjusted for {prenom}",
+    "avisExplication": "The new cycle no longer allows the times entered: they were moved back within the limits. Please check them.",
+    "avisArrivee": "Arrival",
+    "avisRecuperation": "Pick-up",
+    "avisLigne": "{sens} ({jours}): {avant} → {apres}",
+    "avisRetiree": "{sens} ({jours}): {avant} removed, no time is possible in this cycle",
     "corrigerHeure": "Correct this time"
   },
   "bus": {

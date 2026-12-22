@@ -4,6 +4,7 @@ import { useT } from './i18n'
 import { usePlanDuJour } from './horloge'
 import { lienContact } from './lib/contact'
 import { PileBandeaux } from './composants/Bandeaux'
+import { AvisAjustement } from './composants/AvisAjustement'
 import { BarriereErreur } from './composants/BarriereErreur'
 import { InvitationInstallation } from './composants/InvitationInstallation'
 import { NavigationBasse, NavigationHaute } from './composants/Navigation'
@@ -74,6 +75,8 @@ export default function App() {
       <PileBandeaux />
 
       <main className="page" id="contenu">
+        <AvisAjustement />
+
         {/*
             Une seconde barrière, autour du contenu seul : l'écran d'un enfant peut
             tomber sans emporter l'en-tête ni la navigation, et le parent s'en va vers

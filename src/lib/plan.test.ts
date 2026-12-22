@@ -9,6 +9,7 @@ import {
 } from './donnees'
 import {
   ajusterDillendapp,
+  ajustementsDillendapp,
   bornesDillendapp,
   contexteEnfant,
   coursApresMidi,
@@ -950,5 +951,32 @@ describe('ajustement des heures au changement de cycle', () => {
   it('rend l’enfant inchangé quand tout tient déjà dans les bornes', () => {
     const e = avecHeures('c2', '07:10', '17:00')
     expect(ajusterDillendapp(e, HOVELANGE, PLAN_ACTUEL)).toBe(e)
+  })
+
+  it('dit l’ancienne et la nouvelle heure, jours identiques regroupés', () => {
+    const passeEnC3 = { ...avecHeures('c2', '07:47', '17:00'), cycle: 'c3' as Cycle }
+    const ajuste = ajusterDillendapp(passeEnC3, HOVELANGE, PLAN_ACTUEL)
+    expect(ajustementsDillendapp(passeEnC3, ajuste)).toEqual([
+      { sens: 'depuis', jours: [...JOURS], avant: '07:47', apres: '07:29' },
+    ])
+  })
+
+  it('regroupe seulement les jours qui passent de la même heure à la même heure', () => {
+    const e = { ...avecHeures('c4', '07:10', '15:50'), cycle: 'c2' as Cycle }
+    const ajustements = ajustementsDillendapp(e, ajusterDillendapp(e, HOVELANGE, PLAN_ACTUEL))
+    const lundi = ajustements.find((a) => a.jours.includes('lundi'))
+    expect(lundi).toMatchObject({ sens: 'jusqua', avant: '15:50', apres: '16:31' })
+    const jours = ajustements.filter((a) => a.sens === 'jusqua').flatMap((a) => a.jours)
+    expect(new Set(jours).size).toBe(jours.length)
+  })
+
+  it('ne dit rien quand rien n’a bougé', () => {
+    const e = avecHeures('c2', '07:10', '17:00')
+    expect(ajustementsDillendapp(e, ajusterDillendapp(e, HOVELANGE, PLAN_ACTUEL))).toEqual([])
+  })
+
+  it('ne dit rien d’une heure qui n’avait jamais été saisie', () => {
+    const e = { ...avecHeures('c2', '07:10', '17:00'), dillendappDepuis: undefined }
+    expect(ajustementsDillendapp(e, { ...e, dillendappDepuis: { lundi: '07:10' } as never })).toEqual([])
   })
 })
