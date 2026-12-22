@@ -3352,3 +3352,23 @@ Rien ne passe `dev → main` sans : CI verte sur la PR ; `npm run test:tout` ave
 portes de la tâche ; **sauvegarde de la base de moins d'une heure** si le serveur ou le
 schéma bouge ; puis constat **sur le site** (`/api/sante`, `/api/horaires`, écrans), jamais
 sur la branche. Un retour arrière écrit avant de fusionner, pas après.
+
+### T10 — relevé du plan campus (2026-12-22, #25)
+
+`src/data/plan-2026-2027-campus.json`, arrêt `beckerich-campus` dans `arrets.json`,
+`public/plan-bus-2027-campus.pdf` (pages 10 à 12). Double saisie : couche texte du PDF
+analysée par script, puis lecture de l'image de chaque page — les 110 heures des
+tableaux concordent. Ce qui n'a pas pu être vérifié, ou s'écarte du texte du lot :
+
+- **Le plan du campus n'est pas encore validable seul** : `validerPlan` refuse qu'aucune
+  course ne desserve `oberpallen-ecole`, l'école du C1 dans `ecoles.json`. C'est T11 qui
+  lève l'erreur ; le test `validation.test.ts` l'attend nommément jusque-là.
+- **L'arrêt du campus est placé à l'adresse du campus** (BD-Adresses, 5 Jos Seyler
+  Strooss), `approximative` : la brochure ne dit pas où le bus s'arrête.
+- **Deux trajets d'une minute pour 1,9 km** (Huttange → Noerdange gare à 13:27/13:28,
+  Noerdange gare → Huttange à 16:22/16:23) : imprimés tels quels, relus sur l'image,
+  déjà présents dans le plan 2025/2026. Avertissements du validateur, non corrigés.
+- **Le tableau de l'aller 2 n'imprime pas le village** de Kneppchen et de Bitzesch ; les
+  deux noms n'existent qu'à Hovelange.
+- La clé `arrets.campus` est ajoutée aux cinq dictionnaires (hors chemins de T10) : le
+  sélecteur d'arrêt liste TOUS les arrêts, il aurait affiché la clé brute.

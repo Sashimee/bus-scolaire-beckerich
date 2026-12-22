@@ -105,6 +105,17 @@
       "source": "OSM · arrêt « Hovelange, Halt »"
     },
     {
+      "id": "beckerich-campus",
+      "village": "Beckerich",
+      "lieuCle": "campus",
+      "coord": [
+        49.72289,
+        5.89894
+      ],
+      "precision": "approximative",
+      "source": "BD-Adresses · 5, Jos Seyler Strooss, L-8522 (adresse du campus scolaire, D'Suebelmouk spezial 2026/2027 p. 4) ; l'emplacement de l'arrêt lui-même n'est pas publié, la brochure dit seulement le campus « juste à côté du hall sportif »"
+    },
+    {
       "id": "beckerich-fraiheetsbam",
       "village": "Beckerich",
       "lieuNom": "Fräiheetsbam",

@@ -302,6 +302,7 @@
     "ecole": "Schoul",
     "gare": "Gare",
     "pont": "Bréck",
+    "campus": "Schoulcampus",
     "village": "Duerf",
     "precisionApproximative": "Ongeféier Positioun",
     "precisionApproximativeAide": "De genaue Standuert vun dëser Statioun konnt net nogepréift ginn. D'Zäit zu Fouss ass dofir nach méi ongenau wéi soss.",
@@ -321,7 +322,11 @@
   },
   "incertitudes": {
     "titre": "Vum offizielle Plang net gekläert",
-    "depart-midi-vendredi-hall-sportif": "De virege Plang huet freides eng Offahrt bei der Sportshal genannt; de Plang 2026/2027 seet dat net méi. D'Applikatioun follegt dem gëltege Plang: Offahrt bei der Schoul zu Noerdange. Bei der Gemeng nozefroen."
+    "nouveau-campus-janvier-2027": "D'Broschür 2026/2027 kënnegt fir d'Ouverture vum Campus am Januar 2027 nei Zäiten an Itinéraire un, ouni se ze publizéieren. D'Applikatioun hält dëse Plang bis den 18. Dezember 2026 fir gëlteg an erkläert en duerno fir ofgelaf. Bei der Gemeng nozefroen.",
+    "depart-midi-vendredi-hall-sportif": "De virege Plang huet freides eng Offahrt bei der Sportshal genannt; de Plang 2026/2027 seet dat net méi. D'Applikatioun follegt dem gëltege Plang: Offahrt bei der Schoul zu Noerdange. Bei der Gemeng nozefroen.",
+    "aller-3-horaires-non-publies": "Den offizielle Plang gëtt fir den „Aller Bus 3“ just d'Offahrtszäit zu Hüttingen un, net d'Zäiten um Campus, zu Elvange an zu Noerdange. D'Applikatioun riet se net. Bei der Gemeng nozefroen.",
+    "huttange-aller-1-tous-cycles": "De virege Plang huet d'Arrêt Hüttingen vum „Aller Bus 1“ de Kanner vum Zyklus 3 reservéiert; de Campus-Plang seet dat net méi. D'Applikatioun mécht en dofir fir all Zyklen op. Bei der Gemeng nozefroen.",
+    "fin-de-validite-non-publiee": "D'Broschür kënnegt eng zweet Phas vum Campus un, ouni Datum. D'Applikatioun geet dovun aus, datt dëse Plang bis zum Enn vum Schouljoer, de 15. Juli 2027, gëllt. Bei der Gemeng nozefroen."
   },
   "calendrier": {
     "titre": "An e Kalenner derbäisetzen",

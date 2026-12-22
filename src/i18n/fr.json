@@ -302,6 +302,7 @@
     "ecole": "École",
     "gare": "Gare",
     "pont": "Pont",
+    "campus": "Campus scolaire",
     "village": "Village",
     "precisionApproximative": "Position approximative",
     "precisionApproximativeAide": "L'emplacement exact de cet arrêt n'a pas pu être vérifié. Le temps de marche est donc encore plus indicatif que d'ordinaire.",
@@ -321,7 +322,11 @@
   },
   "incertitudes": {
     "titre": "Point non tranché par le plan officiel",
-    "depart-midi-vendredi-hall-sportif": "Le plan précédent indiquait un départ depuis le hall sportif le vendredi ; celui de 2026/2027 ne le dit plus. L'application suit le plan en vigueur : départ de l'école de Noerdange. À vérifier auprès de la commune."
+    "nouveau-campus-janvier-2027": "La brochure 2026/2027 annonce de nouveaux horaires et itinéraires à l'ouverture du campus, en janvier 2027, sans les publier. L'application tient ce plan pour valable jusqu'au 18 décembre 2026, puis le déclare périmé. À vérifier auprès de la commune.",
+    "depart-midi-vendredi-hall-sportif": "Le plan précédent indiquait un départ depuis le hall sportif le vendredi ; celui de 2026/2027 ne le dit plus. L'application suit le plan en vigueur : départ de l'école de Noerdange. À vérifier auprès de la commune.",
+    "aller-3-horaires-non-publies": "Le plan officiel ne publie que l'heure de départ de l'« Aller Bus 3 » à Huttange, pas ses heures de passage au campus, à Elvange ni à Noerdange. L'application ne les devine pas. À vérifier auprès de la commune.",
+    "huttange-aller-1-tous-cycles": "Le plan précédent réservait l'arrêt de Huttange de l'« Aller Bus 1 » aux enfants du cycle 3 ; le plan du campus ne le dit plus. L'application l'ouvre donc à tous les cycles. À vérifier auprès de la commune.",
+    "fin-de-validite-non-publiee": "La brochure annonce une seconde phase du campus sans en donner la date. L'application suppose ce plan valable jusqu'à la fin de l'année scolaire, le 15 juillet 2027. À vérifier auprès de la commune."
   },
   "calendrier": {
     "titre": "Ajouter à un agenda",

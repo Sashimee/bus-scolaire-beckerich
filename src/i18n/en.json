@@ -302,6 +302,7 @@
     "ecole": "School",
     "gare": "Station",
     "pont": "Bridge",
+    "campus": "School campus",
     "village": "Village",
     "precisionApproximative": "Approximate position",
     "precisionApproximativeAide": "The exact location of this stop could not be verified. The walking time is therefore even more indicative than usual.",
@@ -321,7 +322,11 @@
   },
   "incertitudes": {
     "titre": "Not settled by the official plan",
-    "depart-midi-vendredi-hall-sportif": "The previous plan gave a Friday departure from the sports hall; the 2026/2027 plan no longer says so. The app follows the plan in force: departure from Noerdange school. To be checked with the commune."
+    "nouveau-campus-janvier-2027": "The 2026/2027 brochure announces new times and routes when the campus opens in January 2027, without publishing them. The app treats this plan as valid until 18 December 2026, then declares it out of date. To be checked with the commune.",
+    "depart-midi-vendredi-hall-sportif": "The previous plan gave a Friday departure from the sports hall; the 2026/2027 plan no longer says so. The app follows the plan in force: departure from Noerdange school. To be checked with the commune.",
+    "aller-3-horaires-non-publies": "The official plan only gives the departure time of \"Aller Bus 3\" at Huttange, not its times at the campus, Elvange or Noerdange. The app does not guess them. To be checked with the commune.",
+    "huttange-aller-1-tous-cycles": "The previous plan kept the Huttange stop of \"Aller Bus 1\" for cycle 3 children; the campus plan no longer says so. The app therefore opens it to all cycles. To be checked with the commune.",
+    "fin-de-validite-non-publiee": "The brochure announces a second phase of the campus without giving a date. The app assumes this plan is valid until the end of the school year, 15 July 2027. To be checked with the commune."
   },
   "calendrier": {
     "titre": "Add to a calendar",
