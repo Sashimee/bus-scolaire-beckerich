@@ -30,25 +30,30 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   `changement-campus` du 2026-12-21 au 2027-01-31 avec jours par trajet partiel, heures
   SEA hors bornes signalées sans réécriture. Suites : #56 (avis : stabilité, ordre,
   tests ; avant T15), #54 (ajustement SEA silencieux au changement de cycle), #55 (perf).
-- **Fusionnées le 2026-12-22** : #58 (#51, plan du serveur choisi par date) → 31c8704,
-  #60 (#42, perturbation à arrêt inconnu) → a7a9006, #59 (#56, avis du campus stable)
-  → 89bb8ed. Suites : #61 (éditeur : 409 sans issue), #63 (tests et sens de
-  `jourDEcoleDuCampus`).
-- **En cours (2 agents)** : PR #62 (#61, developpeur-serveur) — porte auditeur-serveur
-  en ÉCHEC sur une confirmation périmée (`remplacerPlanDu` vérifié atomiquement), en
-  correction ; #49 (developpeur-interface, agenda Google et `.ics` coupés au changement
-  de plan, identifiants stables).
-- **À solder avant T15** (liste sur #30) : #62/#61, #49, #52 (onglet ouvert à minuit garde
-  l'ancien plan), #63. #48 (termes pt) : basse priorité.
-- Next : porte et fusion de #62 ; #49 → portes (gardien-donnees-familles, auditeur-moteur) ;
-  #52 ; #63 ; T03 (#23) ; T14 (#29, banc — créneau Orchestrator ; réserve : fiche du foyer
-  sur une page A4 avec 3 enfants) ; T15 (#30, **en production le 2026-12-30 au plus tard**).
+- **Fusionnées le 2026-12-22** : #58 (#51) → 31c8704, #60 (#42) → a7a9006, #59 (#56)
+  → 89bb8ed, #62 (#61, `remplacerPlanDu` vérifié sous verrou) → 6c2431b, #66 (#49, agenda
+  Google et `.ics` coupés au changement de plan, identifiants stables, événements périmés
+  retirés) → 305d55d, #68 (#63, jour d'école du campus = jour de cours) → 19d3692.
+  Suites : #65 (éditeur, publication concurrente), #69 (suites de #66).
+- **En cours (2 agents)** : PR #67 (#52, plan du jour vivant à minuit) — porte
+  auditeur-moteur PASSÉE au 2e tour, dernier test demandé (`FournisseurFoyer` à minuit,
+  `Semaine` sur la date du foyer) avant fusion ; T03 (#23, developpeur-serveur) —
+  scripts de sauvegarde et restauration, service dans `compose.deploiement.yaml`,
+  restauration éprouvée en local, côté dépôt seulement.
+- **Next** : fusionner #67, fermer #52 → message « ready for T14 bench » à l'Orchestrator
+  (créneau quand la charge 1 min < 8) → T14 (#29, banc : continuité des foyers sans
+  `setFixedTime`, fiche A4 à 3 enfants, minuit, avis du campus, page Agenda ; répondre
+  « slot free » à la fin) → T15 (#30, **en production le 2026-12-30 au plus tard**).
+  #48 (termes pt), #54, #55 : après T15.
+- Repli décidé par l'agent (sur #30) : si R82 n'est pas faite le 2026-12-30, T15 part
+  avec la suppression d'événements Google désactivée (écritures seules).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 672ca25, `dev` = 89bb8ed. PR ouvertes : #62. Issues ouvertes avant T15 : #49 #52 #61 #63.
+- `main` = 672ca25, `dev` = 19d3692. PR ouverte : #67. Issues ouvertes avant T15 : #52,
+  #23 (T03), #29 (T14), #30 (T15).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
@@ -60,8 +65,11 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## Blockers
 
-- Waiting on Alex: accès à la VPS ou au conteneur `bus-postgres` de production pour la
-  sauvegarde (#23) si le jeton Dokploy ne suffit pas.
+- Waiting on Alex: R82 — vérifier la synchronisation Google Agenda avec un vrai compte
+  (recette de 10 min dans `docs/plan.md`) avant T15 ; elle supprime des événements dans
+  l'agenda des familles.
+- Waiting on Alex: activer la sauvegarde de la base en production et y éprouver une
+  restauration (#23 ; la liste sera dans `docs/deploiement.md` une fois la PR fusionnée).
 - Les heures intermédiaires de l'aller bus 3 ne sont pas publiées : incertitude déclarée,
   à confirmer auprès de la commune.
 
