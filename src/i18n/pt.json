@@ -326,7 +326,8 @@
     "depart-midi-vendredi-hall-sportif": "O plano anterior indicava uma partida do pavilhão desportivo à sexta-feira; o de 2026/2027 já não o diz. A aplicação segue o plano em vigor: partida da escola de Noerdange. A confirmar junto do município.",
     "aller-3-horaires-non-publies": "O plano oficial só publica a hora de partida do «Aller Bus 3» em Huttange, não as horas de passagem no campus, em Elvange e em Noerdange. A aplicação não as adivinha. A confirmar junto do município.",
     "huttange-aller-1-tous-cycles": "O plano anterior reservava a paragem de Huttange do «Aller Bus 1» às crianças do ciclo 3; o plano do campus já não o diz. A aplicação abre-a portanto a todos os ciclos. A confirmar junto do município.",
-    "fin-de-validite-non-publiee": "A brochura anuncia uma segunda fase do campus sem indicar a data. A aplicação considera este plano válido até ao fim do ano letivo, a 15 de julho de 2027. A confirmar junto do município."
+    "fin-de-validite-non-publiee": "A brochura anuncia uma segunda fase do campus sem indicar a data. A aplicação considera este plano válido até ao fim do ano letivo, a 15 de julho de 2027. A confirmar junto do município.",
+    "reglement-transport-non-publie-en-ligne": "O plano oficial remete para o novo regulamento do transporte escolar (brochura 2026/2027), mas, tanto quanto sabemos, o município não o publica num endereço estável na Internet. A aplicação não o copia nem o resume: só o texto oficial faz fé. A confirmar junto do município."
   },
   "calendrier": {
     "titre": "Adicionar a um calendário",
@@ -470,6 +471,7 @@
   "limites": {
     "titre": "O que este site sabe fazer, e o que não sabe",
     "intro": "Este site é uma ferramenta de conveniência. Não substitui o plano oficial e não garante nada. Eis os seus limites, em concreto.",
+    "reglementLien": "Novo regulamento do transporte escolar: páginas {debut} a {fin} da brochura 2026/2027 (texto oficial, não copiado)",
     "marcheTitre": "Os tempos a pé são estimativas",
     "marcheCorps": "A distância é calculada em linha reta e depois aumentada em um terço para ter em conta o traçado das ruas, a 4,5 km/h. O site não conhece os passeios, os declives nem as travessias. Preveja uma margem.",
     "arretsTitre": "Algumas posições de paragens são aproximadas",

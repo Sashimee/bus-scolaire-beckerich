@@ -82,6 +82,14 @@ describe('le plan du campus, valable dès le 2027-01-04', () => {
       expect(service.arrets.slice(1).map((a) => a.heure)).toEqual([null, null, null])
     }
   })
+
+  it('renvoie au règlement du transport par ses pages, sans en porter le texte', () => {
+    const plan = planCampus as unknown as Plan
+    const { debut, fin } = plan.source.reglement!
+    expect(Number.isInteger(debut) && Number.isInteger(fin) && debut <= fin).toBe(true)
+    expect(JSON.stringify(plan)).not.toMatch(/système de points|sanction/i)
+    expect(plan.incertitudes.map((i) => i.id)).toContain('reglement-transport-non-publie-en-ligne')
+  })
 })
 
 describe('structure', () => {
