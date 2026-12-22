@@ -322,7 +322,11 @@
   },
   "incertitudes": {
     "titre": "Vom offiziellen Plan nicht geklärt",
-    "depart-midi-vendredi-hall-sportif": "Der vorherige Plan nannte freitags eine Abfahrt an der Sporthalle; der Plan 2026/2027 sagt das nicht mehr. Die Anwendung folgt dem geltenden Plan: Abfahrt an der Schule Noerdange. Bei der Gemeinde nachzufragen."
+    "nouveau-campus-janvier-2027": "Die Broschüre 2026/2027 kündigt zur Eröffnung des Campus im Januar 2027 neue Fahrzeiten und Strecken an, ohne sie zu veröffentlichen. Die Anwendung hält diesen Plan bis zum 18. Dezember 2026 für gültig und erklärt ihn danach für veraltet. Bei der Gemeinde nachzufragen.",
+    "depart-midi-vendredi-hall-sportif": "Der vorherige Plan nannte freitags eine Abfahrt an der Sporthalle; der Plan 2026/2027 sagt das nicht mehr. Die Anwendung folgt dem geltenden Plan: Abfahrt an der Schule Noerdange. Bei der Gemeinde nachzufragen.",
+    "aller-3-horaires-non-publies": "Der offizielle Plan nennt für den „Aller Bus 3“ nur die Abfahrtszeit in Huttange, nicht die Zeiten am Campus, in Elvange und in Noerdange. Die Anwendung errät sie nicht. Bei der Gemeinde nachzufragen.",
+    "huttange-aller-1-tous-cycles": "Der vorherige Plan behielt die Haltestelle Huttange des „Aller Bus 1“ den Kindern des Zyklus 3 vor; der Campus-Plan sagt das nicht mehr. Die Anwendung öffnet sie deshalb allen Zyklen. Bei der Gemeinde nachzufragen.",
+    "fin-de-validite-non-publiee": "Die Broschüre kündigt eine zweite Phase des Campus an, ohne Datum. Die Anwendung nimmt an, dass dieser Plan bis zum Ende des Schuljahres am 15. Juli 2027 gilt. Bei der Gemeinde nachzufragen."
   },
   "calendrier": {
     "titre": "Zum Kalender hinzufügen",

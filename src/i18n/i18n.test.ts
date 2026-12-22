@@ -98,3 +98,28 @@ describe('dictionnaires de traduction', () => {
     }
   })
 })
+
+describe('incertitudes des plans', () => {
+  // Trajets.tsx affiche `incertitudes.<id>` ; une clé absente retombe sur la clé brute,
+  // que le parent lirait à la place du doute qu'elle devait lui expliquer.
+  const plans = import.meta.glob<{ incertitudes?: { id: string }[] }>('../data/plan-*.json', {
+    eager: true,
+    import: 'default',
+  })
+  const dictionnaires = { fr, ...AUTRES }
+
+  it('trouve au moins un plan à contrôler', () => {
+    expect(Object.keys(plans).length).toBeGreaterThan(0)
+  })
+
+  for (const [fichier, plan] of Object.entries(plans)) {
+    it(`${fichier} : chaque incertitude a un texte dans les cinq langues`, () => {
+      const manquantes = (plan.incertitudes ?? []).flatMap(({ id }) =>
+        Object.entries(dictionnaires)
+          .filter(([, dico]) => !chemins(dico).has(`incertitudes.${id}`))
+          .map(([langue]) => `${langue}.json → incertitudes.${id}`),
+      )
+      expect(manquantes).toEqual([])
+    })
+  }
+})
