@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   cycleSansBus,
   cycles,
@@ -117,5 +117,62 @@ describe('incertitude : le plan en vigueur à la date passe en premier', () => {
 
     expect(incertitude(id, '2027-01-04')?.question).toBe('Version du campus')
     expect(incertitude(id, '2027-01-03')?.question).toBe(avant.incertitudes[0].question)
+  })
+})
+
+describe('version des corrections d’arrêts : elle ne bouge que si l’effet change', () => {
+  const charger = async () => {
+    vi.resetModules()
+    return import('./donnees')
+  }
+  const A = { arret: 'huttange', coord: [49.8, 6.1] as [number, number] }
+  const B = { arret: 'beckerich-fraiheetsbam', coord: [49.7, 5.9] as [number, number] }
+
+  it('la première application change la version, même sans correction', async () => {
+    const d = await charger()
+    const v0 = d.versionCorrectionsArrets()
+    d.appliquerCorrectionsArrets([])
+    expect(d.versionCorrectionsArrets()).not.toBe(v0)
+  })
+
+  it('des corrections identiques en contenu, rechargées, laissent la version', async () => {
+    const d = await charger()
+    d.appliquerCorrectionsArrets([A, B])
+    const v = d.versionCorrectionsArrets()
+    d.appliquerCorrectionsArrets([{ ...A, coord: [...A.coord] }, { ...B, coord: [...B.coord] }])
+    expect(d.versionCorrectionsArrets()).toBe(v)
+  })
+
+  it('un autre ordre pour des arrêts distincts ne change rien', async () => {
+    const d = await charger()
+    d.appliquerCorrectionsArrets([A, B])
+    const v = d.versionCorrectionsArrets()
+    d.appliquerCorrectionsArrets([B, A])
+    expect(d.versionCorrectionsArrets()).toBe(v)
+  })
+
+  it('un arrêt cité deux fois : l’ordre décide du résultat, donc de la version', async () => {
+    const d = await charger()
+    const A2 = { arret: A.arret, coord: [50, 6.2] as [number, number] }
+    d.appliquerCorrectionsArrets([A, A2])
+    const v = d.versionCorrectionsArrets()
+    d.appliquerCorrectionsArrets([A2, A])
+    expect(d.versionCorrectionsArrets()).not.toBe(v)
+  })
+
+  it('une coordonnée modifiée change la version', async () => {
+    const d = await charger()
+    d.appliquerCorrectionsArrets([A])
+    const v = d.versionCorrectionsArrets()
+    d.appliquerCorrectionsArrets([{ ...A, coord: [49.8, 6.11] }])
+    expect(d.versionCorrectionsArrets()).not.toBe(v)
+  })
+
+  it('retirer toutes les corrections change la version', async () => {
+    const d = await charger()
+    d.appliquerCorrectionsArrets([A])
+    const v = d.versionCorrectionsArrets()
+    d.appliquerCorrectionsArrets([])
+    expect(d.versionCorrectionsArrets()).not.toBe(v)
   })
 })
