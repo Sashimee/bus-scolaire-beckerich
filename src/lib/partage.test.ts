@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { decoderFoyer, encoderFoyer, foyerDepuisUrl, lienPartage } from './partage'
-import { contexteEnfant, trajetsDuJour } from './plan'
+import { aucunBus, contexteEnfant, trajetsDuJour } from './plan'
 import { JOURS } from './types'
 import type { Enfant, Foyer, Jour, RepasMidi, UsageBus } from './types'
+import { FOYERS_ARRETS_RETIRES } from './fixtures-etat/arrets-retires'
+import { LIENS_HISTORIQUES } from './fixtures-etat/liens'
+import { arret } from './donnees'
 
 const grille = <T,>(valeur: T) =>
   Object.fromEntries(JOURS.map((j) => [j, valeur])) as Record<Jour, T>
@@ -314,4 +317,78 @@ describe('un lien qui porte un cycle sans transport scolaire', () => {
       expect(trajetsDuJour(ctx, jour).trajets, jour).toEqual([])
     }
   })
+})
+
+describe('liens envoyés par les versions antérieures', () => {
+  for (const lien of LIENS_HISTORIQUES) {
+    describe(`version ${lien.version}, produite par ${lien.commit}`, () => {
+      const relu = () => foyerDepuisUrl(`#partage=${lien.code}`)!
+
+      it('s’ouvre sur la même adresse', () => {
+        expect(relu().adresse).toEqual(lien.adresse)
+      })
+
+      it('retrouve chaque enfant avec son prénom et son cycle', () => {
+        expect(relu().enfants.map((e) => [e.prenom, e.cycle])).toEqual(
+          lien.enfants.map((e) => [e.prenom, e.cycle]),
+        )
+      })
+
+      it('retrouve la semaine de chaque enfant : repas, bus, heures, adresses', () => {
+        relu().enfants.forEach((e, i) => {
+          const attendu = lien.enfants[i]
+          expect(e.repas).toEqual(attendu.repas)
+          expect(e.bus).toEqual(attendu.bus)
+          expect(e.dillendappDepuis).toEqual(attendu.dillendappDepuis)
+          expect(e.dillendappJusqua).toEqual(attendu.dillendappJusqua)
+          expect(e.adresses).toEqual(attendu.adresses)
+        })
+      })
+
+      it('garde les inscriptions au Dillendapp que le lien impliquait', () => {
+        expect(
+          relu().enfants.map((e) => ({ midi: e.periscolaireMidi, horsMidi: e.periscolaireHorsMidi })),
+        ).toEqual(lien.enfants.map((e) => e.inscriptions))
+      })
+
+      it('se réencode sans rien perdre dans le format actuel', () => {
+        // Le décodeur rend aussi la case périmée `periscolaire`, que seules les deux
+        // inscriptions qui la remplacent réencodent : on la retire des deux côtés.
+        const sansCasePerimee = (f: Foyer) => ({
+          ...f,
+          enfants: f.enfants.map(({ periscolaire: _, ...e }) => e),
+        })
+        const foyer = relu()
+        expect(sansCasePerimee(decoderFoyer(encoderFoyer(foyer))!)).toEqual(sansCasePerimee(foyer))
+      })
+    })
+  }
+})
+
+describe('liens qui dépendent d’un arrêt que le plan du campus 2027 retire', () => {
+  for (const { arret: retire, foyer } of FOYERS_ARRETS_RETIRES) {
+    it(`garde tous les enfants et leur semaine — ${retire.id}`, () => {
+      const relu = decoderFoyer(encoderFoyer(foyer))!
+      expect(relu.enfants.map((e) => [e.prenom, e.cycle])).toEqual(
+        foyer.enfants.map((e) => [e.prenom, e.cycle]),
+      )
+      let enfantsEnBus = 0
+      for (const e of relu.enfants) {
+        const ctx = contexteEnfant(e, relu.adresse!)
+        expect(ctx, e.prenom).not.toBeNull()
+        const trajets = JOURS.flatMap((jour) => trajetsDuJour(ctx!, jour).trajets)
+        if (trajets.length > 0) enfantsEnBus++
+        for (const t of trajets) {
+          expect(() => arret(t.depart.arret.id)).not.toThrow()
+          expect(() => arret(t.arrivee.arret.id)).not.toThrow()
+        }
+        // Un enfant qui habite à côté de son école marche : zéro trajet est alors juste.
+        if (!aucunBus(ctx!) && JOURS.some((j) => (e.bus?.[j] ?? 'aller-retour') !== 'aucun')) {
+          expect(trajets.length, e.prenom).toBeGreaterThan(0)
+        }
+      }
+      // Sans quoi le foyer ne passerait plus par l'arrêt retiré, et le test ne prouverait rien.
+      expect(enfantsEnBus).toBeGreaterThan(0)
+    })
+  }
 })
