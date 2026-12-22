@@ -20,23 +20,28 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - **/loop autonome lancé le 2026-12-22** (Orchestrator) : décisions tranchées par l'agent,
   notées « decided-by-agent, Alex may revise » dans l'issue ou la PR ; au plus 2 agents ;
   travail lourd seulement quand la charge ≤ 12.
-- **Vague 0 presque faite (2026-12-22)** : T01 + T02 (#40 → 8e292f9), T10 (#41 → f9d6241),
-  T04 (#44 → fce66a6) fusionnées dans `dev`, issues #21 #22 #24 #25 closes à la main
-  (`Closes` ne joue que sur `main`). Portes : auditeur-serveur PASS (mineurs corrigés),
-  banc-navigateur PASS partiel — **réserve** : la continuité des foyers sous le *nouveau*
-  bundle n'est pas prouvée (horloge figée du banc) → à rejouer sans `setFixedTime` au banc
-  de T15. Ce que T12 doit protéger : commentaire sur #27.
-- Trouvailles à solder **avant T15** : #42 (perturbation → arrêt inconnu → page blanche),
-  #43 (cache d'horaires ancien masque le plan 2027).
-- Next : T11 (#26, releveur-brochure) et T13 (#28, developpeur-interface) — débloquées ;
-  T03 (#23, sauvegarde — accès prod) ; puis T12 → T14 → T15 (**en production le
-  2026-12-30 au plus tard**, rentrée le 2027-01-04).
+- **Vague 0 faite sauf T03** : T01 + T02 (#40), T10 (#41), T04 (#44) dans `dev`.
+  Réserve du banc #40 : continuité des foyers sous le *nouveau* bundle à rejouer sans
+  `setFixedTime` au banc de T14/T15.
+- **Vague 1** : T11 (#47 → 92f25fa) et T13 (#46 → 9820c6c) fusionnées, #26 #28 closes.
+  **T12 en cours : PR #50** (`feat/27-moteur-campus`, `Closes #27 #43`). Portes
+  auditeur-moteur et gardien-donnees-familles : FAIL aux tours 1 à 3, corrections du tour 4
+  en cours. Décisions de l'agent (à revoir par Alex) dans les commentaires de #50 : marche
+  vers l'école bornée à 10 min et seulement sous le plan du campus, avis
+  `changement-campus` du 2026-12-21 au 2027-01-31, heures SEA hors bornes signalées sans
+  réécriture.
+- **À solder avant T15** (liste sur #30) : #42 (perturbation → page blanche), #49 (agenda
+  Google **et** `.ics` figés sur l'ancien plan), #51 (serveur : plan figé au démarrage —
+  repli : redémarrer `bus-api` le 2027-01-04), #52 (onglet ouvert à minuit garde l'ancien
+  plan). #48 (termes pt) : basse priorité.
+- Next : fusionner #50 quand les deux portes passent ; T03 (#23) ; #42 #49 #51 ; T14 (#29,
+  banc — créneau Orchestrator) ; T15 (#30, **en production le 2026-12-30 au plus tard**).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 672ca25, `dev` = fce66a6. Aucune PR ouverte.
+- `main` = 672ca25, `dev` = 9820c6c. PR ouverte : #50 (T12).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
