@@ -970,6 +970,19 @@ describe('jourDEcoleDuCampus : un jour de cours du plan du campus, quel que soit
     ])
   })
 
+  it('quand le campus ne dessert plus l’adresse, l’avis manque mais le jour reste un jour d’école', () => {
+    // Décidé : « jour d'école » dit ce que le plan du campus prévoit pour le cycle, pas
+    // ce que l'application sait calculer. Sans contexte de comparaison, aucun avis, et la
+    // valeur reste posée plutôt que retombée sur « non posée ».
+    const sansBus = structuredClone(planAu(APRES_CAMPUS))
+    sansBus.lignes = []
+    remplacerPlan(sansBus)
+
+    const journees = semaineAu(sansSeaSansBusLeMercredi, '2026-12-21')
+    expect(changementDeLaSemaine(journees)).toBeUndefined()
+    expect(valeurs(journees)).toEqual([true, true, true, true, true])
+  })
+
   it('un jour sans cours dans le plan du campus n’est pas un jour d’école, même avec des trajets', () => {
     const q = structuredClone(planAu(APRES_CAMPUS))
     q.horairesEcole.jours.matin = q.horairesEcole.jours.matin.filter((j) => j !== 'vendredi')

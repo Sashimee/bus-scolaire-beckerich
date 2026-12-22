@@ -2,7 +2,7 @@
  * Amorçage du plan de référence (lot 25).
  *
  * Le plan est embarqué dans le bundle (graine et repli hors ligne) ; s'il en existe un
- * publié en base, on l'adopte AVANT le montage de React, en remplaçant le binding vivant
+ * publié en base, on l'adopte AVANT le montage de React, en remplaçant la liste vivante
  * de `donnees.ts`. Toutes les lectures du plan étant postérieures au montage, elles
  * voient alors la bonne version, sans qu'aucune signature du moteur ne change.
  *

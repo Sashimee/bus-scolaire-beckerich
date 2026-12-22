@@ -3,7 +3,7 @@ import {
   arretEcoleDuCycle,
   arrets,
   cyclesProposes,
-  plan,
+  planAu,
   remplacerPlan,
   siteDuCycle,
 } from './donnees'
@@ -19,6 +19,8 @@ import { distanceMarche, tempsMarche } from './distance'
 import type { Adresse, Cycle, Enfant, Jour, RepasMidi, SensAdresse, TypeTrajet } from './types'
 import { JOURS } from './types'
 import { PLAN_ACTUEL } from './dates-test'
+
+const plan = planAu(PLAN_ACTUEL)
 
 /** Fabrique un enfant dont le repas de midi est le même tous les jours. */
 function enfant(cycle: Cycle, repas: RepasMidi, prenom = 'Test'): Enfant {
@@ -73,11 +75,11 @@ describe('répartition des cycles', () => {
 
 describe('rythme scolaire', () => {
   it("n'a cours l'après-midi que les lundi, mercredi et vendredi", () => {
-    expect(coursApresMidi('lundi')).toBe(true)
-    expect(coursApresMidi('mercredi')).toBe(true)
-    expect(coursApresMidi('vendredi')).toBe(true)
-    expect(coursApresMidi('mardi')).toBe(false)
-    expect(coursApresMidi('jeudi')).toBe(false)
+    expect(coursApresMidi('lundi', '2026-10-05')).toBe(true)
+    expect(coursApresMidi('mercredi', '2026-10-05')).toBe(true)
+    expect(coursApresMidi('vendredi', '2026-10-05')).toBe(true)
+    expect(coursApresMidi('mardi', '2026-10-05')).toBe(false)
+    expect(coursApresMidi('jeudi', '2026-10-05')).toBe(false)
   })
 })
 

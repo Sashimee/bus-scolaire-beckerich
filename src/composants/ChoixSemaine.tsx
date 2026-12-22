@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
-import { coursApresMidi } from '../lib/plan'
+import { coursApresMidiAffiche } from '../lib/plan'
 import type { BorneHeure } from '../lib/plan'
 import { reponseUniforme } from '../lib/moments'
 import type { Jour } from '../lib/types'
@@ -27,7 +27,7 @@ export function NomDuJour({ jour, id }: { jour: Jour; id?: string }) {
   return (
     <span className="grille-semaine__nom" id={id}>
       {t(`jours.${jour}`)}
-      {!coursApresMidi(jour, date) && <small>{t('repas.sansCoursApresMidi')}</small>}
+      {!coursApresMidiAffiche(jour, date) && <small>{t('repas.sansCoursApresMidi')}</small>}
     </span>
   )
 }

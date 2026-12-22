@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useT } from '../i18n'
-import { usePlanDuJour } from '../horloge'
+import { useDateDuJour } from '../horloge'
+import { planAu } from '../lib/donnees'
+import { depuisIso } from '../lib/calendrier'
 import { planPerime } from '../lib/affichage'
 import { accepterAvertissement, avertissementAccepte } from '../lib/stockage'
 import { AvertissementInitial } from './AvertissementInitial'
@@ -28,7 +30,8 @@ import { ReceptionPartage, usePartageRecu } from './ReceptionPartage'
  * de geste.
  */
 export function PileBandeaux() {
-  const plan = usePlanDuJour()
+  const date = useDateDuJour()
+  const plan = planAu(date)
   const { t, langueChoisie } = useT()
   const [avertissementVu, setAvertissementVu] = useState(avertissementAccepte)
   const partage = usePartageRecu()
@@ -52,7 +55,7 @@ export function PileBandeaux() {
     <>
       {/* Bandeaux fins, pleine largeur, collés sous l'en-tête. */}
       <BandeauVersion />
-      {planPerime() && (
+      {planPerime(depuisIso(date)) && (
         <div className="bandeau" role="status">
           <div className="bandeau__interne">
             <strong aria-hidden="true">⚠</strong>

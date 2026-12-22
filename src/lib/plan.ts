@@ -505,8 +505,14 @@ export function coursCeJour(jour: Jour, date: string): boolean {
 
 /** Y a-t-il cours l'après-midi ce jour-là ? Les jours sont les mêmes pour tous les
  *  cycles, seules les heures diffèrent d'un site à l'autre. */
-export function coursApresMidi(jour: Jour, date: string = isoDate(new Date())): boolean {
+export function coursApresMidi(jour: Jour, date: string): boolean {
   return planAu(date).horairesEcole.jours.apresMidi.includes(jour)
+}
+
+/** Idem pour ce jour de la semaine AFFICHÉE à partir du jour consulté : le samedi
+ *  2027-01-02, la semaine montrée est celle du campus, et son lundi n'a pas le plan de la veille. */
+export function coursApresMidiAffiche(jour: Jour, consultation: string): boolean {
+  return coursApresMidi(jour, isoDate(datesDeLaSemaine(depuisIso(consultation))[jour]))
 }
 
 /**

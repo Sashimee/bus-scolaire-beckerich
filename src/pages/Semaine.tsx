@@ -7,7 +7,7 @@ import { AvisChangement, EcoleTropLoinAPied, IncertitudesDuJour, JourneeTrajets 
 import { CarteTrajet } from '../composants/CarteTrajet'
 import { FicheImprimable } from '../composants/FicheImprimable'
 import { datesDeLaSemaine } from '../lib/calendrier'
-import { aucunBus, contexteDeLaSemaine, coursApresMidi, semaineEnfant } from '../lib/plan'
+import { aucunBus, contexteDeLaSemaine, coursApresMidiAffiche, semaineEnfant } from '../lib/plan'
 import { matinDuJour, midiDuJour, soirDuJour } from '../lib/moments'
 import { changementDeLaSemaine, distanceLisible, nomArret } from '../lib/affichage'
 import { siteDuCycle, transportALaDemande } from '../lib/donnees'
@@ -213,11 +213,11 @@ export function Semaine() {
                 {matinDuJour(enfant, jour) !== 'bus' && (
                   <span className="etiquette">{t(`matin.${matinDuJour(enfant, jour)}Court`)}</span>
                 )}
-                {coursApresMidi(jour, date) && midiDuJour(enfant, jour) !== 'maison' && (
+                {coursApresMidiAffiche(jour, date) && midiDuJour(enfant, jour) !== 'maison' && (
                   <span className="etiquette">{t(`midi.${midiDuJour(enfant, jour)}Court`)}</span>
                 )}
-                {soirDuJour(enfant, jour) !== 'bus' && (
-                  <span className="etiquette">{t(`soir.${soirDuJour(enfant, jour)}Court`)}</span>
+                {soirDuJour(enfant, jour, date) !== 'bus' && (
+                  <span className="etiquette">{t(`soir.${soirDuJour(enfant, jour, date)}Court`)}</span>
                 )}
               </span>
             </div>

@@ -9,9 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { chargerFoyer, enfantCalqueSur, enfantVierge, enregistrerFoyer } from './lib/stockage'
-import { useMaintenant } from './horloge'
-import { isoDate } from './lib/calendrier'
-import { maintenantSimule } from './lib/simulation'
+import { useDateDuJour } from './horloge'
 import { ajusterDillendapp, contexteEnfant, type ContexteEnfant } from './lib/plan'
 import {
   avecHeureMatin,
@@ -80,9 +78,7 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
   const [theme, setThemeEtat] = useState<Theme>(themeInitial)
   // Une correction de position d'arrêt doit relancer le calcul des trajets.
   const { versionArrets } = useUrgences()
-  // L'horloge fait changer le jour à minuit sans rechargement ; la simulation est relue à chaque rendu.
-  useMaintenant()
-  const date = isoDate(maintenantSimule())
+  const date = useDateDuJour()
 
   useEffect(() => {
     enregistrerFoyer(foyer)
@@ -163,10 +159,10 @@ export function FournisseurFoyer({ children }: { children: ReactNode }) {
       definirMatin: (id, jours, choix) =>
         majEnfant(id, (e) => avecMatin(e, jours, choix, contextes.get(id) ?? null)),
 
-      definirMidi: (id, jours, choix) => majEnfant(id, (e) => avecMidi(e, jours, choix)),
+      definirMidi: (id, jours, choix) => majEnfant(id, (e) => avecMidi(e, jours, choix, date)),
 
       definirSoir: (id, jours, choix) =>
-        majEnfant(id, (e) => avecSoir(e, jours, choix, contextes.get(id) ?? null)),
+        majEnfant(id, (e) => avecSoir(e, jours, choix, contextes.get(id) ?? null, date)),
 
       definirHeureMatin: (id, jours, heure) =>
         majEnfant(id, (e) => avecHeureMatin(e, jours, heure)),

@@ -108,30 +108,18 @@ export function ecoleAPiedMaxMinutesDeclaree(): number | undefined {
 }
 
 /**
- * Le plan du jour où il a été calculé (chargement, ou dernier remplacement) : FIGÉ au-delà.
- * Un onglet ouvert à minuit le garderait, d'où l'interdiction de le lire dans l'interface
- * (`usePlanDuJour`) comme dans le moteur (`planAu(date)`).
- *
- * Il ne subsiste que pour `agenda/evenements.ts`, que le chantier #49 réécrit : il
- * disparaîtra avec lui. `donnees.test.ts` interdit à tout autre fichier de le lire.
- */
-export let plan: Plan = planAu(aujourdhuiIso())
-
-/**
  * Remplace le plan de même date de début, ou en ajoute un. Appelé au démarrage, avant le
  * montage : la version publiée l'emporte sur celle du paquet, mais seulement sur sa
  * propre période — publier un plan 2025/2026 ne masque pas celui du campus.
  */
 export function remplacerPlan(nouveau: Plan): void {
   plans = [...plans.filter((p) => p.valideDu !== nouveau.valideDu), nouveau]
-  plan = planAu(aujourdhuiIso())
 }
 
 /** Revient aux plans du paquet : le serveur dit qu'aucun plan n'est publié, un plan gardé
  *  en cache sur l'appareil ne fait donc plus autorité. */
 export function restaurerPlansEmbarques(): void {
   plans = [...plansEmbarques]
-  plan = planAu(aujourdhuiIso())
 }
 
 export const arrets: Arret[] = (arretsJson as unknown as { arrets: Arret[] }).arrets
@@ -294,7 +282,7 @@ export function horairesDuCycle(
 /** L'incertitude déclarée dans un plan connu, si elle existe. Le plan d'aujourd'hui est
  *  consulté en premier : un identifiant peut se retrouver d'un plan à l'autre. */
 export function incertitude(id: string) {
-  for (const p of [plan, ...plans]) {
+  for (const p of [planAu(aujourdhuiIso()), ...plans]) {
     const trouvee = p.incertitudes.find((i) => i.id === id)
     if (trouvee) return trouvee
   }
