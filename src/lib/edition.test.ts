@@ -104,15 +104,15 @@ describe('publierPlan, plan d’une autre période', () => {
     await expect(publierPlan(session, {}, 'x')).rejects.toMatchObject({ motif: 'conflit' })
   })
 
-  it('n’envoie « remplacerAutrePlan » que sur confirmation', async () => {
+  it('n’envoie « remplacerPlanDu » que sur confirmation, avec la date lue', async () => {
     const envoyer = repond(200, { ok: true })
     vi.stubGlobal('fetch', envoyer)
 
     await publierPlan(session, { a: 1 }, 'x')
-    await publierPlan(session, { a: 1 }, 'x', true)
+    await publierPlan(session, { a: 1 }, 'x', '2025-09-15')
 
     const corps = envoyer.mock.calls.map((a) => JSON.parse(a[1].body as string))
-    expect(corps[0]).not.toHaveProperty('remplacerAutrePlan')
-    expect(corps[1].remplacerAutrePlan).toBe(true)
+    expect(corps[0]).not.toHaveProperty('remplacerPlanDu')
+    expect(corps[1].remplacerPlanDu).toBe('2025-09-15')
   })
 })

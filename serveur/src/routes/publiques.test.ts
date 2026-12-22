@@ -73,7 +73,17 @@ describe.skipIf(!avecBase)('lectures publiques', () => {
     })
 
     describe("plan embarqué choisi à la date d'Europe/Luxembourg", () => {
-      afterEach(() => vi.useRealTimers())
+      // Le conteneur de production est en UTC : on l'épingle pour que le test garde son
+      // pouvoir de discrimination sur un poste réglé à l'heure de Luxembourg.
+      const fuseauInitial = process.env.TZ
+      beforeEach(() => {
+        process.env.TZ = 'UTC'
+      })
+      afterEach(() => {
+        vi.useRealTimers()
+        if (fuseauInitial === undefined) delete process.env.TZ
+        else process.env.TZ = fuseauInitial
+      })
 
       // Seule `Date` est simulée : le pilote de la base a besoin des vrais minuteurs.
       const horlogeA = (instant: string) => {

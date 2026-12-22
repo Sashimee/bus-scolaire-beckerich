@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import { useBlocageRechargement } from '../rechargement-contexte'
 import { plan } from '../lib/donnees'
-import { nomArretParId } from '../lib/affichage'
+import { dateLisible, nomArretParId } from '../lib/affichage'
 import { validerPlan, type Probleme } from '../lib/validation'
 import { ErreurEdition, publierPlan, type MotifEdition, type PlanAutrePeriode } from '../lib/edition'
 import type { SessionCompte } from '../lib/comptes'
@@ -39,7 +39,8 @@ export function EditeurHoraires({
   /** Injectable pour les tests ; en production, l'appel réel au serveur. */
   publier?: typeof publierPlan
 }) {
-  const { t } = useT()
+  const { t, langue } = useT()
+  const encartAutrePeriode = useRef<HTMLDivElement>(null)
 
   const [ligneId, setLigneId] = useState(plan.lignes[0]?.id ?? '')
   const [retouches, setRetouches] = useState<Retouche[]>([])
@@ -49,6 +50,12 @@ export function EditeurHoraires({
   const [publie, setPublie] = useState(false)
   /** Renseigné quand le serveur refuse d'écraser un plan d'une autre période, en attente du choix de l'agent. */
   const [autrePeriode, setAutrePeriode] = useState<PlanAutrePeriode | null>(null)
+
+  // Le refus apparaît sous le bouton, parfois hors de l'écran : sans le focus, un lecteur
+  // d'écran n'apprendrait jamais que la publication attend une réponse.
+  useEffect(() => {
+    if (autrePeriode) encartAutrePeriode.current?.focus()
+  }, [autrePeriode])
 
   useBlocageRechargement(retouches.length > 0 && !publie, 'commune-horaires')
 
@@ -91,7 +98,7 @@ export function EditeurHoraires({
 
   const invalides = retouches.filter((r) => !HEURE.test(r.apres))
 
-  const publier = async (remplacerAutrePlan = false) => {
+  const publier = async (remplacerPlanDu?: string) => {
     setOccupe(true)
     setMotif(null)
     setAutrePeriode(null)
@@ -111,7 +118,7 @@ export function EditeurHoraires({
         session,
         planModifie,
         retouches.map((r) => `${r.arret} ${r.avant ?? '—'}→${r.apres}`).join(', '),
-        remplacerAutrePlan,
+        remplacerPlanDu,
       )
       setPublie(true)
       setRetouches([])
@@ -252,26 +259,34 @@ export function EditeurHoraires({
         )}
 
         {autrePeriode && (
-          <div className="encart encart--attention pile pile--serre" role="alertdialog" aria-labelledby="autre-periode-titre">
+          <div
+            ref={encartAutrePeriode}
+            tabIndex={-1}
+            className="encart encart--attention pile pile--serre"
+            role="alertdialog"
+            aria-labelledby="autre-periode-titre"
+          >
             <div className="encart__titre" id="autre-periode-titre">
               {t('commune.autrePeriodeTitre')}
             </div>
             <p>
               {t('commune.autrePeriode', {
-                publie: autrePeriode.publieDepuis,
-                edite: autrePeriode.recu,
+                publie: dateLisible(autrePeriode.publieDepuis, langue),
+                edite: dateLisible(autrePeriode.recu, langue),
               })}
             </p>
+            <button type="button" className="bouton bouton--primaire" onClick={() => setAutrePeriode(null)}>
+              {t('commune.autrePeriodeRenoncer')}
+            </button>
             <button
               type="button"
-              className="bouton bouton--primaire"
+              className="bouton bouton--discret"
               disabled={occupe}
-              onClick={() => void publier(true)}
+              onClick={() => void publier(autrePeriode.publieDepuis)}
             >
-              {t('commune.autrePeriodeRemplacer', { publie: autrePeriode.publieDepuis })}
-            </button>
-            <button type="button" className="bouton bouton--discret" onClick={() => setAutrePeriode(null)}>
-              {t('commune.autrePeriodeRenoncer')}
+              {t('commune.autrePeriodeRemplacer', {
+                publie: dateLisible(autrePeriode.publieDepuis, langue),
+              })}
             </button>
           </div>
         )}

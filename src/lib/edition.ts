@@ -150,13 +150,13 @@ export async function publierPlan(
   session: SessionCompte,
   plan: unknown,
   resume: string,
-  remplacerAutrePlan = false,
+  remplacerPlanDu?: string,
 ): Promise<void> {
   await appeler('/edition/horaires', session, {
     methode: 'POST',
-    // Le drapeau ne part que sur confirmation : l'envoyer par défaut ôterait au serveur
-    // sa protection contre l'écrasement silencieux d'un plan d'une autre période.
-    corps: remplacerAutrePlan ? { plan, resume, remplacerAutrePlan: true } : { plan, resume },
+    // La date confirmée ne part que sur confirmation, et c'est celle que l'agent a LUE :
+    // si le plan publié a changé entre-temps, le serveur refuse de nouveau.
+    corps: remplacerPlanDu ? { plan, resume, remplacerPlanDu } : { plan, resume },
   })
 }
 

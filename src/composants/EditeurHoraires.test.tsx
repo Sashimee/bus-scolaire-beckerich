@@ -3,8 +3,8 @@
  *
  * Le serveur refuse (409 `plan-different-publie`) d'écraser en silence ce plan. L'éditeur
  * disait « Rechargez la page », ce qu'aucun rechargement ne résout : il doit nommer les
- * deux périodes, demander une confirmation, et ne renvoyer avec `remplacerAutrePlan`
- * qu'après elle.
+ * deux périodes, demander une confirmation, et ne renvoyer avec `remplacerPlanDu` (la
+ * date que l'agent a lue) qu'après elle.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
@@ -28,14 +28,15 @@ const monter = (publier: (...a: any[]) => Promise<void>) =>
     </FournisseurTraduction>,
   )
 
-const retoucherPremiereHeure = () => {
-  const champ = document.querySelector('input[type="time"]') as HTMLInputElement
-  const nouvelle = champ.value === '07:01' ? '07:02' : '07:01'
+const poserHeure = (rang: number, valeur: string) => {
+  const champ = document.querySelectorAll('input[type="time"]')[rang] as HTMLInputElement
   act(() => {
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(champ, nouvelle)
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(champ, valeur)
     champ.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
+
+const retoucherPremiereHeure = () => poserHeure(0, '03:33')
 
 const cliquer = async (nom: string | RegExp) => {
   await act(async () => {
@@ -49,8 +50,12 @@ const refus = new ErreurEdition('plan-different-publie', {
 })
 
 describe('plan publié d’une autre période', () => {
-  it('nomme les deux périodes, puis renvoie avec « remplacerAutrePlan » après confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+  // `confirm()` n'existe pas sous jsdom : sans ce double, le bouton « Publier » ne
+  // déclencherait jamais rien. C'est la confirmation d'avant l'envoi, pas la nôtre.
+  const accepterLaConfirmationNavigateur = () => vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+  it('nomme les deux périodes, puis renvoie la date lue après confirmation', async () => {
+    accepterLaConfirmationNavigateur()
     const publier = vi.fn().mockRejectedValueOnce(refus).mockResolvedValueOnce(undefined)
     monter(publier)
     retoucherPremiereHeure()
@@ -58,21 +63,21 @@ describe('plan publié d’une autre période', () => {
     await cliquer(fr.commune.publierPlan)
 
     expect(publier).toHaveBeenCalledTimes(1)
-    expect(publier.mock.calls[0][3]).toBe(false)
+    expect(publier.mock.calls[0][3]).toBeUndefined()
     expect(screen.getByText(fr.commune.autrePeriodeTitre)).toBeDefined()
-    expect(screen.getByText(/commence le 2025-09-15.*commence le 2027-01-04/)).toBeDefined()
+    expect(screen.getByText(/commence le 15 septembre 2025.*commence le 4 janvier 2027/)).toBeDefined()
     expect(screen.queryByText(fr.commune.erreur.conflit)).toBeNull()
 
-    await cliquer(/Oui, remplacer le plan du 2025-09-15/)
+    await cliquer(/Oui, remplacer le plan du 15 septembre 2025/)
 
     expect(publier).toHaveBeenCalledTimes(2)
-    expect(publier.mock.calls[1][3]).toBe(true)
+    expect(publier.mock.calls[1][3]).toBe('2025-09-15')
     expect(screen.getByText(fr.commune.planPublie)).toBeDefined()
     expect(screen.queryByText(fr.commune.autrePeriodeTitre)).toBeNull()
   })
 
   it('ne renvoie rien quand l’agent renonce', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    accepterLaConfirmationNavigateur()
     const publier = vi.fn().mockRejectedValue(refus)
     monter(publier)
     retoucherPremiereHeure()
@@ -82,5 +87,48 @@ describe('plan publié d’une autre période', () => {
 
     expect(publier).toHaveBeenCalledTimes(1)
     expect(screen.queryByText(fr.commune.autrePeriodeTitre)).toBeNull()
+  })
+
+  it('met le focus sur la demande et fait du refus le bouton principal', async () => {
+    accepterLaConfirmationNavigateur()
+    monter(vi.fn().mockRejectedValue(refus))
+    retoucherPremiereHeure()
+    await cliquer(fr.commune.publierPlan)
+
+    expect(document.activeElement).toBe(screen.getByRole('alertdialog'))
+    expect(screen.getByRole('button', { name: fr.commune.autrePeriodeRenoncer }).className).toContain(
+      'bouton--primaire',
+    )
+    expect(screen.getByRole('button', { name: /Oui, remplacer/ }).className).not.toContain('bouton--primaire')
+  })
+
+  it('retire la demande dès qu’une heure est retouchée : la confirmation ne vaut que pour ce qu’elle a montré', async () => {
+    accepterLaConfirmationNavigateur()
+    monter(vi.fn().mockRejectedValue(refus))
+    retoucherPremiereHeure()
+    await cliquer(fr.commune.publierPlan)
+    expect(screen.getByText(fr.commune.autrePeriodeTitre)).toBeDefined()
+
+    poserHeure(1, '09:09')
+
+    expect(screen.queryByText(fr.commune.autrePeriodeTitre)).toBeNull()
+  })
+
+  it('n’envoie qu’une publication quand on clique deux fois pendant l’attente', async () => {
+    accepterLaConfirmationNavigateur()
+    let finir!: () => void
+    const publier = vi.fn().mockReturnValue(new Promise<void>((ok) => (finir = ok)))
+    monter(publier)
+    retoucherPremiereHeure()
+
+    await cliquer(fr.commune.publierPlan)
+    const enCours = screen.getByRole('button', { name: fr.commun.chargement }) as HTMLButtonElement
+    expect(enCours.disabled).toBe(true)
+    await act(async () => {
+      enCours.click()
+    })
+
+    expect(publier).toHaveBeenCalledTimes(1)
+    await act(async () => finir())
   })
 })
