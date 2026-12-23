@@ -23,16 +23,24 @@ set -euo pipefail
 umask 077
 
 readonly NATURE="${1:-quotidienne}"
-readonly DIR="${DIR_SAUVEGARDES:-/sauvegardes}"
+readonly DIR="${DIR_SAUVEGARDES-/sauvegardes}"
 readonly GARDER_JOUR="${SAUVEGARDES_JOURNALIERES:-7}"
 readonly GARDER_SEMAINE="${SAUVEGARDES_HEBDOMADAIRES:-2}"
 readonly GARDER_DEPLOIEMENT="${SAUVEGARDES_AVANT_DEPLOIEMENT:-5}"
-readonly AGE_MAX_JOURS=14
+# 13 et non 14 : la purge ne tourne qu'au passage quotidien, donc une copie faite en
+# milieu de journée vit jusqu'à un jour de plus que le seuil ; 13 tient la promesse de 14.
+readonly AGE_MAX_JOURS=13
 
 echec() {
   echo "sauvegarde-base: ECHEC — $*" >&2
   exit 1
 }
+
+# Le plafond d'âge efface en masse : jamais sur un dossier vide, la racine ou le home.
+dir_nu="${DIR%/}"
+if [[ -z "$dir_nu" || "$dir_nu" == "${HOME:-}" || -z "${DIR//\//}" ]]; then
+  echec "DIR_SAUVEGARDES « $DIR » refusé : indiquer un dossier dédié aux sauvegardes (ni vide, ni /, ni \$HOME)."
+fi
 
 # Une rétention de 0 ferait effacer toutes les sauvegardes à chaque passage.
 for v in GARDER_JOUR GARDER_SEMAINE GARDER_DEPLOIEMENT; do
@@ -63,10 +71,10 @@ mkdir -p "$DIR/quotidien" "$DIR/avant-deploiement" "$DIR/hebdomadaire"
 
 # Plafond d'âge, AVANT le dump : il doit tenir à chaque passage, même si la base est
 # injoignable (sinon des dumps vieillis resteraient indéfiniment). Il ne touche pas au
-# nombre de copies, donc la dernière bonne copie reste tant qu'elle a moins de 14 jours.
+# nombre de copies, donc la dernière bonne copie reste tant qu'elle a moins de 13 jours.
 # En minutes, car `-mtime +14` garde jusqu'à 15 jours. Indépendant du nom de la base et
 # couvre les restes de dumps interrompus : un changement de POSTGRES_DB ne laisse rien.
-find "$DIR" -type f \( -name '*.dump' -o -name '*.partiel' -o -name '*.liste' \) \
+find "$DIR" -maxdepth 2 -type f \( -name '*.dump' -o -name '*.partiel' -o -name '*.liste' \) \
   -mmin "+$((AGE_MAX_JOURS * 1440))" -delete
 final="$DIR/$sous_dossier/${PGDATABASE}-${horodatage}.dump"
 partiel="$final.partiel"

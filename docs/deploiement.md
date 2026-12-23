@@ -140,7 +140,7 @@ donc aucune.
   repartent de zéro et les jetons en cours sont à redemander : c'est voulu.
 - **Aucune sauvegarde ne vit plus de 14 jours.** Quotidiennes : 7 (plafond 14) ;
   hebdomadaires : 2 (plafond 2) ; avant déploiement : 5 (plafond 14). En plus du nombre, tout
-  dump de plus de 14 jours est effacé. Les scripts refusent des réglages qui dépasseraient.
+  dump de plus de 13 jours est effacé (13 et non 14 : la purge ne tourne qu'au passage quotidien de 03:15, une copie faite à 10:00 vit donc jusqu'à un jour de plus que le seuil, soit 14 au plus). Les scripts refusent des réglages qui dépasseraient.
 - Un dump contient quand même des données personnelles (courriels des agents, empreintes de
   mot de passe, endpoints push) : fichiers en `umask 077`, et jamais dans le dépôt.
 
@@ -201,10 +201,14 @@ ssh <vps> 'docker exec $(docker ps -qf name=bus-sauvegarde) tar -C /sauvegardes 
   | age -r <clé publique> > ~/sauvegardes-schoulbus/sauvegardes-$(date -u +%Y%m%dT%H%M%SZ).tar.age
 ```
 
-La copie obéit au même plafond de 14 jours. À lancer à chaque copie :
+Chaque archive contient jusqu'à 14 jours de dumps : une copie gardée 14 jours peut donc
+contenir des données vieilles d'environ **28 jours**. Garder les archives moins longtemps
+si c'est trop. Même purge qu'à la source, au seuil de **13 jours**, à lancer **même
+sans nouvelle copie** (un rappel hebdomadaire suffit), sinon la dernière archive reste
+indéfiniment :
 
 ```bash
-find ~/sauvegardes-schoulbus -name '*.tar.age' -mmin +20160 -delete
+find ~/sauvegardes-schoulbus -name '*.tar.age' -mmin +18720 -delete
 ```
 
 ### Ce qu'un dump contient comme données personnelles

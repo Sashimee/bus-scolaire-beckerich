@@ -230,7 +230,7 @@ describe.skipIf(!avecBase)('sauvegarde puis restauration sur une base jetable', 
     expect(readdirSync(join(dir, 'quotidien'))).toEqual([`${BASE_SOURCE}-20200101T000000Z.dump`])
   })
 
-  it('purge par âge à chaque passage, même base injoignable, sans toucher aux copies de moins de 14 jours', () => {
+  it('purge par âge à chaque passage, même base injoignable, sans toucher aux copies de moins de 13 jours', () => {
     const dir = join(dossier, 'age')
     for (const sous of ['quotidien', 'avant-deploiement', 'hebdomadaire']) mkdirSync(join(dir, sous), { recursive: true })
     const datee = (chemin: string, heures: number) => {
@@ -243,11 +243,11 @@ describe.skipIf(!avecBase)('sauvegarde puis restauration sur une base jetable', 
     const autreBase = join(dir, 'avant-deploiement', 'ancienne_base-20250101T000000Z.dump')
     const partiel = join(dir, 'quotidien', 'bus-20250103T000000Z.dump.partiel')
     const liste = join(dir, 'hebdomadaire', 'bus-20250104T000000Z.dump.liste')
-    datee(trop, 14 * 24 + 1)
-    datee(juste, 14 * 24 - 1)
-    datee(autreBase, 14 * 24 + 1)
-    datee(partiel, 14 * 24 + 1)
-    datee(liste, 14 * 24 + 1)
+    datee(trop, 13 * 24 + 1)
+    datee(juste, 13 * 24 - 1)
+    datee(autreBase, 13 * 24 + 1)
+    datee(partiel, 13 * 24 + 1)
+    datee(liste, 13 * 24 + 1)
 
     const r = lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dir, PGPASSWORD: 'faux' })
     expect(r.code).not.toBe(0)
@@ -256,6 +256,14 @@ describe.skipIf(!avecBase)('sauvegarde puis restauration sur une base jetable', 
     expect(existsSync(partiel)).toBe(false)
     expect(existsSync(liste)).toBe(false)
     expect(existsSync(juste)).toBe(true)
+  })
+
+  it('refuse un dossier de sauvegarde vide, racine ou home', () => {
+    for (const dir of ['', '/', '//', '/home/essai']) {
+      const r = lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dir, HOME: '/home/essai' })
+      expect(r.code, dir).not.toBe(0)
+      expect(r.sortie).toContain('DIR_SAUVEGARDES')
+    }
   })
 
   it('refuse une rétention nulle et une nature inconnue', () => {
