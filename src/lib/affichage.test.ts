@@ -10,7 +10,7 @@ import {
   planPerime,
   sensTrajet,
 } from './affichage'
-import { arret, planAu } from './donnees'
+import { arret, planAu, plansConnus, remplacerPlan, restaurerPlansEmbarques } from './donnees'
 import fr from '../i18n/fr.json'
 import { PLAN_ACTUEL } from './dates-test'
 import { contexteEnfant } from './plan'
@@ -108,8 +108,9 @@ describe('distances lisibles', () => {
 describe('fin de validité du plan', () => {
   // R66 : `planPerime` comparait `toISOString()` — une date UTC — à `valideAu`, qui
   // est une date locale. À Luxembourg, le plan se disait encore valable pendant les
-  // deux premières heures du lendemain de son échéance.
-  const [annee, mois, jour] = planAu(PLAN_ACTUEL).valideAu.split('-').map(Number)
+  // deux premières heures du lendemain de son échéance. Le dernier plan connu, parce
+  // qu'aucun plan ne le suit : son lendemain est périmé quel que soit le calendrier.
+  const [annee, mois, jour] = plansConnus().at(-1)!.valideAu.split('-').map(Number)
 
   it('tient jusqu’au dernier instant du jour d’échéance', () => {
     expect(planPerime(new Date(annee, mois - 1, jour, 23, 59))).toBe(false)
@@ -127,7 +128,6 @@ describe('fin de validité du plan, à la date demandée', () => {
     // Le 2026-12-22, le plan 2025/2026 a expiré ; celui du campus commence le 2027-01-04.
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 22, 9, 0))
-    expect(planPerime(new Date(2027, 0, 3, 12, 0))).toBe(true)
     expect(planPerime(new Date(2027, 0, 4, 0, 0))).toBe(false)
     expect(planPerime(new Date(2027, 6, 15, 12, 0))).toBe(false)
     expect(planPerime(new Date(2027, 6, 16, 0, 30))).toBe(true)
@@ -295,5 +295,29 @@ describe('avisDuFoyer', () => {
 
   it('ne dit rien d’un foyer sans enfant', () => {
     expect(avisDuFoyer([])).toBeUndefined()
+  })
+})
+
+describe('fin de validité du plan, entre deux plans (#98)', () => {
+  // Le plan 2025/2026 finit le 2026-12-18, celui du campus commence le 2027-01-04 : le
+  // trou est exactement les vacances de Noël, aucun bus n'y manque.
+  it('ne se dit pas périmé pendant des vacances qui séparent deux plans', () => {
+    expect(planPerime(new Date(2026, 11, 19, 0, 30))).toBe(false)
+    expect(planPerime(new Date(2026, 11, 23, 9, 0))).toBe(false)
+    expect(planPerime(new Date(2027, 0, 3, 23, 59))).toBe(false)
+  })
+
+  describe('quand un jour d’école tombe dans le trou', () => {
+    const [ancien, campus] = plansConnus()
+    afterEach(() => restaurerPlansEmbarques())
+
+    it('se dit périmé dès le lendemain de l’échéance', () => {
+      // Le même ancien plan, arrêté une semaine plus tôt : du 2026-12-14 au 2026-12-18,
+      // l'école a lieu sans plan.
+      remplacerPlan({ ...ancien, valideAu: '2026-12-11' })
+      expect(planPerime(new Date(2026, 11, 12, 9, 0))).toBe(true)
+      expect(planPerime(new Date(2026, 11, 23, 9, 0))).toBe(false)
+      expect(campus.valideDu).toBe('2027-01-04')
+    })
   })
 })
