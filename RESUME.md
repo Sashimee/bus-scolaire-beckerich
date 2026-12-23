@@ -50,16 +50,22 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   #89 (#48, pt « município ») → 63f345d. #69 point 2 attend R82. R85 : libellés lb/pt de
   l'effacement à relire par un locuteur.
 - **T14 (#29) fait** : banc 5 PASS + 1 FAIL (#71, corrigé par #72), créneau rendu.
-- **Portes T15 sur `dev`** : gardien-vie-privee PASS (455adcf) ; gardien-donnees-familles
-  (572e3be) PASS sur le code, ÉCHEC sur le seul point 5 — aucune sauvegarde de prod récente
-  ni restauration éprouvée. 2b levé : la prod sert `version: "embarque"`, aucun plan publié.
+- **Portes T15 sur `dev` 4385ab0 (2026-12-23)** : gardien-vie-privee PASS (#85 `POST
+  /desabonner` revu), gardien-donnees-familles PASS (point 5 : dispositif accepté,
+  exécution en prod à Alex). Répétition de gardien-mise-en-production : aucune migration
+  depuis `main`, aucune variable nouvelle, CI verte ; elle a demandé le dump manuel avant
+  fusion (le service `bus-sauvegarde` n'existe qu'après), la recette de retour arrière et
+  R86 (`nodemailer` 9 → 10) — tout est dans `docs/deploiement.md`, recette du dump éprouvée
+  en local contre le schéma réel. **Reste avant la PR `dev → main`** : banc navigateur sur
+  le bundle final (fixtures sans `setFixedTime`, mise à jour par le service worker, A4 à
+  trois enfants), créneau demandé à l'Orchestrator.
 - **T03 (#23) fusionné le 2026-12-23 : PR #92 → 1863ea6.** Scripts `scripts/sauvegarde-base.sh`,
   `restauration-base.sh`, `sauvegarde-planifiee.sh`, service `bus-sauvegarde` dans
   `compose.deploiement.yaml`, recette dans `docs/deploiement.md`. Portes : auditeur-serveur
   PASS (tour 2), gardien-vie-privee PASS (tour 3). Décisions de l'agent sur #92 : purge à
   13 jours (passage quotidien → aucune copie au-delà de 14 j), CI en client 18 contre
   serveur 17. Non éprouvé : saut du dump au démarrage, purge dans le conteneur, montage
-  Dokploy, couple 17/17 en prod. Suite : #93 (restauration interrompue). #23 reste
+  Dokploy, couple 17/17 en prod. #93 → #95 (4385ab0), close au passage vers `main`. #23 reste
   ouverte pour les étapes de prod.
 - **Next** : sauvegarde de prod + restauration (Alex) → porte
   gardien-mise-en-production → créneau banc T15 auprès de l'Orchestrator → T15 (#30,
@@ -72,7 +78,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 672ca25, `dev` = 1863ea6. Issues ouvertes avant T15 : #23 (étapes de prod), #30 (T15).
+- `main` = 672ca25, `dev` = 4385ab0. Issues ouvertes avant T15 : #23 (étapes de prod), #30 (T15).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
@@ -88,10 +94,14 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   (recette de 10 min dans `docs/plan.md`) avant T15 ; elle supprime des événements dans
   l'agenda des familles.
 - Waiting on Alex: sauvegarde de prod (#23, recette dans `docs/deploiement.md`) —
-  redéployer le compose, constater la première copie, vérifier le montage `./scripts`
+  dump manuel et restauration éprouvée depuis `bus-postgres` (pas la pile orpheline, R50)
+  moins d'une heure avant la fusion de T15, puis redéployer le compose, constater la première copie, vérifier le montage `./scripts`
   sous Dokploy, éprouver une restauration dans une base jetable (à supprimer le jour
   même), mettre en place la copie hors VPS chiffrée par `age`, lancer la copie
   `avant-deploiement` avant chaque déploiement.
+- Waiting on Alex (après T15) : un vrai courriel « mot de passe oublié » vers un compte de
+  test (R86, `nodemailer` 10) ; dans Dokploy avant la fusion, noter la branche suivie par
+  `bus-app`, `autoDeploy` et l'image en cours.
 - Waiting on Alex (avant T21) : réserve 9 de `docs/plan.md` — constater sur la VPS que
   ni Traefik, ni PostgreSQL (`log_statement = none`), ni la rotation des journaux Docker
   du conteneur API ne gardent les corps ou adresses des requêtes `/retards`.
