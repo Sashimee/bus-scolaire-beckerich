@@ -12,7 +12,7 @@
  * le sauter : un test sauté en silence ne prouve rien.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import postgres from 'postgres'
@@ -182,6 +182,81 @@ describe.skipIf(!avecBase)('sauvegarde puis restauration sur une base jetable', 
     const r = lancer('restauration-base.sh', ['--cible', BASE_SOURCE, '--ecraser-la-base-vive', dump])
     expect(r.code, r.sortie).toBe(0)
     expect(await abonnements.compter(source)).toBe(2)
+  }, 60_000)
+
+  it('une restauration interrompue en cours de route ne laisse rien dans la base vive', async () => {
+    const dir = join(dossier, 'interrompue')
+    const sauvegarde = lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dir })
+    expect(sauvegarde.code, sauvegarde.sortie).toBe(0)
+    const complet = join(dir, 'quotidien', readdirSync(join(dir, 'quotidien')).find((f) => f.endsWith('.dump'))!)
+
+    // La table des matières est en tête d'un dump au format custom, les données derrière :
+    // couper au milieu des données reproduit un transfert interrompu, que `pg_restore --list`
+    // (la garde du script) laisse passer. Le dump de test est petit, la table des matières en
+    // occupe l'essentiel : on cherche où elle finit plutôt que de fixer une proportion.
+    const tronque = join(dir, 'tronque.dump')
+    const octets = readFileSync(complet)
+    const tableLisible = (longueur: number) => {
+      writeFileSync(tronque, octets.subarray(0, longueur))
+      return spawnSync('pg_restore', ['--list', tronque]).status === 0
+    }
+    let bas = 0
+    let haut = octets.length
+    while (haut - bas > 1) {
+      const milieu = Math.floor((bas + haut) / 2)
+      if (tableLisible(milieu)) haut = milieu
+      else bas = milieu
+    }
+    const coupure = haut + Math.floor((octets.length - haut) / 2)
+    expect(tableLisible(coupure)).toBe(true)
+    expect(coupure).toBeLessThan(octets.length)
+
+    const temoin = `bus_temoin_${suffixe}`
+    const urlTemoin = new URL(urlTest())
+    urlTemoin.pathname = `/${temoin}`
+    await admin.unsafe(`create database ${temoin}`)
+    const nu = postgres(urlTemoin.href, { max: 1, onnotice: () => {} })
+    try {
+      // Témoin : sans transaction unique, le même dump tronqué échoue en laissant des tables
+      // derrière lui. C'est ce qui prouve que la coupure tombe bien au milieu de la restauration.
+      const sansTransaction = spawnSync(
+        'pg_restore',
+        ['--dbname', temoin, '--no-owner', '--no-privileges', tronque],
+        { env: { PATH: process.env.PATH ?? '', ...envConnexion }, encoding: 'utf8' },
+      )
+      expect(sansTransaction.status).not.toBe(0)
+      expect(Object.keys(await lignesParTable(nu)).length).toBeGreaterThan(0)
+    } finally {
+      await nu.end({ timeout: 5 })
+      await admin.unsafe(`drop database if exists ${temoin} with (force)`)
+    }
+
+    // Une base vive qui a bougé depuis le dump : si la restauration écrasait quoi que ce soit
+    // avant d'échouer, la ligne et la table en plus disparaîtraient.
+    await source`insert into journal (qui, action, detail) values ('essai', 'publier', 'trois')`
+    await source`create table interrompue_temoin (id int)`
+    await source`insert into interrompue_temoin values (1)`
+    const colonnes = () => source`
+      select table_name, column_name, data_type from information_schema.columns
+      where table_schema = 'public' order by table_name, ordinal_position
+    `
+    const contenuJournal = () => source`select qui, action, detail from journal order by id`
+    try {
+      const avant = await lignesParTable(source)
+      const colonnesAvant = await colonnes()
+      const journalAvant = await contenuJournal()
+
+      const r = lancer('restauration-base.sh', ['--cible', BASE_SOURCE, '--ecraser-la-base-vive', tronque])
+      expect(r.code).not.toBe(0)
+      expect(r.sortie).toContain('la transaction unique a tout annulé')
+
+      expect(await lignesParTable(source)).toEqual(avant)
+      expect(await colonnes()).toEqual(colonnesAvant)
+      expect(await contenuJournal()).toEqual(journalAvant)
+    } finally {
+      await source`drop table if exists interrompue_temoin`
+      await source`delete from journal where detail = 'trois'`
+    }
   }, 60_000)
 
   it('applique la rétention : quotidiennes, hebdomadaires, et sépare avant-déploiement', () => {
