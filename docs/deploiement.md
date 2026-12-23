@@ -169,6 +169,66 @@ Elle doit afficher `sauvegarde-base: OK — …/avant-deploiement/bus-<horodatag
 de OK, pas de déploiement. (Je n'ai pas pu vérifier que Dokploy offre un crochet de
 pré-déploiement pour un service Compose : la commande manuelle est la seule voie décrite.)
 
+### Première mise en production de la sauvegarde (T15) : dump manuel avant la fusion
+
+Tant que `main` n'a pas reçu T15, le service `bus-sauvegarde` n'existe pas en production :
+la commande ci-dessus ne peut donc pas servir à la sauvegarde qui précède la fusion de T15
+elle-même. Cette fois-là seulement, le dump se fait depuis le conteneur `bus-postgres` de la
+pile Dokploy, qui porte `pg_dump` 17.
+
+**Ne pas viser la pile orpheline** `bus-beckerich-…` (R50 dans `docs/plan.md`) : un filtre
+sur `bus-postgres` renvoie les deux conteneurs, et l'orpheline ne contient que l'état d'août.
+
+```bash
+C=$(docker ps --format '{{.Names}}' --filter name=bus-postgres | grep -v '^bus-beckerich-')
+printf '%s\n' "$C"          # exactement UN nom, celui de la pile Dokploy ; sinon s'arrêter
+umask 077
+mkdir -p ~/sauvegardes-t15 && chmod 700 ~/sauvegardes-t15
+F=~/sauvegardes-t15/bus-avant-t15-$(date -u +%Y%m%dT%H%M%SZ).dump
+docker exec "$C" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc \
+  --exclude-table-data=ephemere --exclude-table-data=debit' > "$F"
+test -s "$F" && docker exec -i "$C" pg_restore --list < "$F" | head -5
+```
+
+Puis la restauration éprouvée, dans une base jetable de la même instance, à comparer avec la
+base vive et à supprimer le jour même :
+
+```bash
+docker exec "$C" sh -c 'createdb -U "$POSTGRES_USER" bus_restau_t15'
+docker exec -i "$C" sh -c 'pg_restore -U "$POSTGRES_USER" -d bus_restau_t15 \
+  --single-transaction --no-owner --exit-on-error' < "$F"
+for B in bus_restau_t15 '"$POSTGRES_DB"'; do
+  docker exec "$C" sh -c "psql -U \"\$POSTGRES_USER\" -d $B -Atc \"select
+    (select count(*) from abonnement), (select count(*) from utilisateur),
+    (select count(*) from perturbation), (select count(*) from document),
+    (select count(*) from journal)\""
+done
+docker exec "$C" sh -c 'dropdb -U "$POSTGRES_USER" bus_restau_t15'
+```
+
+Les deux lignes doivent être identiques (le journal de la base vive peut avoir avancé de
+quelques lignes entre le dump et la comparaison). Le fichier `~/sauvegardes-t15/` reste sur la
+VPS avec les mêmes données personnelles qu'un dump : l'effacer dès que `bus-sauvegarde` a
+produit sa première copie quotidienne, et au plus tard 13 jours après
+(`find ~/sauvegardes-t15 -name '*.dump' -mmin +18720 -delete`).
+
+### Retour arrière
+
+Aucune migration n'est à défaire entre `672ca25` et T15 : l'image précédente lit la base
+telle quelle. Dans Dokploy, poser
+`IMAGE_SERVEUR=ghcr.io/sashimee/bus-api:sha-672ca25` et
+`IMAGE_SITE=ghcr.io/sashimee/bus-site:sha-672ca25`, puis redéployer. Le service
+`bus-sauvegarde` et le volume `sauvegardes` peuvent rester : ils ne gênent pas l'ancienne
+image.
+
+**Condition** : ne publier aucun plan d'horaires par `/edition` tant que la décision de garder
+la nouvelle version n'est pas prise. Sinon l'ancienne image servirait un document publié par
+la nouvelle, et l'ancien bundle n'a pas été éprouvé contre lui.
+
+Critères de retour arrière : `/api/sante` qui ne répond pas tout à `true`, `/api/horaires` qui
+ne sert pas le plan attendu, ou le courriel réel « mot de passe oublié » qui n'arrive pas
+(`nodemailer` passe de 9 à 10 avec T15, R86).
+
 ### Restaurer
 
 Toujours **d'abord dans une base jetable**, pour vérifier que le dump se relit :
@@ -204,8 +264,8 @@ ssh <vps> 'docker exec $(docker ps -qf name=bus-sauvegarde) tar -C /sauvegardes 
 Chaque archive contient jusqu'à 14 jours de dumps : une copie gardée 14 jours peut donc
 contenir des données vieilles d'environ **28 jours**. Garder les archives moins longtemps
 si c'est trop. Même purge qu'à la source, au seuil de **13 jours**, à lancer **même
-sans nouvelle copie** (un rappel hebdomadaire suffit), sinon la dernière archive reste
-indéfiniment :
+sans nouvelle copie** (un rappel **quotidien** : au rythme hebdomadaire, une archive vit jusqu'à
+environ 20 jours), sinon la dernière archive reste indéfiniment :
 
 ```bash
 find ~/sauvegardes-schoulbus -name '*.tar.age' -mmin +18720 -delete
@@ -230,7 +290,9 @@ Courriels, empreintes de mot de passe, `utilisateur.nom` et `service` des agents
 
 ### En attente d'Alex (rien de ceci n'est fait en production)
 
-- [ ] Fusionner la PR, redéployer le compose : `bus-sauvegarde` apparaît, premier dump
+- [ ] Avant la fusion de T15 : dump manuel et restauration éprouvée depuis `bus-postgres`
+      (section « Première mise en production de la sauvegarde » ci-dessus).
+- [ ] Après la fusion, redéployer le compose : `bus-sauvegarde` apparaît, premier dump
       visible dans `/sauvegardes/quotidien`.
 - [ ] Vérifier que le montage `./scripts:/scripts:ro` fonctionne avec le dossier cloné par
       Dokploy (non vérifié : testé en local seulement). Sinon, copier les scripts dans le
