@@ -190,15 +190,39 @@ une sauvegarde `avant-deploiement` juste avant.
 ### Copier les dumps hors de la VPS (à faire par Alex)
 
 Un volume sur le même disque que la base ne protège pas d'une perte du disque. Rien dans ce
-dépôt n'envoie de donnée ailleurs : la copie est une action d'Alex, vers un endroit qu'il
-choisit et qui est chiffré, par exemple depuis son poste :
+dépôt n'envoie de donnée ailleurs : la copie est une action d'Alex. **Elle contient les
+mêmes données personnelles que le dump** : chiffrer à l'écriture, dossier d'arrivée fermé.
+Depuis son poste (clé publique `age`, la clé privée reste hors de la copie) :
 
 ```bash
+umask 077
+mkdir -p ~/sauvegardes-schoulbus && chmod 700 ~/sauvegardes-schoulbus
 ssh <vps> 'docker exec $(docker ps -qf name=bus-sauvegarde) tar -C /sauvegardes -cf - .' \
-  | tar -C ~/sauvegardes-schoulbus -xf -
+  | age -r <clé publique> > ~/sauvegardes-schoulbus/sauvegardes-$(date -u +%Y%m%dT%H%M%SZ).tar.age
 ```
 
-La copie hors VPS obéit aussi au plafond de 14 jours : supprimer ce qui est plus vieux.
+La copie obéit au même plafond de 14 jours. À lancer à chaque copie :
+
+```bash
+find ~/sauvegardes-schoulbus -name '*.tar.age' -mmin +20160 -delete
+```
+
+### Ce qu'un dump contient comme données personnelles
+
+Courriels, empreintes de mot de passe, `utilisateur.nom` et `service` des agents ;
+`journal.qui` et `journal.detail` (qui a publié quoi) ; endpoints push et leurs clés
+(`abonnement.cles`) ; contenus publiés. Jamais de donnée de famille, jamais le contenu de
+`ephemere` ni de `debit`.
+
+### Limites de la preuve
+
+- La CI éprouve un client PostgreSQL **18** contre un serveur **17** (le client 17 est
+  introuvable sur le runner ; décision de l'agent, Alex peut la réviser). Le couple 17/17 de
+  la production n'est prouvé que par la restauration qu'Alex fera en production.
+- Une base de restauration jetable se supprime **le jour même** : elle contient les mêmes
+  données qu'un dump.
+- Avant une restauration sur la base vive, **arrêter `bus-api`** (sinon il écrit pendant le
+  remplacement), puis refaire une sauvegarde `avant-deploiement`.
 
 ### En attente d'Alex (rien de ceci n'est fait en production)
 

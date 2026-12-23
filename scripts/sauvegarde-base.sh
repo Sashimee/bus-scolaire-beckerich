@@ -36,7 +36,7 @@ echec() {
 
 # Une rétention de 0 ferait effacer toutes les sauvegardes à chaque passage.
 for v in GARDER_JOUR GARDER_SEMAINE GARDER_DEPLOIEMENT; do
-  [[ "${!v}" =~ ^[1-9][0-9]*$ ]] || echec "$v doit être un entier >= 1 (reçu « ${!v} »)."
+  [[ "${!v}" =~ ^[1-9][0-9]?$ ]] || echec "$v doit être un entier de 1 à 99 (reçu « ${!v} »)."
 done
 
 [[ "$GARDER_JOUR" -le 14 ]] || echec "SAUVEGARDES_JOURNALIERES=$GARDER_JOUR dépasse 14 : aucune sauvegarde ne vit plus de 14 jours."
@@ -52,6 +52,7 @@ esac
 for v in PGHOST PGUSER PGPASSWORD PGDATABASE; do
   [[ -n "${!v:-}" ]] || echec "$v est vide : renseigner PGHOST, PGUSER, PGPASSWORD et PGDATABASE."
 done
+[[ "$PGDATABASE" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || echec "PGDATABASE invalide : minuscules, chiffres et _ seulement, 63 caractères au plus."
 command -v pg_dump > /dev/null || echec "pg_dump introuvable : installer le client PostgreSQL."
 command -v pg_restore > /dev/null || echec "pg_restore introuvable : installer le client PostgreSQL."
 
@@ -59,6 +60,14 @@ horodatage="${SAUVEGARDE_HORODATAGE:-$(date -u +%Y%m%dT%H%M%SZ)}"
 [[ "$horodatage" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || echec "SAUVEGARDE_HORODATAGE mal formé « $horodatage »."
 
 mkdir -p "$DIR/quotidien" "$DIR/avant-deploiement" "$DIR/hebdomadaire"
+
+# Plafond d'âge, AVANT le dump : il doit tenir à chaque passage, même si la base est
+# injoignable (sinon des dumps vieillis resteraient indéfiniment). Il ne touche pas au
+# nombre de copies, donc la dernière bonne copie reste tant qu'elle a moins de 14 jours.
+# En minutes, car `-mtime +14` garde jusqu'à 15 jours. Indépendant du nom de la base et
+# couvre les restes de dumps interrompus : un changement de POSTGRES_DB ne laisse rien.
+find "$DIR" -type f \( -name '*.dump' -o -name '*.partiel' -o -name '*.liste' \) \
+  -mmin "+$((AGE_MAX_JOURS * 1440))" -delete
 final="$DIR/$sous_dossier/${PGDATABASE}-${horodatage}.dump"
 partiel="$final.partiel"
 liste="$final.liste"
@@ -99,11 +108,8 @@ purger() {
     rm -f -- "$vieux"
   done < <(find "$dossier" -maxdepth 1 -name "${PGDATABASE}-*.dump" | sort -r | tail -n +"$((garder + 1))")
 }
-# Plafond d'âge, en plus du nombre : sans déploiement pendant un mois, les copies
-# d'avant déploiement resteraient sinon bien au-delà de 14 jours.
-find "$DIR" -name "${PGDATABASE}-*.dump" -mtime "+$AGE_MAX_JOURS" -delete
 purger "$DIR/quotidien" "$GARDER_JOUR"
 purger "$DIR/avant-deploiement" "$GARDER_DEPLOIEMENT"
 purger "$DIR/hebdomadaire" "$GARDER_SEMAINE"
 
-echo "sauvegarde-base: OK — $final ($(du -h "$final" | cut -f1)), relue par pg_restore --list ($(wc -l < "$liste") entrées)."
+echo "sauvegarde-base: OK — $final ($(du -h "$final" | cut -f1)), table des matières relue par pg_restore --list ($(wc -l < "$liste") entrées)."

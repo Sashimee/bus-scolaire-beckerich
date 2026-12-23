@@ -45,7 +45,11 @@ passer() {
   "$SCRIPT" quotidienne || echo "sauvegarde-planifiee: le passage a ÉCHOUÉ, nouvel essai au prochain créneau." >&2
 }
 
-passer
+# Pas de nouvelle quotidienne au démarrage si une a moins de 24 h : sinon sept
+# redéploiements dans la semaine évinceraient toute l'historique des copies quotidiennes.
+if [[ -z "$(find "$DIR/quotidien" -name '*.dump' -mmin -1440 2> /dev/null | head -n 1)" ]]; then
+  passer
+fi
 while true; do
   sleep "$(secondes_avant_prochain_passage)"
   passer

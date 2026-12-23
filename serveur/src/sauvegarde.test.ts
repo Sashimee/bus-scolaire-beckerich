@@ -12,7 +12,7 @@
  * le sauter : un test sauté en silence ne prouve rien.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import postgres from 'postgres'
@@ -230,10 +230,40 @@ describe.skipIf(!avecBase)('sauvegarde puis restauration sur une base jetable', 
     expect(readdirSync(join(dir, 'quotidien'))).toEqual([`${BASE_SOURCE}-20200101T000000Z.dump`])
   })
 
+  it('purge par âge à chaque passage, même base injoignable, sans toucher aux copies de moins de 14 jours', () => {
+    const dir = join(dossier, 'age')
+    for (const sous of ['quotidien', 'avant-deploiement', 'hebdomadaire']) mkdirSync(join(dir, sous), { recursive: true })
+    const datee = (chemin: string, heures: number) => {
+      writeFileSync(chemin, 'x')
+      const t = new Date(Date.now() - heures * 3600_000)
+      utimesSync(chemin, t, t)
+    }
+    const trop = join(dir, 'quotidien', 'bus-20250101T000000Z.dump')
+    const juste = join(dir, 'quotidien', 'bus-20250102T000000Z.dump')
+    const autreBase = join(dir, 'avant-deploiement', 'ancienne_base-20250101T000000Z.dump')
+    const partiel = join(dir, 'quotidien', 'bus-20250103T000000Z.dump.partiel')
+    const liste = join(dir, 'hebdomadaire', 'bus-20250104T000000Z.dump.liste')
+    datee(trop, 14 * 24 + 1)
+    datee(juste, 14 * 24 - 1)
+    datee(autreBase, 14 * 24 + 1)
+    datee(partiel, 14 * 24 + 1)
+    datee(liste, 14 * 24 + 1)
+
+    const r = lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dir, PGPASSWORD: 'faux' })
+    expect(r.code).not.toBe(0)
+    expect(existsSync(trop)).toBe(false)
+    expect(existsSync(autreBase)).toBe(false)
+    expect(existsSync(partiel)).toBe(false)
+    expect(existsSync(liste)).toBe(false)
+    expect(existsSync(juste)).toBe(true)
+  })
+
   it('refuse une rétention nulle et une nature inconnue', () => {
     expect(lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dossier, SAUVEGARDES_JOURNALIERES: '0' }).code).not.toBe(0)
     expect(lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dossier, SAUVEGARDES_JOURNALIERES: '15' }).code).not.toBe(0)
     expect(lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dossier, SAUVEGARDES_HEBDOMADAIRES: '3' }).code).not.toBe(0)
+    expect(lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dossier, SAUVEGARDES_JOURNALIERES: '99999999999999999999' }).code).not.toBe(0)
+    expect(lancer('sauvegarde-base.sh', ['quotidienne'], { DIR_SAUVEGARDES: dossier, PGDATABASE: 'bus; drop' }).code).not.toBe(0)
     expect(lancer('sauvegarde-base.sh', ['mensuelle'], { DIR_SAUVEGARDES: dossier }).code).not.toBe(0)
   })
 })

@@ -42,7 +42,7 @@ done
 [[ -n "$cible" ]] || echec "indiquer la base cible : --cible NOM (une base jetable, par exemple bus_restau_20260101)."
 [[ -n "$fichier" ]] || echec "indiquer le fichier de dump à restaurer."
 [[ -r "$fichier" ]] || echec "dump illisible : $fichier."
-[[ "$cible" =~ ^[a-z_][a-z0-9_]*$ ]] || echec "nom de base « $cible » refusé : minuscules, chiffres et _ seulement."
+[[ "$cible" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || echec "nom de base « $cible » refusé : minuscules, chiffres et _ seulement, 63 caractères au plus."
 case "$cible" in
   postgres | template0 | template1) echec "« $cible » est une base du système : jamais une cible." ;;
 esac
@@ -53,6 +53,8 @@ done
 if [[ "$cible" == "$PGDATABASE" && "$ecraser_vive" -ne 1 ]]; then
   echec "« $cible » est la base VIVE. Une restauration y remplace les données actuelles : relancer avec --ecraser-la-base-vive si c'est voulu, après une sauvegarde avant-deploiement."
 fi
+
+[[ "$PGDATABASE" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || echec "PGDATABASE invalide : minuscules, chiffres et _ seulement, 63 caractères au plus."
 
 pg_restore --list "$fichier" > /dev/null || echec "$fichier n'est pas un dump lisible par pg_restore."
 
