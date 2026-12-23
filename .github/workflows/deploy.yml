@@ -106,13 +106,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: serveur/package-lock.json
-      # Le test de sauvegarde lance les vrais `pg_dump` / `pg_restore` : le client de
-      # l'image du runner est plus ancien que le serveur 17 et refuserait de dumper.
-      - name: Client PostgreSQL 17
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client-17
-          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      # Le test de sauvegarde lance les vrais `pg_dump` / `pg_restore` : il échoue si le
+      # client du runner est plus ancien que le serveur 17. Le runner en fournit un.
+      - name: Client PostgreSQL
+        run: pg_dump --version && pg_restore --version && psql --version && createdb --version
       - run: npm ci
         working-directory: serveur
       - name: Vulnérabilités connues des dépendances
