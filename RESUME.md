@@ -54,7 +54,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   (572e3be) PASS sur le code, ÉCHEC sur le seul point 5 — aucune sauvegarde de prod récente
   ni restauration éprouvée. 2b levé : la prod sert `version: "embarque"`, aucun plan publié.
 - **En cours (1 agent)** : T03 (#23, developpeur-serveur, sauvegarde et restauration,
-  bloqué sur une invite Docker qui attend Alex). Exigence de la porte vie privée : la
+  bloqué depuis le 2026-12-22 19:16 UTC sur une invite Docker qui attend Alex). Exigence de la porte vie privée : la
   sauvegarde exclut `ephemere` et `debit`, rotation sur 14 jours au plus.
 - **Next** : T03 fusionné → sauvegarde de prod + restauration (Alex) → porte
   gardien-mise-en-production → créneau banc T15 auprès de l'Orchestrator → T15 (#30,
@@ -67,7 +67,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 672ca25, `dev` = 63f345d. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
+- `main` = 672ca25, `dev` = b380ef7. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
