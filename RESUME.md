@@ -56,9 +56,13 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   depuis `main`, aucune variable nouvelle, CI verte ; elle a demandé le dump manuel avant
   fusion (le service `bus-sauvegarde` n'existe qu'après), la recette de retour arrière et
   R86 (`nodemailer` 9 → 10) — tout est dans `docs/deploiement.md`, recette du dump éprouvée
-  en local contre le schéma réel. **Reste avant la PR `dev → main`** : banc navigateur sur
-  le bundle final (fixtures sans `setFixedTime`, mise à jour par le service worker, A4 à
-  trois enfants), créneau demandé à l'Orchestrator.
+  en local contre le schéma réel (#96 → ed60d1f).
+- **Banc T15 fait le 2026-12-23 sur ed60d1f : PASS aux 5 points** (continuité des 11 foyers
+  sans `setFixedTime`, mise à jour par le service worker à chaud et à froid, A4 sur une
+  page, écrans #76/#81/#85, réseau). Détail sur #30. Constats : #98 (plan dit périmé
+  pendant Noël, corrigé #99 → f2a9406, après le banc) et #97 (« Tout effacer » garde
+  `theme`, après T15). **Côté agent, T15 est prêt** : reste la PR `dev → main` et la porte
+  finale, après les étapes d'Alex ci-dessous.
 - **T03 (#23) fusionné le 2026-12-23 : PR #92 → 1863ea6.** Scripts `scripts/sauvegarde-base.sh`,
   `restauration-base.sh`, `sauvegarde-planifiee.sh`, service `bus-sauvegarde` dans
   `compose.deploiement.yaml`, recette dans `docs/deploiement.md`. Portes : auditeur-serveur
@@ -67,8 +71,8 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   serveur 17. Non éprouvé : saut du dump au démarrage, purge dans le conteneur, montage
   Dokploy, couple 17/17 en prod. #93 → #95 (4385ab0), close au passage vers `main`. #23 reste
   ouverte pour les étapes de prod.
-- **Next** : sauvegarde de prod + restauration (Alex) → porte
-  gardien-mise-en-production → créneau banc T15 auprès de l'Orchestrator → T15 (#30,
+- **Next** : sauvegarde de prod + restauration (Alex) → PR `dev → main` et porte finale
+  gardien-mise-en-production → T15 (#30,
   **en production le 2026-12-30 au plus tard**). Ensuite : T21 (#32, serveur des
   retards), #65 m3, #69 point 2 (avec R82).
 - Repli décidé par l'agent (sur #30) : si R82 n'est pas faite le 2026-12-30, T15 part
@@ -78,7 +82,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 672ca25, `dev` = 4385ab0. Issues ouvertes avant T15 : #23 (étapes de prod), #30 (T15).
+- `main` = 672ca25, `dev` = f2a9406. Issues ouvertes avant T15 : #23 (étapes de prod), #30 (T15). Après T15 : #97.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
