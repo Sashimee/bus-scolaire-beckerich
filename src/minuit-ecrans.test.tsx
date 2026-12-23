@@ -23,7 +23,7 @@ import { FournisseurTraduction } from './i18n'
 import { FournisseurUrgences } from './urgences-contexte'
 import { FournisseurRechargement } from './rechargement-contexte'
 import { FournisseurInstallation } from './installation-contexte'
-import { planAu } from './lib/donnees'
+import { planAu, remplacerPlan, restaurerPlansEmbarques } from './lib/donnees'
 import { contexteEnfant } from './lib/plan'
 import { definirSimulationActive, definirValeurSimulee } from './lib/simulation'
 import { semaine } from './lib/fixtures-etat/foyers'
@@ -90,12 +90,6 @@ interface Cas {
 }
 
 const CAS: Cas[] = [
-  {
-    nom: 'les bandeaux (plan périmé puis valide, et fin de validité citée)',
-    ecran: () => <PileBandeaux />,
-    avant: () => expect(texte()).toContain(fr.validite.perime.replace('{fin}', AVANT.valideAu)),
-    apres: () => expect(texte()).not.toContain(fr.validite.perime.replace('{fin}', AVANT.valideAu)),
-  },
   {
     nom: 'le résumé d’une perturbation (nom de la ligne)',
     ecran: () => <ResumePerturbation p={perturbationDillendapp} />,
@@ -179,6 +173,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  restaurerPlansEmbarques()
 })
 
 describe('passage de minuit, écran par écran', () => {
@@ -204,15 +199,23 @@ describe('passage de minuit, écran par écran', () => {
   })
 
   it('les bandeaux suivent la date simulée, pour le plan comme pour sa péremption', async () => {
-    // L'horloge réelle dit le 2027-01-03 : seule la simulation place l'écran avant ou après la fin du plan.
+    // Le trou réel entre les deux plans n'est fait que des vacances de Noël, qui ne
+    // périment rien (#98) : l'ancien plan est arrêté une semaine plus tôt pour que des
+    // jours d'école tombent dans le trou. L'horloge réelle dit le 2027-01-03 : seule la
+    // simulation place l'écran avant ou après la fin du plan.
+    remplacerPlan({ ...AVANT, valideAu: '2026-12-11' })
     definirSimulationActive(true)
     definirValeurSimulee('2027-01-04T08:00')
     render(habiller(<PileBandeaux />))
     await avancer(0)
     expect(texte()).not.toContain(fr.validite.perime.replace('{fin}', APRES.valideAu))
 
-    definirValeurSimulee('2026-12-25T08:00')
+    definirValeurSimulee('2026-12-14T08:00')
     await avancer(60_000)
-    expect(texte()).toContain(fr.validite.perime.replace('{fin}', AVANT.valideAu))
+    expect(texte()).toContain(fr.validite.perime.replace('{fin}', '2026-12-11'))
+
+    definirValeurSimulee('2026-12-23T08:00')
+    await avancer(60_000)
+    expect(texte()).not.toContain(fr.validite.perime.replace('{fin}', '2026-12-11'))
   })
 })

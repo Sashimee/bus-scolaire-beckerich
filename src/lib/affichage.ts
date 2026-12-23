@@ -5,8 +5,8 @@
  * traduit en texte lisible.
  */
 import type { Traduction } from '../i18n'
-import { isoDate } from './calendrier'
-import { arret as trouverArret, planAu } from './donnees'
+import { depuisIso, etatDuJour, isoDate } from './calendrier'
+import { arret as trouverArret, planAu, plansConnus } from './donnees'
 import { semaineEnfant, type ContexteEnfant } from './plan'
 import type {
   Arret,
@@ -238,7 +238,21 @@ export function planPerime(aujourdhui = new Date()): boolean {
   // plan se serait dit valable jusqu'à 01:00 ou 02:00 du matin. `isoDate` existe
   // précisément pour ce piège, et `valideAu` est une date locale. R66.
   const jour = isoDate(aujourdhui)
-  return jour > planAu(jour).valideAu
+  if (jour <= planAu(jour).valideAu) return false
+  const suivant = plansConnus().find((p) => p.valideDu > jour)
+  if (!suivant) return true
+  // Entre deux plans, l'avis ne vaut que si un jour d'école tombe dans le trou : les
+  // vacances de Noël 2026 séparent l'ancien plan de celui du campus sans qu'un seul bus
+  // manque (#98). Un jour que le calendrier ne connaît pas compte comme un trou.
+  for (let d = depuisIso(jour); isoDate(d) < suivant.valideDu; d = lendemain(d)) {
+    const etat = etatDuJour(d)
+    if (etat.ecole || etat.raison === 'annee-inconnue') return true
+  }
+  return false
+}
+
+function lendemain(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
 }
 
 /** Liste lisible : « 2025/2026 et 2026/2027 ». */
