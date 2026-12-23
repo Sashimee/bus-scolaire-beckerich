@@ -53,10 +53,15 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - **Portes T15 sur `dev`** : gardien-vie-privee PASS (455adcf) ; gardien-donnees-familles
   (572e3be) PASS sur le code, ÉCHEC sur le seul point 5 — aucune sauvegarde de prod récente
   ni restauration éprouvée. 2b levé : la prod sert `version: "embarque"`, aucun plan publié.
-- **En cours (1 agent)** : T03 (#23, developpeur-serveur, sauvegarde et restauration,
-  bloqué depuis le 2026-12-22 19:16 UTC sur une invite Docker qui attend Alex). Exigence de la porte vie privée : la
-  sauvegarde exclut `ephemere` et `debit`, rotation sur 14 jours au plus.
-- **Next** : T03 fusionné → sauvegarde de prod + restauration (Alex) → porte
+- **T03 (#23) fusionné le 2026-12-23 : PR #92 → 1863ea6.** Scripts `scripts/sauvegarde-base.sh`,
+  `restauration-base.sh`, `sauvegarde-planifiee.sh`, service `bus-sauvegarde` dans
+  `compose.deploiement.yaml`, recette dans `docs/deploiement.md`. Portes : auditeur-serveur
+  PASS (tour 2), gardien-vie-privee PASS (tour 3). Décisions de l'agent sur #92 : purge à
+  13 jours (passage quotidien → aucune copie au-delà de 14 j), CI en client 18 contre
+  serveur 17. Non éprouvé : saut du dump au démarrage, purge dans le conteneur, montage
+  Dokploy, couple 17/17 en prod. Suite : #93 (restauration interrompue). #23 reste
+  ouverte pour les étapes de prod.
+- **Next** : sauvegarde de prod + restauration (Alex) → porte
   gardien-mise-en-production → créneau banc T15 auprès de l'Orchestrator → T15 (#30,
   **en production le 2026-12-30 au plus tard**). Ensuite : T21 (#32, serveur des
   retards), #65 m3, #69 point 2 (avec R82).
@@ -67,7 +72,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 672ca25, `dev` = b380ef7. Issues ouvertes avant T15 : #23 (T03), #30 (T15).
+- `main` = 672ca25, `dev` = 1863ea6. Issues ouvertes avant T15 : #23 (étapes de prod), #30 (T15).
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
@@ -82,8 +87,11 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - Waiting on Alex: R82 — vérifier la synchronisation Google Agenda avec un vrai compte
   (recette de 10 min dans `docs/plan.md`) avant T15 ; elle supprime des événements dans
   l'agenda des familles.
-- Waiting on Alex: activer la sauvegarde de la base en production et y éprouver une
-  restauration (#23 ; la liste sera dans `docs/deploiement.md` une fois la PR fusionnée).
+- Waiting on Alex: sauvegarde de prod (#23, recette dans `docs/deploiement.md`) —
+  redéployer le compose, constater la première copie, vérifier le montage `./scripts`
+  sous Dokploy, éprouver une restauration dans une base jetable (à supprimer le jour
+  même), mettre en place la copie hors VPS chiffrée par `age`, lancer la copie
+  `avant-deploiement` avant chaque déploiement.
 - Waiting on Alex (avant T21) : réserve 9 de `docs/plan.md` — constater sur la VPS que
   ni Traefik, ni PostgreSQL (`log_statement = none`), ni la rotation des journaux Docker
   du conteneur API ne gardent les corps ou adresses des requêtes `/retards`.
