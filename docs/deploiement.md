@@ -124,6 +124,124 @@ suffit. Pour forcer une nouvelle image sans nouveau commit : `Actions → Déplo
 Run workflow`, puis redéployer côté Dokploy pour qu'il tire le `latest` fraîchement
 poussé.
 
+## Sauvegarde et restauration
+
+T03 (#23). La base porte les abonnements push, les comptes de la commune, le journal et
+les contenus publiés : une migration ratée les perdrait sans retour. Les données de famille,
+elles, n'y entrent jamais (elles vivent dans les navigateurs) — une sauvegarde n'en contient
+donc aucune.
+
+### Ce qui est sauvegardé, et pour combien de temps
+
+- **Contenu des tables sauvegardé** : tout, **sauf `ephemere` et `debit`**, dont seul le
+  schéma est gardé (`--exclude-table-data`). Jetons de vérification et de réinitialisation,
+  états de rappel, empreintes d'adresses IP : durée de vie de minutes à 30 jours, aucune
+  valeur à restaurer, aucune raison de les copier. Après une restauration, les rappels
+  repartent de zéro et les jetons en cours sont à redemander : c'est voulu.
+- **Aucune sauvegarde ne vit plus de 14 jours.** Quotidiennes : 7 (plafond 14) ;
+  hebdomadaires : 2 (plafond 2) ; avant déploiement : 5 (plafond 14). En plus du nombre, tout
+  dump de plus de 13 jours est effacé (13 et non 14 : la purge ne tourne qu'au passage quotidien de 03:15, une copie faite à 10:00 vit donc jusqu'à un jour de plus que le seuil, soit 14 au plus). Les scripts refusent des réglages qui dépasseraient.
+- Un dump contient quand même des données personnelles (courriels des agents, empreintes de
+  mot de passe, endpoints push) : fichiers en `umask 077`, et jamais dans le dépôt.
+
+### Ce que monte le compose
+
+Le service `bus-sauvegarde` (`postgres:17`, même version majeure que `bus-postgres`) lance
+`scripts/sauvegarde-planifiee.sh` : une sauvegarde au démarrage, puis une par jour à 03:15
+UTC (`HEURE_SAUVEGARDE_UTC`). Il lit les variables **déjà** posées pour la base
+(`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`) : aucun secret nouveau. Les dumps vont
+dans le volume nommé `sauvegardes` (`quotidien/`, `hebdomadaire/`, `avant-deploiement/`).
+Chaque dump est relu par `pg_restore --list` avant d'être gardé ; un échec sort en erreur,
+n'efface rien et fait passer la sonde de santé du conteneur au rouge dans Dokploy au bout de
+30 h sans sauvegarde quotidienne.
+
+### Avant chaque déploiement du serveur
+
+Sauvegarde manuelle, **moins d'une heure avant** de fusionner `dev → main` ou de redéployer
+(règle du plan « Campus 2027 »). Depuis le terminal Dokploy du service `bus-sauvegarde`, ou
+par SSH sur la VPS :
+
+```bash
+docker exec "$(docker ps -qf name=bus-sauvegarde)" /scripts/sauvegarde-base.sh avant-deploiement
+```
+
+Elle doit afficher `sauvegarde-base: OK — …/avant-deploiement/bus-<horodatage>.dump`. Pas
+de OK, pas de déploiement. (Je n'ai pas pu vérifier que Dokploy offre un crochet de
+pré-déploiement pour un service Compose : la commande manuelle est la seule voie décrite.)
+
+### Restaurer
+
+Toujours **d'abord dans une base jetable**, pour vérifier que le dump se relit :
+
+```bash
+C=$(docker ps -qf name=bus-sauvegarde)
+docker exec "$C" ls /sauvegardes/quotidien
+docker exec "$C" /scripts/restauration-base.sh --cible bus_restau_$(date +%Y%m%d) \
+  /sauvegardes/quotidien/bus-<horodatage>.dump
+docker exec "$C" psql -d bus_restau_$(date +%Y%m%d) -c 'select count(*) from abonnement'
+docker exec "$C" dropdb bus_restau_$(date +%Y%m%d)
+```
+
+Le script refuse une cible qui existe déjà, un nom de base système, et la base vive tant que
+`--ecraser-la-base-vive` n'est pas donné. Ce dernier cas **remplace les données actuelles**
+(en une transaction : un échec laisse la base intacte) : arrêter `bus-api` avant, et refaire
+une sauvegarde `avant-deploiement` juste avant.
+
+### Copier les dumps hors de la VPS (à faire par Alex)
+
+Un volume sur le même disque que la base ne protège pas d'une perte du disque. Rien dans ce
+dépôt n'envoie de donnée ailleurs : la copie est une action d'Alex. **Elle contient les
+mêmes données personnelles que le dump** : chiffrer à l'écriture, dossier d'arrivée fermé.
+Depuis son poste (clé publique `age`, la clé privée reste hors de la copie) :
+
+```bash
+umask 077
+mkdir -p ~/sauvegardes-schoulbus && chmod 700 ~/sauvegardes-schoulbus
+ssh <vps> 'docker exec $(docker ps -qf name=bus-sauvegarde) tar -C /sauvegardes -cf - .' \
+  | age -r <clé publique> > ~/sauvegardes-schoulbus/sauvegardes-$(date -u +%Y%m%dT%H%M%SZ).tar.age
+```
+
+Chaque archive contient jusqu'à 14 jours de dumps : une copie gardée 14 jours peut donc
+contenir des données vieilles d'environ **28 jours**. Garder les archives moins longtemps
+si c'est trop. Même purge qu'à la source, au seuil de **13 jours**, à lancer **même
+sans nouvelle copie** (un rappel hebdomadaire suffit), sinon la dernière archive reste
+indéfiniment :
+
+```bash
+find ~/sauvegardes-schoulbus -name '*.tar.age' -mmin +18720 -delete
+```
+
+### Ce qu'un dump contient comme données personnelles
+
+Courriels, empreintes de mot de passe, `utilisateur.nom` et `service` des agents ;
+`journal.qui` et `journal.detail` (qui a publié quoi) ; endpoints push et leurs clés
+(`abonnement.cles`) ; contenus publiés. Jamais de donnée de famille, jamais le contenu de
+`ephemere` ni de `debit`.
+
+### Limites de la preuve
+
+- La CI éprouve un client PostgreSQL **18** contre un serveur **17** (le client 17 est
+  introuvable sur le runner ; décision de l'agent, Alex peut la réviser). Le couple 17/17 de
+  la production n'est prouvé que par la restauration qu'Alex fera en production.
+- Une base de restauration jetable se supprime **le jour même** : elle contient les mêmes
+  données qu'un dump.
+- Avant une restauration sur la base vive, **arrêter `bus-api`** (sinon il écrit pendant le
+  remplacement), puis refaire une sauvegarde `avant-deploiement`.
+
+### En attente d'Alex (rien de ceci n'est fait en production)
+
+- [ ] Fusionner la PR, redéployer le compose : `bus-sauvegarde` apparaît, premier dump
+      visible dans `/sauvegardes/quotidien`.
+- [ ] Vérifier que le montage `./scripts:/scripts:ro` fonctionne avec le dossier cloné par
+      Dokploy (non vérifié : testé en local seulement). Sinon, copier les scripts dans le
+      volume ou construire une petite image.
+- [ ] Faire UNE restauration réelle des dumps de production dans une base jetable, comparer
+      les comptes de lignes (`abonnement`, `utilisateur`, `perturbation`, `document`,
+      `journal`), supprimer la base jetable. Tant que ce n'est pas fait, la sauvegarde de
+      production n'est pas prouvée.
+- [ ] Choisir et mettre en place la copie hors VPS ci-dessus.
+- [ ] Lancer la sauvegarde `avant-deploiement` avant chaque déploiement serveur.
+
 ## Déploiement réel — 2026-08-24
 
 Premier déploiement en production, sur le vrai Dokploy (`dok.seil.pro`, projet
