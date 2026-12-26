@@ -14,6 +14,9 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## Status
 
+- **Loop en pause à la demande d'Alex (2026-12-26, vers 08:30 UTC, via l'Orchestrator).**
+  Ne rien reprendre avant qu'Alex le dise. #23 (sauvegarde de prod) et #30 (T15)
+  attendent Alex.
 - Fait (2026-12-21) : vérification complète de `origin/main` 672ca25 (489/489 app,
   166/166 serveur sur PostgreSQL réel) ; plan, 20 issues, six agents. Échec connu :
   `npm audit --audit-level=high` (#22).
