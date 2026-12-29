@@ -14,9 +14,12 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## Status
 
-- **Mise en production T15 demandée par Alex le 2026-12-29** (« resume et release ») ; Alex
-  a choisi de se passer de la sauvegarde de prod pour l'instant (#23 reste ouverte).
-  R82 non vérifiée : le retrait Google est coupé (`RETRAIT_GOOGLE_ACTIF`, #102).
+- **T15 EN PRODUCTION le 2026-12-29 : `main` 211abcc (PR #104)**, demandée par Alex. Site
+  constaté : version, santé, 7 foyers fictifs à deux dates (détail sur #30). Sauvegarde
+  préalable non faite, par décision d'Alex (#23 ouverte). Retrait Google coupé
+  (`RETRAIT_GOOGLE_ACTIF`, #102) tant que R82 n'est pas vérifiée.
+- Dokploy : le compose de `bus-app` est saisi à la main (`sourceType: raw`). Un
+  redéploiement n'y ajoute pas `bus-sauvegarde` : **aucune sauvegarde quotidienne ne tourne**.
 - Fait (2026-12-21) : vérification complète de `origin/main` 672ca25 (489/489 app,
   166/166 serveur sur PostgreSQL réel) ; plan, 20 issues, six agents. Échec connu :
   `npm audit --audit-level=high` (#22).
@@ -74,18 +77,15 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   serveur 17. Non éprouvé : saut du dump au démarrage, purge dans le conteneur, montage
   Dokploy, couple 17/17 en prod. #93 → #95 (4385ab0), close au passage vers `main`. #23 reste
   ouverte pour les étapes de prod.
-- **Next** : sauvegarde de prod + restauration (Alex) → PR `dev → main` et porte finale
-  gardien-mise-en-production → T15 (#30,
-  **en production le 2026-12-30 au plus tard**). Ensuite : T21 (#32, serveur des
-  retards), #65 m3, #69 point 2 (avec R82).
-- Repli décidé par l'agent (sur #30) : si R82 n'est pas faite le 2026-12-30, T15 part
-  avec la suppression d'événements Google désactivée (écritures seules).
+- **Next** : T21 (#32, serveur des retards ; la réserve 9 attend Alex), #97, #65 m3,
+  #69 point 2 (avec R82).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 672ca25, `dev` = f2a9406. Issues ouvertes avant T15 : #23 (étapes de prod), #30 (T15). Après T15 : #97.
+- `main` = 211abcc, `dev` = cbd64e0 puis cette note. Retour arrière : images `sha-672ca25`.
+  Issues ouvertes : #23, #30 (reste R86), #97, #102.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
@@ -98,17 +98,15 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 ## Blockers
 
 - Waiting on Alex: R82 — vérifier la synchronisation Google Agenda avec un vrai compte
-  (recette de 10 min dans `docs/plan.md`) avant T15 ; elle supprime des événements dans
-  l'agenda des familles.
+  (recette de 10 min dans `docs/plan.md`), pour réactiver le retrait (#102).
 - Waiting on Alex: sauvegarde de prod (#23, recette dans `docs/deploiement.md`) —
-  dump manuel et restauration éprouvée depuis `bus-postgres` (pas la pile orpheline, R50)
-  moins d'une heure avant la fusion de T15, puis redéployer le compose, constater la première copie, vérifier le montage `./scripts`
+  dump manuel et restauration éprouvée depuis `bus-postgres` (pas la pile orpheline, R50),
+  puis ajouter `bus-sauvegarde` au compose saisi dans Dokploy, le redéployer, constater la première copie, vérifier le montage `./scripts`
   sous Dokploy, éprouver une restauration dans une base jetable (à supprimer le jour
   même), mettre en place la copie hors VPS chiffrée par `age`, lancer la copie
   `avant-deploiement` avant chaque déploiement.
-- Waiting on Alex (après T15) : un vrai courriel « mot de passe oublié » vers un compte de
-  test (R86, `nodemailer` 10) ; dans Dokploy avant la fusion, noter la branche suivie par
-  `bus-app`, `autoDeploy` et l'image en cours.
+- Waiting on Alex: un vrai courriel « mot de passe oublié » vers un compte de test (R86,
+  `nodemailer` 10).
 - Waiting on Alex (avant T21) : réserve 9 de `docs/plan.md` — constater sur la VPS que
   ni Traefik, ni PostgreSQL (`log_statement = none`), ni la rotation des journaux Docker
   du conteneur API ne gardent les corps ou adresses des requêtes `/retards`.
