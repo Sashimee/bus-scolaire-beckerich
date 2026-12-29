@@ -362,7 +362,7 @@
     "atoutVacances": "As férias escolares e os feriados já estão excluídos: nenhum autocarro anunciado em fevereiro.",
     "atoutRappel": "Um lembrete toca alguns minutos antes de ser preciso sair de casa.",
     "atoutSupprimer": "Está tudo num calendário à parte, que pode ocultar ou apagar num gesto.",
-    "remarqueMiseAJour": "A agenda não se atualiza sozinha. Após uma mudança de ciclo ou de horários: para um ficheiro, apague a importação antiga (ou o calendário criado) e importe o novo ficheiro; para o Google, prima «Atualizar a agenda».",
+    "remarqueMiseAJour": "A agenda não se atualiza sozinha. Após uma mudança de ciclo ou de horários: para um ficheiro, apague a importação antiga (ou o calendário criado) e importe o novo ficheiro; para o Google, apague no Google Agenda o calendário «Bus scolaire — nome» (com as notas que lá acrescentou) e prima «Atualizar a agenda».",
     "nomCalendrier": "Autocarro escolar",
     "exempleTrajet": "partida",
     "ios": "iPhone ou iPad",
@@ -1079,7 +1079,7 @@
     "arrivee": "{heure}, chegada a {arret}",
     "pasDeBus": "sem autocarro",
     "trajetJours": "{trajet} ({jours})",
-    "agendaGoogle": "A sua agenda Google tem compromissos antigos: prima uma vez «Atualizar a agenda» (página Agenda), depois de 4 de janeiro ou já.",
+    "agendaGoogle": "A sua agenda Google tem compromissos antigos, que a aplicação não retira. Apague no Google Agenda o calendário «Bus scolaire — nome» (com as notas que lá acrescentou) e prima «Atualizar a agenda» (página Agenda).",
     "agendaIcs": "Se importou o ficheiro da agenda: apague a importação antiga (ou o seu calendário) e importe o novo ficheiro."
   },
   "joursEnLigne": {

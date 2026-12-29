@@ -362,7 +362,7 @@
     "atoutVacances": "School holidays and public holidays are already excluded: no bus announced in February.",
     "atoutRappel": "A reminder goes off a few minutes before you need to leave the house.",
     "atoutSupprimer": "Everything sits in a separate calendar you can hide or delete in one move.",
-    "remarqueMiseAJour": "The calendar does not update itself. After a change of cycle or timetable: for a file, delete the old import (or the calendar it created) then import the new file; for Google, press “Update the calendar”.",
+    "remarqueMiseAJour": "The calendar does not update itself. After a change of cycle or timetable: for a file, delete the old import (or the calendar it created) then import the new file; for Google, delete the “Bus scolaire — first name” calendar in Google Calendar (with any notes you added to it), then press “Update the calendar”.",
     "nomCalendrier": "School bus",
     "exempleTrajet": "departure",
     "ios": "iPhone or iPad",
@@ -1079,7 +1079,7 @@
     "arrivee": "{heure}, arrival at {arret}",
     "pasDeBus": "no bus",
     "trajetJours": "{trajet} ({jours})",
-    "agendaGoogle": "Your Google calendar holds old appointments: press “Update the calendar” once (Calendar page), after 4 January or right now.",
+    "agendaGoogle": "Your Google calendar holds old appointments, which the app does not remove. In Google Calendar, delete the “Bus scolaire — first name” calendar (with any notes you added to it), then press “Update the calendar” (Calendar page).",
     "agendaIcs": "If you imported the calendar file: delete the old import (or its calendar), then import the new file."
   },
   "joursEnLigne": {
