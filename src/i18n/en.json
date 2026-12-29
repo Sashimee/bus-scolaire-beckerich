@@ -626,7 +626,7 @@
     "nonSupportees": "This browser does not support notifications.",
     "nonConfigurees": "Notifications are not set up on this site yet.",
     "iosNote": "On iPhone and iPad, notifications only work once the app has been added to the Home Screen.",
-    "confidentialite": "Turning notifications on stores an anonymous device identifier on a server for as long as the subscription lasts, and it is deleted as soon as you unsubscribe. Only two other things leave your phone, and only if you ask for them: the walking map, which loads only at your tap, and writing to Google Calendar, if you connect your account there.",
+    "confidentialite": "Turning notifications on stores an anonymous device identifier on a server for as long as the subscription lasts. It is deleted when you unsubscribe; without a network, the next time you open the app with one. Everything else leaves your phone only if you ask for it: the list of your buses and your delay reports, the walking map, which loads only at your tap, and writing to Google Calendar, if you connect your account there.",
     "erreur": "Subscription failed. Please try again later.",
     "recevoir": "What I want to receive",
     "preference": {
@@ -1093,7 +1093,7 @@
     "interrupteur": "Tell me about delays reported by other parents",
     "dabord": "Turn on the notifications above first.",
     "cePart": "What goes to the server: the list of buses ticked below, with the anonymous identifier of your notifications.",
-    "laisseDeviner": "What the list gives away: the area where the household lives (each bus's villages are shown beside it) and, through the number of buses, sometimes that there are several children, and their cycles.",
+    "laisseDeviner": "What the list gives away: the area where the household lives (each bus's villages are shown beside it). The number of buses can also give away that there are several children, and their cycle.",
     "neParPas": "What is not sent: the stop, the address, first names, days.",
     "deuxSens": "A ticked bus also brings delays on the outbound or return journey your child does not take.",
     "signaler": "This consent also lets you report a delay from the “Today” screen.",
@@ -1124,6 +1124,9 @@
     "serviceIndisponible": "Reporting is not available right now.",
     "horsLigne": "Reporting needs a network. Nothing is kept for later.",
     "echec": "The report was not accepted.",
-    "sansAbonnement": "Turn notifications on again in settings to report."
+    "sansAbonnement": "Turn notifications on again in settings to report.",
+    "miseAJour": "The list is then updated and sent again on its own if your household or the bus timetable changes. Turning the switch off removes it.",
+    "envoiSansAbonnement": "The list was not sent: this device no longer has a notification subscription. Turn notifications on again, then retry.",
+    "public": "Anyone can see your report: the journey, the minutes and the time, without your name. You will not be able to withdraw it."
   }
 }

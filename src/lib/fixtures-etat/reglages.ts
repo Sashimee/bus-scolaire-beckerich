@@ -81,11 +81,11 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     ],
   },
   {
-    // Ne contient que `true` : la consigne de retirer, laissée par « Tout effacer ».
+    // Les endpoints à désabonner : elle doit survivre à « Tout effacer », qui l'écrit.
     cle: 'bus-beckerich.retards-retrait',
     stockage: 'local',
     famille: false,
-    formes: [{ commit: 'T22', brut: 'true' }],
+    formes: [{ commit: 'T22', brut: JSON.stringify(['https://push.exemple/ancien']) }],
   },
   { cle: 'bus-beckerich.sw', stockage: 'cache', famille: true, formes: [] },
   {

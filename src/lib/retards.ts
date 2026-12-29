@@ -126,11 +126,10 @@ const joursEntre = (du: string, au: string) =>
 
 export function doitRenvoyer(envoi: EnvoiListe | null, actuel: EnvoiListe): boolean {
   if (!envoi) return true
-  return (
-    envoi.plan !== actuel.plan ||
-    !memeListe(envoi.bus, actuel.bus) ||
-    joursEntre(envoi.jour, actuel.jour) > RENVOI_APRES_JOURS
-  )
+  const ecart = joursEntre(envoi.jour, actuel.jour)
+  // Une horloge revenue en arrière ou une date illisible ne prouvent aucun envoi récent.
+  const recent = ecart >= 0 && ecart <= RENVOI_APRES_JOURS
+  return envoi.plan !== actuel.plan || !memeListe(envoi.bus, actuel.bus) || !recent
 }
 
 /** `null` quand la réponse n'est pas la liste attendue : « indisponible », jamais « aucun ». */

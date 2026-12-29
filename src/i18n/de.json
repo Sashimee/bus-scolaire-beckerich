@@ -626,7 +626,7 @@
     "nonSupportees": "Dieser Browser unterstützt keine Benachrichtigungen.",
     "nonConfigurees": "Benachrichtigungen sind auf dieser Website noch nicht eingerichtet.",
     "iosNote": "Auf iPhone und iPad funktionieren Benachrichtigungen nur, wenn die App zum Home-Bildschirm hinzugefügt wurde.",
-    "confidentialite": "Das Aktivieren speichert eine anonyme Gerätekennung auf einem Server, solange das Abonnement besteht, und sie wird beim Abmelden gelöscht. Nur zwei weitere Dinge verlassen Ihr Telefon, und nur wenn Sie es verlangen: die Wegkarte, die sich erst auf Ihren Griff hin lädt, und das Schreiben in Google Kalender, wenn Sie Ihr Konto dort verbinden.",
+    "confidentialite": "Das Aktivieren speichert eine anonyme Gerätekennung auf einem Server, solange das Abonnement besteht. Sie wird beim Abmelden gelöscht; ohne Netz beim nächsten Öffnen der App mit Netz. Alles andere verlässt Ihr Telefon nur, wenn Sie es verlangen: die Liste Ihrer Busse und Ihre Verspätungsmeldungen, die Wegkarte, die sich erst auf Ihren Griff hin lädt, und das Schreiben in Google Kalender, wenn Sie Ihr Konto dort verbinden.",
     "erreur": "Das Abonnement ist fehlgeschlagen. Bitte später erneut versuchen.",
     "recevoir": "Was ich erhalten möchte",
     "preference": {
@@ -1093,7 +1093,7 @@
     "interrupteur": "Mich über Verspätungen informieren, die andere Eltern melden",
     "dabord": "Aktivieren Sie zuerst die Benachrichtigungen oben.",
     "cePart": "Was an den Server geht: die Liste der unten angekreuzten Busse, mit der anonymen Kennung Ihrer Benachrichtigungen.",
-    "laisseDeviner": "Was die Liste verrät: die Gegend, in der der Haushalt wohnt (die Dörfer jedes Busses stehen daneben), und durch die Zahl der Busse manchmal, dass es mehrere Kinder gibt, und ihre Zyklen.",
+    "laisseDeviner": "Was die Liste verrät: die Gegend, in der der Haushalt wohnt (die Dörfer jedes Busses stehen daneben). Die Zahl der Busse kann auch verraten, dass es mehrere Kinder gibt, und ihren Zyklus.",
     "neParPas": "Was nicht verschickt wird: Haltestelle, Adresse, Vornamen, Tage.",
     "deuxSens": "Ein angekreuzter Bus bringt auch die Verspätungen der Hin- oder Rückfahrt, die Ihr Kind nicht nimmt.",
     "signaler": "Mit dieser Zustimmung können Sie auf der Seite „Heute“ auch eine Verspätung melden.",
@@ -1124,6 +1124,9 @@
     "serviceIndisponible": "Melden ist im Moment nicht möglich.",
     "horsLigne": "Zum Melden braucht es Netz. Nichts wird für später aufbewahrt.",
     "echec": "Die Meldung wurde nicht angenommen.",
-    "sansAbonnement": "Aktivieren Sie die Benachrichtigungen in den Einstellungen erneut, um zu melden."
+    "sansAbonnement": "Aktivieren Sie die Benachrichtigungen in den Einstellungen erneut, um zu melden.",
+    "miseAJour": "Danach wird die Liste von selbst angepasst und neu gesendet, wenn sich Ihr Haushalt oder der Busfahrplan ändert. Schalten Sie den Schalter aus, wird sie entfernt.",
+    "envoiSansAbonnement": "Die Liste wurde nicht gesendet: dieses Gerät hat kein Benachrichtigungsabonnement mehr. Aktivieren Sie die Benachrichtigungen erneut und versuchen Sie es noch einmal.",
+    "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen."
   }
 }

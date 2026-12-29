@@ -4,18 +4,21 @@ import {
   CLE_RETARDS_ACTIF,
   CLE_RETARDS_CHOIX,
   CLE_RETARDS_ENVOI,
-  CLE_RETARDS_RETRAIT,
   busPourAbonnement,
   consentir,
+  desactiverAbonnement,
   eteindreRetards,
-  noterEnvoiAccepte,
+  inscrire,
   retardsActifs,
   signalerRetard,
   synchroniserRetards,
 } from './retards-appareil'
 import { toutEffacer } from './stockage'
+import { CLE_RETRAIT } from './notifications'
+import { ETATS_FOYER } from './fixtures-etat/foyers'
+import { FOYERS_ARRETS_RETIRES } from './fixtures-etat/arrets-retires'
 import { arret } from './donnees'
-import { enfantVierge } from './stockage'
+import { chargerFoyer, enfantVierge } from './stockage'
 import { foyerDepuisUrl, lienPartage } from './partage'
 import { CLES_STOCKAGE } from './fixtures-etat/reglages'
 import type { Foyer } from './types'
@@ -89,16 +92,44 @@ afterEach(() => {
 const consenti = () => consentir(['bus-1', 'bus-2'], { coches: [], decoches: [] }, 'de', rentree)
 const horsLigne = () => fetchSimule.mockRejectedValue(new TypeError('réseau coupé'))
 
+const ANCIEN = 'https://push.exemple/abc'
+const NOUVEAU = 'https://push.exemple/neuf'
+
+/** Ce qu'un navigateur rend à une réactivation. */
+const reactiver = (endpoint: string) =>
+  inscrire(
+    {
+      pushManager: {
+        subscribe: async () => ({
+          endpoint,
+          unsubscribe: desabonnement,
+          toJSON: () => ({ endpoint }),
+        }),
+      },
+    } as unknown as ServiceWorkerRegistration,
+    new Uint8Array([1]),
+    'urgences',
+    foyer,
+  )
+
+const etatsAnciens = [
+  ...ETATS_FOYER.map((e) => ({ nom: e.forme, foyer: JSON.stringify(e.stocke) })),
+  ...FOYERS_ARRETS_RETIRES.map((f) => ({ nom: f.lien, foyer: JSON.stringify(f.foyer) })),
+]
+
 describe('consentement', () => {
-  it('n’envoie rien depuis un état ancien, sans les clés des retards', async () => {
+  it.each(etatsAnciens)('n’envoie rien depuis un état ancien : $nom', async (etat) => {
     for (const { cle, stockage, formes } of CLES_STOCKAGE) {
       if (stockage === 'local' && !cle.includes('retards')) memoire.set(cle, formes[0].brut)
     }
-    await synchroniserRetards(foyer, 'fr', rentree)
+    memoire.set('bus-beckerich.foyer', etat.foyer)
+    const lu = chargerFoyer()
+    await synchroniserRetards(lu, 'fr', rentree)
     expect(await signalerRetard('aller-1-matin', 10)).toBe('echec')
-    expect(busPourAbonnement(foyer, rentree)).toBeUndefined()
+    expect(busPourAbonnement(lu, rentree)).toBeUndefined()
     expect(fetchSimule).not.toHaveBeenCalled()
     expect(cachePose).not.toHaveBeenCalled()
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
   })
 
   it('n’envoie que la liste, avec l’abonnement, et n’allume qu’une fois acceptée', async () => {
@@ -191,35 +222,119 @@ describe('retrait', () => {
     expect(memoire.has(CLE_RETARDS_ENVOI)).toBe(false)
   })
 
-  it('« Tout effacer » en ligne retire la liste puis supprime l’abonnement', async () => {
+  it('« Tout effacer » en ligne supprime la ligne et l’abonnement, sans rien laisser', async () => {
     await consenti()
     fetchSimule.mockClear()
     await toutEffacer()
-    expect(envois().map((e) => e.chemin)).toEqual(['/abonner', '/desabonner'])
-    expect(envois()[0].corps.bus).toEqual([])
+    expect(envois()).toEqual([{ chemin: '/desabonner', corps: { endpoint: ANCIEN } }])
     expect(desabonnement).toHaveBeenCalled()
     expect(cacheSupprime).toHaveBeenCalledWith(CACHE_SW)
     expect([...memoire.keys()]).toEqual([])
   })
 
-  it('« Tout effacer » hors ligne laisse la seule consigne de retrait, honorée ensuite', async () => {
+  it('« Tout effacer » hors ligne résilie tout de suite et ne garde que l’endpoint', async () => {
     await consenti()
     horsLigne()
     await toutEffacer()
-    expect([...memoire.entries()]).toEqual([[CLE_RETARDS_RETRAIT, 'true']])
-    expect(desabonnement).not.toHaveBeenCalled()
+    expect(desabonnement).toHaveBeenCalledTimes(1)
+    expect([...memoire.entries()]).toEqual([[CLE_RETRAIT, JSON.stringify([ANCIEN])]])
 
     fetchSimule.mockReset().mockImplementation(serveurDocile)
+    desabonnement.mockClear()
     await synchroniserRetards({ adresse: null, enfants: [] }, 'fr', rentree)
-    expect(envois()[0].corps.bus).toEqual([])
-    expect(desabonnement).toHaveBeenCalled()
+    expect(envois()).toEqual([{ chemin: '/desabonner', corps: { endpoint: ANCIEN } }])
+    expect(desabonnement).not.toHaveBeenCalled()
     expect([...memoire.keys()]).toEqual([])
   })
 
-  it('un envoi parti avant l’effacement ne fait pas oublier le retrait', () => {
-    memoire.set(CLE_RETARDS_RETRAIT, 'true')
-    noterEnvoiAccepte(['bus-1'], rentree)
-    expect([...memoire.keys()]).toEqual([CLE_RETARDS_RETRAIT])
+  it('rejoue jusqu’au succès, sans rien perdre sur un refus du serveur', async () => {
+    memoire.set(CLE_RETRAIT, JSON.stringify([ANCIEN]))
+    fetchSimule.mockResolvedValue(reponse({}, 503))
+    expect(await synchroniserRetards(foyer, 'fr', rentree)).toBe(false)
+    expect(memoire.get(CLE_RETRAIT)).toBe(JSON.stringify([ANCIEN]))
+  })
+
+  it('après un effacement hors ligne, la réactivation garde ses urgences', async () => {
+    horsLigne()
+    await toutEffacer()
+
+    fetchSimule.mockReset().mockImplementation(async (url: string, o: { body: string }) =>
+      // Le désabonnement échoue encore à la réactivation et à la première ouverture.
+      url.endsWith('/desabonner') ? reponse({}, 503) : serveurDocile(url, o),
+    )
+    desabonnement.mockClear()
+    await reactiver(NOUVEAU)
+    await synchroniserRetards(foyer, 'fr', rentree)
+    fetchSimule.mockImplementation(serveurDocile)
+    await synchroniserRetards(foyer, 'fr', new Date('2027-01-05T07:00:00'))
+
+    const retires = envois().filter((e) => e.chemin === '/desabonner')
+    expect(retires.map((e) => e.corps.endpoint)).toEqual([ANCIEN, ANCIEN])
+    expect(desabonnement).not.toHaveBeenCalled()
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+  })
+
+  it('une réactivation qui rend le même endpoint annule son retrait', async () => {
+    horsLigne()
+    await toutEffacer()
+    fetchSimule.mockReset().mockImplementation(serveurDocile)
+    await reactiver(ANCIEN)
+    await synchroniserRetards(foyer, 'fr', rentree)
+    await synchroniserRetards(foyer, 'fr', new Date('2027-01-05T07:00:00'))
+    expect(envois().map((e) => e.chemin)).toEqual(['/abonner'])
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+  })
+
+  it('garde chaque endpoint quand les échecs se suivent', async () => {
+    memoire.set(CLE_RETRAIT, JSON.stringify([NOUVEAU]))
+    horsLigne()
+    await toutEffacer()
+    fetchSimule.mockReset().mockImplementation(serveurDocile)
+    await synchroniserRetards(foyer, 'fr', rentree)
+    expect(envois().map((e) => e.corps.endpoint)).toEqual([NOUVEAU, ANCIEN])
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+  })
+
+  it.each(['true', '{', '"texte"', '[1,null]'])('efface la valeur illisible %s', async (brut) => {
+    memoire.set(CLE_RETRAIT, brut)
+    await synchroniserRetards(foyer, 'fr', rentree)
+    expect(fetchSimule).not.toHaveBeenCalled()
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+  })
+
+  it('« Désactiver » hors ligne résilie tout de suite et rejoue ensuite', async () => {
+    await consenti()
+    horsLigne()
+    const sw = (await navigator.serviceWorker.getRegistration())!
+    await desactiverAbonnement(sw)
+    expect(desabonnement).toHaveBeenCalledTimes(1)
+    expect([...memoire.keys()].filter((c) => c.includes('retards')).sort()).toEqual([
+      CLE_RETARDS_CHOIX,
+      CLE_RETRAIT,
+    ])
+  })
+
+  it('un envoi en route ne recrée ni la ligne ni la trace locale après un effacement', async () => {
+    await consenti()
+    memoire.delete(CLE_RETARDS_ENVOI)
+    fetchSimule.mockClear()
+    let repondre = () => {}
+    fetchSimule.mockImplementationOnce(
+      (url: string, o: { body: string }) =>
+        new Promise((resoudre) => {
+          repondre = () => resoudre(serveurDocile(url, o))
+        }),
+    )
+    const ouverture = synchroniserRetards(foyer, 'de', rentree)
+    await vi.waitFor(() => expect(fetchSimule).toHaveBeenCalled())
+    const effacement = toutEffacer()
+    await vi.waitFor(() => expect(desabonnement).toHaveBeenCalled())
+    // La suppression attend son tour : elle arrive après l'envoi, et non avant.
+    expect(envois().map((e) => e.chemin)).toEqual(['/abonner'])
+    repondre()
+    await Promise.all([ouverture, effacement])
+    expect(envois().map((e) => e.chemin)).toEqual(['/abonner', '/desabonner'])
+    expect([...memoire.keys()]).toEqual([])
   })
 })
 

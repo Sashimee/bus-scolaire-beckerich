@@ -13,12 +13,7 @@ import {
   DELAI_RESILIATION_TOTAL_MS,
   resilierAbonnementAppareil,
 } from './notifications'
-import {
-  oublierRetards,
-  poserRetrait,
-  retirerAvantEffacement,
-  retraitNecessaire,
-} from './retards-appareil'
+import { oublierRetards } from './retards-appareil'
 
 const CLE_FOYER = 'bus-beckerich.foyer'
 const CLE_LANGUE = 'bus-beckerich.langue'
@@ -157,10 +152,7 @@ export async function toutEffacer(): Promise<void> {
   // aussi : depuis qu'elle survit à la fermeture, l'oublier fait partie de l'effacement.
   oublierAgendas()
   oublierJeton()
-  const retirerListe = retraitNecessaire()
   const langueOubliee = oublierRetards()
-  // Posé avant tout réseau : fermer l'application en plein effacement ne perd pas le retrait.
-  if (retirerListe) poserRetrait()
   for (const cle of [CLE_FOYER, CLE_LANGUE, CLE_AVERTISSEMENT, CLE_THEME, CLE_PREFERENCE]) {
     try {
       localStorage.removeItem(cle)
@@ -178,9 +170,7 @@ export async function toutEffacer(): Promise<void> {
     minuteur = setTimeout(() => resoudre('delai'), DELAI_RESILIATION_TOTAL_MS)
   })
   try {
-    const resiliation = resilierAbonnementAppareil(
-      retirerListe ? retirerAvantEffacement : undefined,
-    )
+    const resiliation = Promise.all([resilierAbonnementAppareil(), langueOubliee])
     const issue = await Promise.race([resiliation, echeance])
     if (issue === 'delai') console.error('Abonnement aux notifications non résilié : délai dépassé')
   } catch (erreur) {
@@ -188,5 +178,4 @@ export async function toutEffacer(): Promise<void> {
   } finally {
     clearTimeout(minuteur)
   }
-  await langueOubliee
 }

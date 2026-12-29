@@ -854,6 +854,14 @@
   }
 
   /*
+   * Une région d'état reste dans la page pour que son texte soit annoncé ; vide, elle ne
+   * doit pas compter dans les écarts de la pile. `display: none` la rendrait muette.
+   */
+  .region-etat:empty {
+    position: absolute;
+  }
+
+  /*
    * Tous les champs de saisie, y compris ceux ajoutés plus tard : une liste de types
    * énumérés laissait le champ « jeton » de `/admin` à 31 px de haut, sous la cible
    * tactile minimale, parce que personne n'avait pensé à y ajouter `password`.

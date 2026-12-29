@@ -626,7 +626,7 @@
     "nonSupportees": "Este navegador não suporta notificações.",
     "nonConfigurees": "As notificações ainda não estão configuradas neste site.",
     "iosNote": "No iPhone e no iPad, as notificações só funcionam se a aplicação tiver sido adicionada ao ecrã principal.",
-    "confidentialite": "Ativar as notificações guarda um identificador anónimo do aparelho num servidor, enquanto durar a subscrição, e é apagado assim que cancelar. Só mais duas coisas saem do seu telemóvel, e apenas se as pedir: o mapa do percurso, que só carrega com o seu gesto, e a escrita no Google Agenda, se lá ligar a sua conta.",
+    "confidentialite": "Ativar as notificações guarda um identificador anónimo do aparelho num servidor, enquanto durar a subscrição. É apagado quando cancelar; sem rede, na próxima abertura da aplicação com rede. O resto só sai do seu telemóvel se o pedir: a lista dos seus autocarros e as suas sinalizações de atraso, o mapa do percurso, que só carrega com o seu gesto, e a escrita no Google Agenda, se lá ligar a sua conta.",
     "erreur": "A subscrição falhou. Tente novamente mais tarde.",
     "recevoir": "O que quero receber",
     "preference": {
@@ -1093,7 +1093,7 @@
     "interrupteur": "Avisar-me dos atrasos assinalados por outros pais",
     "dabord": "Ative primeiro as notificações acima.",
     "cePart": "O que é enviado para o servidor: a lista dos autocarros assinalados abaixo, com o identificador anónimo das suas notificações.",
-    "laisseDeviner": "O que a lista deixa adivinhar: a zona onde vive o agregado (as localidades de cada autocarro estão indicadas ao lado) e, pelo número de autocarros, por vezes que há várias crianças e os seus ciclos.",
+    "laisseDeviner": "O que a lista deixa adivinhar: a zona onde vive o agregado (as localidades de cada autocarro estão indicadas ao lado). O número de autocarros também pode deixar adivinhar que há várias crianças, e o seu ciclo.",
     "neParPas": "O que não é enviado: a paragem, o endereço, os nomes próprios, os dias.",
     "deuxSens": "Um autocarro assinalado traz também os atrasos da ida ou do regresso que a sua criança não usa.",
     "signaler": "Este consentimento permite também assinalar um atraso no ecrã «Hoje».",
@@ -1124,6 +1124,9 @@
     "serviceIndisponible": "Não é possível sinalizar de momento.",
     "horsLigne": "É preciso rede para sinalizar. Nada é guardado para mais tarde.",
     "echec": "A sinalização não foi aceite.",
-    "sansAbonnement": "Volte a ativar as notificações nas definições para sinalizar."
+    "sansAbonnement": "Volte a ativar as notificações nas definições para sinalizar.",
+    "miseAJour": "Depois, a lista é atualizada e reenviada automaticamente se o seu agregado ou o horário dos autocarros mudar. Desligar o interruptor retira-a.",
+    "envoiSansAbonnement": "A lista não foi enviada: este aparelho já não tem subscrição de notificações. Volte a ativar as notificações e tente de novo.",
+    "public": "A sua sinalização pode ser vista por todos: o trajeto, os minutos e a hora, sem o seu nome. Não a poderá retirar."
   }
 }

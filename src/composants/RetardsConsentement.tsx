@@ -28,7 +28,7 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
   const [selection, setSelection] = useState<string[] | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [issue, setIssue] = useState<IssueEnvoi | null>(null)
-  const [enAttente, setEnAttente] = useState(retraitEnAttente)
+  const enAttente = retraitEnAttente()
 
   const proposes = busProposes(plan)
   const coches = selection ?? listeDesBus(calcules, choixBus(), plan)
@@ -41,20 +41,43 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
     if (!actif) return
     const retrait = eteindreRetards()
     setOccupe(true)
-    setEnAttente(!(await retrait))
-    setOccupe(false)
+    try {
+      await retrait
+    } finally {
+      setOccupe(false)
+    }
   }
 
   async function envoyer() {
     setOccupe(true)
-    const resultat = await consentir(coches, choixDepuis(coches, calcules), langue)
-    setIssue(resultat)
-    setOuvert(false)
-    setEnAttente(retraitEnAttente())
-    setOccupe(false)
+    setIssue(null)
+    try {
+      const resultat = await consentir(coches, choixDepuis(coches, calcules), langue)
+      setIssue(resultat)
+      // Refusé : le panneau et la sélection restent, pour réessayer.
+      if (resultat !== 'envoye') return
+      setOuvert(false)
+      setSelection(null)
+    } catch (erreur) {
+      console.error('Liste des retards non envoyée', erreur)
+      setIssue('refuse')
+    } finally {
+      setOccupe(false)
+    }
   }
 
-  if (proposes.length === 0) return null
+  if (proposes.length === 0 && !actif && !enAttente) return null
+
+  const message =
+    issue === 'envoye'
+      ? `✓ ${t('retards.envoye')}`
+      : issue === 'refuse'
+        ? t('retards.envoiEchec')
+        : issue === 'sans-abonnement'
+          ? t('retards.envoiSansAbonnement')
+          : enAttente && !occupe
+            ? t('retards.retraitEnAttente')
+            : ''
 
   return (
     <div className="pile pile--serre">
@@ -67,16 +90,26 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
         />
         <span>
           {t('retards.interrupteur')}
-          {!abonne && <span className="champ__aide">{t('retards.dabord')}</span>}
+          {!abonne && !actif && <span className="champ__aide">{t('retards.dabord')}</span>}
         </span>
       </label>
 
-      {enAttente && <p className="champ__aide">{t('retards.retraitEnAttente')}</p>}
+      <div
+        className={
+          issue === 'refuse' || issue === 'sans-abonnement'
+            ? 'encart encart--attention'
+            : 'champ__aide region-etat'
+        }
+        role="status"
+      >
+        {message}
+      </div>
 
-      {abonne && (actif || ouvert) && (
+      {abonne && proposes.length > 0 && (actif || ouvert) && (
         <div className="pile pile--serre">
           <div className="encart encart--info">
             <p>{t('retards.cePart')}</p>
+            <p>{t('retards.miseAJour')}</p>
             <p>{t('retards.laisseDeviner')}</p>
             <p>{t('retards.neParPas')}</p>
             <p>{t('retards.deuxSens')}</p>
@@ -117,12 +150,6 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
           </button>
 
           {!actif && <p className="champ__aide">{t('retards.pasEncore')}</p>}
-          {issue === 'envoye' && <p className="champ__aide">✓ {t('retards.envoye')}</p>}
-          {(issue === 'refuse' || issue === 'sans-abonnement') && (
-            <div className="encart encart--attention" role="alert">
-              {t('retards.envoiEchec')}
-            </div>
-          )}
         </div>
       )}
     </div>

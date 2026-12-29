@@ -89,6 +89,11 @@ describe('quand renvoyer la liste', () => {
     expect(doitRenvoyer(envoi, { ...envoi, jour: '2027-01-11' })).toBe(false)
     expect(doitRenvoyer(envoi, { ...envoi, jour: '2027-01-12' })).toBe(true)
   })
+
+  it('la renvoie quand l’écart de date ne prouve rien', () => {
+    expect(doitRenvoyer(envoi, { ...envoi, jour: '2027-01-03' })).toBe(true)
+    expect(doitRenvoyer({ ...envoi, jour: 'illisible' }, envoi)).toBe(true)
+  })
 })
 
 describe('la fenêtre de signalement', () => {

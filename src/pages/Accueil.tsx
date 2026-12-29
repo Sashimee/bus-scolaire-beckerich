@@ -345,11 +345,9 @@ export function Accueil() {
           <div className="encart encart--attention">{t('simulation.avertissement')}</div>
         )}
 
-        {retards && lecture.indisponible && (
-          <p className="champ__aide" role="status">
-            {t('retards.indisponibles')}
-          </p>
-        )}
+        <p className="champ__aide region-etat" role="status">
+          {retards && lecture.indisponible ? t('retards.indisponibles') : null}
+        </p>
 
         <div className="grille-enfants">
           {foyer.enfants.map((e) => {

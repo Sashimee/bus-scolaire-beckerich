@@ -626,7 +626,7 @@
     "nonSupportees": "Dëse Browser ënnerstëtzt keng Notifikatiounen.",
     "nonConfigurees": "D'Notifikatioune sinn op dëser Säit nach net ariicht.",
     "iosNote": "Um iPhone an iPad funktionéieren d'Notifikatioune nëmmen, wann d'App op den Home-Bildschierm gesat gouf.",
-    "confidentialite": "D'Aschalte späichert eng anonym Apparatkennung op engem Server, sou laang wéi den Abonnement dauert, a si gëtt beim Ofmelle geläscht. Nëmmen zwou aner Saache verloossen Äert Telefon, an nëmme wann Dir se ufrot: d'Weekaart, déi sech eréischt op Äre Grëff lued, an d'Schreiwen an de Google Agenda, wann Dir Äre Konto do verbënnt.",
+    "confidentialite": "D'Aschalte späichert eng anonym Apparatkennung op engem Server, sou laang wéi den Abonnement dauert. Si gëtt beim Ofmelle geläscht; ouni Netz beim nächsten Opmaache vun der App mat Netz. Alles anert verléisst Äert Telefon nëmme wann Dir et ufrot: d'Lëscht vun Äre Bussen an Är Verspéidungsmeldungen, d'Weekaart, déi sech eréischt op Äre Grëff lued, an d'Schreiwen an de Google Agenda, wann Dir Äre Konto do verbënnt.",
     "erreur": "Den Abonnement huet net geklappt. Probéiert w.e.g. méi spéit nach eng Kéier.",
     "recevoir": "Wat ech kréie wëll",
     "preference": {
@@ -1093,7 +1093,7 @@
     "interrupteur": "Mech bescheed soen, wann aner Eltere Verspéidunge mellen",
     "dabord": "Schalt fir d'éischt d'Notifikatiounen hei uewen an.",
     "cePart": "Wat un de Server geet: d'Lëscht vun de Bussen, déi hei ënnen ugekräizt sinn, mat der anonymer Kennung vun Äre Notifikatiounen.",
-    "laisseDeviner": "Wat d'Lëscht verrode kann: d'Géigend, wou de Stot wunnt (d'Dierfer vun all Bus stinn derniewent), an duerch d'Zuel vun de Bussen heiansdo, datt et méi Kanner sinn, an hir Zyklen.",
+    "laisseDeviner": "Wat d'Lëscht verrode kann: d'Géigend, wou de Stot wunnt (d'Dierfer vun all Bus stinn derniewent). D'Zuel vun de Bussen kann och verroden, datt et méi Kanner sinn, an hiren Zyklus.",
     "neParPas": "Wat net fortgeet: Arrêt, Adress, Virnimm, Deeg.",
     "deuxSens": "En ugekräizte Bus bréngt och d'Verspéidunge vun der Hin- oder Réckfahrt, déi Äert Kand net hëlt.",
     "signaler": "Mat dëser Zoustëmmung kënnt Dir och op der Säit „Haut“ eng Verspéidung mellen.",
@@ -1124,6 +1124,9 @@
     "serviceIndisponible": "Mellen ass am Moment net méiglech.",
     "horsLigne": "Fir ze melle braucht et Netz. Näischt gëtt fir méi spéit versuergt.",
     "echec": "D'Meldung gouf net ugeholl.",
-    "sansAbonnement": "Schalt d'Notifikatiounen an den Astellungen nei an, fir ze mellen."
+    "sansAbonnement": "Schalt d'Notifikatiounen an den Astellungen nei an, fir ze mellen.",
+    "miseAJour": "Duerno gëtt d'Lëscht vum selwen ugepasst an nei geschéckt, wann Äre Stot oder de Busplang ännert. Wann Dir de Schalter ausschalt, gëtt se ewechgeholl.",
+    "envoiSansAbonnement": "D'Lëscht ass net fortgaang: dësen Apparat huet keen Abonnement fir Notifikatioune méi. Schalt d'Notifikatiounen nei an, a probéiert nach eng Kéier.",
+    "public": "Är Meldung ka vu jidderengem gesi ginn: d'Faart, d'Minutten an d'Auerzäit, ouni Ären Numm. Dir kënnt se net zeréckzéien."
   }
 }

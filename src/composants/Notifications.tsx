@@ -4,14 +4,20 @@ import { URL_API, notificationsConfigurees } from '../config'
 import {
   CLE_PREFERENCE,
   PREFERENCES,
+  enFile,
   preferenceInitiale,
   resilier,
   type Preference,
 } from '../lib/notifications'
-import { busPourAbonnement, noterEnvoiAccepte, oublierInscription } from '../lib/retards-appareil'
+import {
+  changerPreferenceServeur,
+  desactiverAbonnement,
+  inscrire,
+  retardsActifs,
+  retraitEnAttente,
+} from '../lib/retards-appareil'
 import { useFoyer } from '../etat'
 import { RetardsConsentement } from './RetardsConsentement'
-import type { Foyer } from '../lib/types'
 
 type Etat = 'indisponible' | 'non-configure' | 'proposable' | 'active' | 'refusee' | 'erreur'
 
@@ -57,30 +63,6 @@ async function lireCleServeur(): Promise<string> {
   }
 }
 
-async function abonner(
-  sw: ServiceWorkerRegistration,
-  cle: string,
-  preference: Preference,
-  foyer: Foyer,
-): Promise<boolean> {
-  const abonnement = await sw.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: cleEnOctets(cle),
-  })
-  // La rotation de clé supprime la ligne : interrupteur allumé, la liste repart avec elle.
-  const bus = busPourAbonnement(foyer)
-  const rep = await fetch(`${URL_API}/abonner`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
-  })
-  if (rep.ok && bus) {
-    const { bus: retenus } = (await rep.json()) as { bus?: unknown }
-    if (Array.isArray(retenus)) noterEnvoiAccepte(retenus as string[])
-  }
-  return rep.ok
-}
-
 /**
  * Abonnement aux notifications de perturbation.
  *
@@ -115,20 +97,21 @@ export function Notifications() {
 
       try {
         const sw = await navigator.serviceWorker.ready
-        const abonnement = await sw.pushManager.getSubscription()
-        if (!vivant) return
-        if (!abonnement) return setEtat('proposable')
-        if (octetsEnCle(abonnement.options.applicationServerKey) === cle) {
-          return setEtat('active')
-        }
+        const issue = await enFile(async (): Promise<Etat | null> => {
+          const abonnement = await sw.pushManager.getSubscription()
+          if (!vivant) return null
+          if (!abonnement) return 'proposable'
+          if (octetsEnCle(abonnement.options.applicationServerKey) === cle) return 'active'
 
-        // Abonnement lié à une clé que le serveur n'a plus : il ne recevra jamais rien,
-        // et rien ne le signale — ni erreur, ni changement d'état. On le refait sur
-        // place. La permission est déjà accordée, donc rien n'est redemandé au parent,
-        // qui autrement se croirait couvert jusqu'au matin où il ne le serait pas.
-        await resilier(abonnement)
-        const refait = await abonner(sw, cle, preferenceInitiale(), foyer)
-        if (vivant) setEtat(refait ? 'active' : 'proposable')
+          // Abonnement lié à une clé que le serveur n'a plus : il ne recevra jamais rien,
+          // et rien ne le signale — ni erreur, ni changement d'état. On le refait sur
+          // place. La permission est déjà accordée, donc rien n'est redemandé au parent,
+          // qui autrement se croirait couvert jusqu'au matin où il ne le serait pas.
+          await resilier(abonnement, (travail) => travail())
+          const refait = await inscrire(sw, cleEnOctets(cle), preferenceInitiale(), foyer)
+          return refait ? 'active' : 'proposable'
+        })
+        if (vivant && issue) setEtat(issue)
       } catch {
         if (vivant) setEtat('indisponible')
       }
@@ -150,7 +133,10 @@ export function Notifications() {
         return
       }
       const sw = await navigator.serviceWorker.ready
-      if (!(await abonner(sw, cleServeur, preference, foyer))) throw new Error('abonnement-refuse')
+      const inscrit = await enFile(() =>
+        inscrire(sw, cleEnOctets(cleServeur), preference, foyer),
+      )
+      if (!inscrit) throw new Error('abonnement-refuse')
       setEtat('active')
     } catch {
       setEtat('erreur')
@@ -199,10 +185,7 @@ export function Notifications() {
   async function desactiver() {
     setOccupe(true)
     try {
-      const sw = await navigator.serviceWorker.ready
-      const abonnement = await sw.pushManager.getSubscription()
-      if (abonnement) await resilier(abonnement)
-      oublierInscription()
+      await desactiverAbonnement(await navigator.serviceWorker.ready)
       setEtat('proposable')
     } finally {
       setOccupe(false)
@@ -225,20 +208,23 @@ export function Notifications() {
     }
     if (etat !== 'active') return
     try {
-      const sw = await navigator.serviceWorker.ready
-      const abonnement = await sw.pushManager.getSubscription()
-      if (!abonnement) return
-      await fetch(`${URL_API}/abonner`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...abonnement.toJSON(), preference: nouvelle }),
-      })
+      await changerPreferenceServeur(nouvelle)
     } catch {
       // Le réglage local est déjà enregistré : il repartira au prochain abonnement.
     }
   }
 
-  if (etat === 'non-configure') return null
+  if (etat === 'non-configure') {
+    // Serveur injoignable : l'interrupteur déjà allumé doit rester de quoi éteindre.
+    if (!retardsActifs() && !retraitEnAttente()) return null
+    return (
+      <section className="carte pile pile--serre">
+        <h3 className="titre-carte">{t('notifications.titre')}</h3>
+        <RetardsConsentement abonne={false} />
+        <p className="champ__aide">{t('notifications.confidentialite')}</p>
+      </section>
+    )
+  }
 
   const estIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
   const installee = window.matchMedia('(display-mode: standalone)').matches

@@ -3714,16 +3714,17 @@ dans le bandeau :
     `bus-beckerich.sw` (Cache Storage), seul stockage que `push-handler.js` lit.
 
   **Leur absence veut dire « interrupteur éteint, rien envoyé »** : un appareil resté sur
-  un état ancien n'envoie rien. Toutes quatre sont des données de famille.
+  un état ancien n'envoie rien. Toutes quatre sont des données de famille. Une cinquième
+  clé, `retards-retrait`, survit à « Tout effacer » (voir T22).
 - **Le consentement ne se transmet pas** *(révisé, familles 5)*. Le lien de partage
   (`#partage=…`) ne porte ni l'interrupteur ni la liste. Un appareil qui importe un foyer
   par lien part interrupteur éteint.
 - **Se retirer** *(révisé)* :
   - Éteindre l'interrupteur envoie `bus: []`. L'abonnement aux urgences reste.
   - « Désactiver les notifications » (`/desabonner`) efface la ligne entière.
-  - **« Tout effacer », interrupteur allumé, envoie `bus: []`** *(révisé, familles 5)*,
-    ou le met en attente du réseau. Sinon la liste survivrait jusqu'à 60 jours au foyer
-    que le parent a « tout effacé ».
+  - **« Tout effacer » aussi** *(révisé, portes de T22 ; décidé par l'agent, Alex peut
+    revoir)* : il appelle `/desabonner`, et non plus `bus: []`. La liste ne survit donc
+    pas au foyer que le parent a « tout effacé ».
   - **Dans les deux cas, les voix du jour sont effacées aussitôt** :
     `delete from ephemere where cle like 'retard:%:' || <endpoint_hash>`. Le nombre de
     voix d'un signalement déjà compté reste, il ne nomme personne.
@@ -3870,12 +3871,21 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - ces clés et la copie de la langue du service worker effacées par `toutEffacer()`
     (`src/lib/stockage.ts:141-155`), qui envoie `bus: []` si l'interrupteur était
     allumé ;
-  - *(révisé, familles R3 ; décidé par l'agent, Alex peut revoir)* si cet envoi échoue
-    (hors ligne), `toutEffacer()` laisse une seule clé, `bus-beckerich.retards-retrait`,
-    qui ne contient que `true` : aucune donnée du foyer. L'ouverture suivante renvoie
-    `bus: []` puis l'efface. Si l'application n'est jamais rouverte, la liste survit au
-    plus 60 jours (balayeur du § 7), et la page « Limites » le dit. Test : envoi en échec
-    → clé posée ; ouverture suivante → `bus: []` envoyé, clé effacée ;
+  - *(révisé, portes de T22 ; décidé par l'agent, Alex peut revoir)* « Tout effacer » et
+    « Désactiver les notifications » appellent `unsubscribe()` **tout de suite**, réseau
+    ou non : leur confirmation promet l'arrêt des notifications, urgences comprises.
+    Avant tout réseau, l'endpoint est noté dans `bus-beckerich.retards-retrait`, un
+    tableau JSON d'endpoints et rien d'autre. C'est un identifiant d'appareil, effacé dès
+    que le serveur confirme `/desabonner`. Chaque ouverture rejoue la demande jusque-là,
+    y compris pour un foyer qui n'a jamais consenti aux retards : sa ligne et son
+    endpoint sont eux aussi sur le serveur. Un foyer qui n'a rien effacé ni désactivé n'a
+    ni la clé ni la requête. Une réactivation donne un abonnement que ce rejeu ne touche
+    pas ; si le navigateur rend le même endpoint, son retrait est annulé. Une valeur
+    illisible est effacée. Si l'application n'est jamais rouverte, la ligne reste jusqu'à
+    ce qu'un envoi à l'endpoint mort la purge, et la liste au plus 60 jours (balayeur du
+    § 7) : la page « Limites » le dit. La rotation de clé suit le même chemin ;
+  - éteindre l'interrupteur seul envoie `bus: []` et garde l'abonnement ; il reste rendu
+    et peut s'éteindre hors ligne ou sous un plan publié sans `bus` ;
   - le lien de partage ne porte aucune d'elles : un test d'aller-retour par
     `src/lib/partage.ts` le constate ;
   - le réabonnement après rotation de clé, interrupteur allumé, renvoie `bus` : un test
@@ -3884,7 +3894,7 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     réponse à un envoi qui la portait en diffère (c) ;
   - *(révisé, portes de T21)* un envoi de liste ou un retrait n'est tenu pour accepté que
     si la réponse contient un tableau `bus` : une image d'avant 006 répond `ok` sans ce
-    champ et n'a rien retiré. Sinon `retards-retrait` reste posée ;
+    champ et n'a rien retiré. Sinon l'envoi reste noté et repart à l'ouverture ;
   - *(révisé, portes de T21)* un service sans heure au terminus n'offre pas de
     signalement : le serveur n'en accepte pas ;
   - la liste repart à la première ouverture sous un nouveau plan (§ 7).
@@ -3962,6 +3972,13 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
 12. **Le plan publié en production** *(portes de T21)* : à vérifier avant T25, s'il y en a
     un, qu'il porte `bus`. La recette de retour arrière de 006 reste à écrire dans
     `docs/deploiement.md` (T25).
+    *(portes de T22)* La recette de T25 dit aussi : **le serveur est déployé avant le
+    client**, sinon les envois de liste restent sans tableau `bus` et le signalement
+    échoue. Et un **retour arrière du client seul** laisse sur les appareils les clés
+    `retards-*` que l'ancien client ignore : il n'envoie ni ne retire plus rien, son
+    « Tout effacer » ne les efface pas, un désabonnement en attente dans
+    `retards-retrait` n'est rejoué qu'au retour du nouveau client, et la liste déjà
+    inscrite reste sur le serveur jusqu'à 60 jours.
 13. **IP et endpoint rapprochables un moment** *(portes de T21)* : le compteur par IP
     (hachée, sel du jour) et la voix naissent au même instant dans la même base. Qui la lit
     pendant la fenêtre peut les rapprocher. Accepté : tables hors sauvegarde, purgées par

@@ -13,19 +13,37 @@ export function SynchroRetards() {
   const { langue } = useT()
   const { foyer } = useFoyer()
   const faiteLe = useRef('')
+  const aRetenter = useRef(false)
 
   useEffect(() => {
     const synchroniser = () => {
-      const jour = isoDate(new Date())
-      if (document.visibilityState !== 'visible' || faiteLe.current === jour) return
-      faiteLe.current = jour
-      synchroniserRetards(foyer, langue).catch((erreur) =>
-        console.error('Liste des retards non synchronisée', erreur),
+      faiteLe.current = isoDate(new Date())
+      aRetenter.current = false
+      synchroniserRetards(foyer, langue).then(
+        (tout) => {
+          aRetenter.current = !tout
+        },
+        (erreur) => {
+          aRetenter.current = true
+          console.error('Liste des retards non synchronisée', erreur)
+        },
       )
     }
-    synchroniser()
-    document.addEventListener('visibilitychange', synchroniser)
-    return () => document.removeEventListener('visibilitychange', synchroniser)
+    const siNouveauJour = () => {
+      if (document.visibilityState !== 'visible') return
+      if (faiteLe.current !== isoDate(new Date())) synchroniser()
+    }
+    // Une tentative par retour du réseau, et seulement après un échec.
+    const auReseau = () => {
+      if (aRetenter.current) synchroniser()
+    }
+    siNouveauJour()
+    document.addEventListener('visibilitychange', siNouveauJour)
+    window.addEventListener('online', auReseau)
+    return () => {
+      document.removeEventListener('visibilitychange', siNouveauJour)
+      window.removeEventListener('online', auReseau)
+    }
   }, [foyer, langue])
 
   useEffect(() => {
