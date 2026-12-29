@@ -81,15 +81,22 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   seulement). Portes : auditeur-serveur PASS et gardien-vie-privee PASS (tour 2),
   gardien-donnees-familles PASS (tour 1) ; correction finale cb9b1f2 non relue par elles.
   Serveur 252/252 sur PostgreSQL réel. Suite : #110. #97 fait (#106), #30 close.
-- **En cours (2026-12-29)** : T22 (#33), client, agent `developpeur-interface`, branche
-  `feat/33-client-retards`.
+- **En cours (2026-12-29)** : T22 (#33), client, PR #112, branche `feat/33-client-retards`,
+  tête 8db8343. Déclaré par le développeur sur 8db8343 : application 917/917, serveur
+  252/252. Portes sur 768de3c : gardien-vie-privee PASS, gardien-jetons PASS,
+  verificateur-i18n FAIL (textes corrigés dans 8db8343, non relus). Lancés à 12:30 UTC sur
+  8db8343 : gardien-donnees-familles et banc-navigateur, verdicts à venir. **Avant fusion** :
+  ces deux verdicts, un contre-contrôle i18n, la CI verte. Après : fermer #33 à la main,
+  retirer le worktree, remplacer `commit: 'T22'` des fixtures par le vrai sha.
+- Quota d'usage presque épuisé le 2026-12-29 (Orchestrator) : après une coupure, reprendre
+  ici, sans relancer une porte qui a déjà rendu son verdict.
 - **Next** : #65 m3 (serveur), T23 (#34), T24 (#35), #69 point 2 (avec R82), #110.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 211abcc, `dev` = f3ca295 puis cette note. Retour arrière : images `sha-672ca25`.
+- `main` = 211abcc, `dev` = 5cf2b9a puis cette note, PR ouverte : #112. Retour arrière : images `sha-672ca25`.
   Issues ouvertes : #23, #33 à #37, #65, #69, #102, #110.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
