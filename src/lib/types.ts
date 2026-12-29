@@ -94,6 +94,12 @@ export interface Ligne {
   id: string
   nom: string
   direction: Direction
+  /**
+   * Le bus physique (`bus-1`…) qui assure la ligne, à l'aller comme au retour : c'est à lui
+   * qu'on s'inscrit pour les retards. Absent : navette interne, ou plan publié avant ce
+   * champ, et la ligne ne reçoit aucun signalement.
+   */
+  bus?: string
   dessert?: string[]
   reserve?: Reserve
   services: Service[]

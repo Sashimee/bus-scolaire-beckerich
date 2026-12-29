@@ -36,7 +36,7 @@ import {
   type Utilisateur,
 } from '../stockage/utilisateurs.ts'
 import { ecrireEphemere, lireEphemere, supprimerEphemere } from '../stockage/ephemeres.ts'
-import { debitDepasse, FENETRE_DEBIT_S, reussite } from '../stockage/debit.ts'
+import { connexionBloquee, FENETRE_DEBIT_S, reussite } from '../stockage/debit.ts'
 import { journaliser } from '../stockage/journal.ts'
 import {
   courrielConfigure,
@@ -99,7 +99,7 @@ const vue = (u: Utilisateur) => ({
 
 async function connexion(c: Context) {
   const ip = ipDeLaRequete(c.req.raw.headers)
-  if (await debitDepasse(ip)) {
+  if (await connexionBloquee(ip)) {
     return c.json({ erreur: 'trop-de-tentatives', minutes: Math.ceil(FENETRE_DEBIT_S / 60) }, 429)
   }
 
@@ -208,7 +208,7 @@ async function envoyerLienReprise(
 
 async function motDePasseOublie(c: Context) {
   const ip = ipDeLaRequete(c.req.raw.headers)
-  if (await debitDepasse(ip)) {
+  if (await connexionBloquee(ip)) {
     return c.json({ erreur: 'trop-de-tentatives', minutes: Math.ceil(FENETRE_DEBIT_S / 60) }, 429)
   }
   const corps = await corpsJson<{ courriel?: unknown }>(c, 4 * 1024).catch(() => ({}) as { courriel?: unknown })

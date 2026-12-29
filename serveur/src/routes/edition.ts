@@ -36,7 +36,9 @@ import { base, type Sql } from '../stockage/client.ts'
 import { envoyerATous } from '../envois.ts'
 import { journaliser, lireJournal } from '../stockage/journal.ts'
 import { lireMesures } from '../stockage/mesure.ts'
-import { resume as resumeAbonnements } from '../stockage/abonnements.ts'
+import { resume as resumeAbonnements, tranchesParBus } from '../stockage/abonnements.ts'
+import { busConnus } from '../service-retard.ts'
+import { momentLocal } from '../rappels.js'
 import { LANGUES, perturbationPropre, validerPerturbation } from '../validation-perturbation.ts'
 
 const TAILLE_CORPS_MAX = 64 * 1024
@@ -312,11 +314,16 @@ async function mesures(c: Context) {
  * Le compte des abonnements aux notifications. Lisible par toute session connectée,
  * comme le journal et la fréquentation : savoir combien de téléphones sont abonnés n'est
  * pas un droit d'édition, et aucun point de terminaison ne sort d'ici — que des agrégats.
+ * Seules les tranches par bus exigent `perturbations`.
  */
 async function abonnes(c: Context) {
   const r = await exigerSession(c)
   if ('refus' in r) return r.refus
-  return c.json(await resumeAbonnements())
+  const resume = await resumeAbonnements()
+  // Le détail par bus n'intéresse que qui traite les retards.
+  if (!r.compte.capacites.includes('perturbations')) return c.json(resume)
+  const bus = await busConnus(momentLocal(new Date()).iso)
+  return c.json({ ...resume, parBus: await tranchesParBus(bus) })
 }
 
 export function monterEdition(app: Hono): void {

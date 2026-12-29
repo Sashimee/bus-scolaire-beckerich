@@ -19,6 +19,8 @@ import { balayerEphemeres } from './stockage/ephemeres.ts'
 import { balayerDebits } from './stockage/debit.ts'
 import { purgerJournal } from './stockage/journal.ts'
 import { balayerMesures } from './stockage/mesure.ts'
+import { perimerListes } from './stockage/abonnements.ts'
+import { purgerSignalements } from './stockage/retards.ts'
 
 const MINUTE_MS = 60_000
 const HEURE_MS = 3_600_000
@@ -29,17 +31,20 @@ const HEURE_MS = 3_600_000
  * fois par heure et non une fois par minute, et qu'une panne de sa part ne se voit
  * nulle part — c'est voulu.
  */
-async function balayer(): Promise<void> {
-  const [ephemeres, debits, journal, mesures] = await Promise.all([
+export async function balayer(): Promise<void> {
+  const [ephemeres, debits, journal, mesures, signalements, listes] = await Promise.all([
     balayerEphemeres(),
     balayerDebits(),
     purgerJournal(),
     balayerMesures(),
+    purgerSignalements(),
+    perimerListes(),
   ])
-  if (ephemeres || debits || journal || mesures) {
+  if (ephemeres || debits || journal || mesures || signalements || listes) {
     console.log(
       `balayage : ${ephemeres} éphémère(s), ${debits} compteur(s), ` +
-        `${journal} entrée(s) de journal, ${mesures} mesure(s)`,
+        `${journal} entrée(s) de journal, ${mesures} mesure(s), ` +
+        `${signalements} signalement(s), ${listes} liste(s) périmée(s)`,
     )
   }
 }

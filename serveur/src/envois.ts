@@ -24,6 +24,9 @@ const CONCURRENCE = 20
 const DUREE_MIN_S = 5 * 60
 const DUREE_MAX_S = 6 * 3600
 
+/** Un service de push muet retiendrait la file, et l'arrêt du serveur avec elle. */
+export const DELAI_PUSH_MS = 5_000
+
 export interface Charge {
   id?: string
   titre?: string
@@ -33,6 +36,9 @@ export interface Charge {
   au?: string
   essai?: boolean
   rappel?: boolean
+  /** Le texte court par langue ; `titre` et `corps` en portent la version française. */
+  textes?: Record<string, { titre: string; corps: string }>
+  retard?: { service: string; jour: string; minutes: number; a: string; annule: boolean }
 }
 
 export interface Resultat {
@@ -91,18 +97,28 @@ function tranches<T>(liste: T[], taille: number): T[][] {
  * sous Cloudflare, chaque lot repartant dans une invocation neuve, l'import était
  * refait à chaque fois. Ce n'est plus le cas.
  */
-export async function envoyer(charge: Charge, liste: Abonnement[]): Promise<Resultat> {
+export async function envoyer(
+  charge: Charge,
+  liste: Abonnement[],
+  /**
+   * `retard` : envoi d'un retard signalé. La préférence ne filtre pas (l'inscription au bus
+   * est un consentement à part), et rien ne se rattache à un abonné — ni ligne de journal,
+   * ni détail, ni date de succès, qui laisserait compter les inscrits d'un bus.
+   */
+  options: { retard?: { ttl: number } } = {},
+): Promise<Resultat> {
+  const { retard } = options
   const cles = await importerClesVapid(process.env.VAPID_JWK)
 
   const resultat: Resultat = { envoyees: 0, purgees: 0, echecs: 0, details: [] }
   const contact = process.env.CONTACT_VAPID
-  const ttl = dureeDeVie(charge)
+  const ttl = retard?.ttl ?? dureeDeVie(charge)
   const urgence = charge.gravite === 'alerte' ? 'high' : 'normal'
   const corps = JSON.stringify(charge)
 
   // Un abonné qui n'a pas demandé ce type d'envoi n'est pas un échec : il est
   // simplement hors du périmètre, et ne doit apparaître dans aucun compteur d'erreur.
-  const concernes = liste.filter((a) => accepte(a.preference, charge))
+  const concernes = retard ? liste : liste.filter((a) => accepte(a.preference, charge))
 
   for (const tranche of tranches(concernes, CONCURRENCE)) {
     await Promise.all(
@@ -117,7 +133,12 @@ export async function envoyer(charge: Charge, liste: Abonnement[]): Promise<Resu
             urgence,
           })
 
-          const reponse = await fetch(endpoint, { method: 'POST', headers, body })
+          const reponse = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body,
+            signal: AbortSignal.timeout(DELAI_PUSH_MS),
+          })
 
           // 404 et 410 signifient que l'abonnement n'existe plus côté navigateur :
           // on le supprime plutôt que de le réessayer indéfiniment.
@@ -126,7 +147,9 @@ export async function envoyer(charge: Charge, liste: Abonnement[]): Promise<Resu
             resultat.purgees++
           } else if (reponse.ok) {
             resultat.envoyees++
-            await abonnements.noterSucces(abonnement.endpointHash)
+            if (!retard) await abonnements.noterSucces(abonnement.endpointHash)
+          } else if (retard) {
+            resultat.echecs++
           } else {
             // Les services de push expliquent leur refus dans le corps : on le garde.
             // Apple renvoie par exemple {"reason":"BadJwtToken"}.
@@ -143,6 +166,12 @@ export async function envoyer(charge: Charge, liste: Abonnement[]): Promise<Resu
           // Une panne de chiffrement ou de réseau est passagère : surtout ne pas
           // supprimer un abonné valide à cause d'elle.
           resultat.echecs++
+          if (retard) return
+          if ((e as Error).name === 'TimeoutError') {
+            resultat.details.push({ service: 'exception', statut: 0, motif: 'délai dépassé' })
+            console.log('push : délai dépassé')
+            return
+          }
           resultat.details.push({ service: 'exception', statut: 0, motif: String(e).slice(0, 200) })
           console.log(`échec d'envoi pour ${abonnement.endpointHash} : ${e}`)
         }

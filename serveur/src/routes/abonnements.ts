@@ -8,12 +8,14 @@ import { PREFERENCES, PREFERENCE_DEFAUT, endpointAcceptable } from '../stockage/
 import { ecrireEphemere, lireEphemere } from '../stockage/ephemeres.ts'
 import { empreinte } from '../crypto.ts'
 import { envoyer } from '../envois.ts'
+import { momentLocal } from '../rappels.js'
+import { busConnus } from '../service-retard.ts'
 
 /** Un essai par endpoint et par minute : de quoi vérifier, pas de quoi harceler. */
 const PREFIXE_DEBIT_ESSAI = 'essai:'
 const DELAI_ESSAI_S = 60
 
-export function monterAbonnements(app: Hono): void {
+export function monterAbonnements(app: Hono, horloge: () => Date): void {
   app.post('/abonner', async (c) => {
     let abonnement: Record<string, unknown>
     try {
@@ -34,8 +36,29 @@ export function monterAbonnements(app: Hono): void {
       ? (abonnement.preference as string)
       : PREFERENCE_DEFAUT
 
-    await stock.enregistrer(abonnement.endpoint, abonnement.keys, preference)
-    return c.json({ ok: true, preference })
+    // Un identifiant inconnu est écarté, jamais refusé : la préférence et les clés doivent
+    // passer quoi qu'il arrive. La réponse dit ce qui est retenu.
+    // Seul un `[]` explicite retire : une liste dont rien n'est reconnu ne touche à rien.
+    const demandes = Array.isArray(abonnement.bus) ? (abonnement.bus as unknown[]) : undefined
+    let bus: string[] | undefined
+    if (demandes) {
+      const connus = await busConnus(momentLocal(horloge()).iso)
+      const reconnus = [...new Set(demandes)]
+        .filter((b): b is string => connus.includes(b as string))
+        .sort()
+      if (reconnus.length || !demandes.length) bus = reconnus
+    }
+
+    const retenus = await stock.enregistrer(
+      abonnement.endpoint,
+      abonnement.keys,
+      preference,
+      undefined,
+      bus,
+    )
+    // La liste ne se lit pas : sans `bus` dans la demande, la réponse n'en porte aucun.
+    if (!demandes) return c.json({ ok: true, preference })
+    return c.json({ ok: true, preference, bus: bus ? retenus : [] })
   })
 
   app.post('/desabonner', async (c) => {

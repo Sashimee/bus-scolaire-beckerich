@@ -8,6 +8,7 @@
  */
 import { base, type Sql } from './client.ts'
 import { empreinte } from '../crypto.ts'
+import { effacerTraces } from './retards.ts'
 
 /**
  * Ce que chaque abonné accepte de recevoir.
@@ -60,7 +61,7 @@ export interface Abonnement {
   preference: string
 }
 
-const versAbonnement = (l: Record<string, unknown>): Abonnement => ({
+export const versAbonnement = (l: Record<string, unknown>): Abonnement => ({
   endpointHash: l.endpoint_hash as string,
   endpoint: l.endpoint as string,
   keys: l.cles as Record<string, string>,
@@ -68,36 +69,83 @@ const versAbonnement = (l: Record<string, unknown>): Abonnement => ({
 })
 
 /**
- * Enregistre ou remplace un abonnement.
+ * Enregistre ou remplace un abonnement, et renvoie la liste de bus retenue.
  *
  * La clé est dérivée du endpoint : se réabonner ne crée pas de doublon, et rechanger
  * de préférence remplace simplement l'enregistrement. `cree_le` est conservé au
  * remplacement — c'est la date du premier abonnement qui a du sens, pas celle du
  * dernier changement de réglage.
+ *
+ * `bus` absent laisse la liste INCHANGÉE : un changement de préférence, ou un client resté
+ * sur un ancien paquet, l'aurait sinon vidée en silence. Seul `[]` la retire.
  */
 export async function enregistrer(
   endpoint: string,
   keys: unknown,
   preference: string,
   db: Sql = base(),
-): Promise<void> {
+  bus?: string[],
+): Promise<string[]> {
   const hash = await empreinte(endpoint)
-  await db`
-    insert into abonnement (endpoint_hash, endpoint, cles, preference)
-    values (${hash}, ${endpoint}, ${db.json((keys ?? {}) as never)}, ${preference})
+  const [ligne] = await db`
+    insert into abonnement (endpoint_hash, endpoint, cles, preference, bus, bus_vus_le)
+    values (
+      ${hash}, ${endpoint}, ${db.json((keys ?? {}) as never)}, ${preference},
+      ${db.json(bus ?? [])}, ${bus?.length ? db`current_date` : null}
+    )
     on conflict (endpoint_hash) do update
       set endpoint = excluded.endpoint,
           cles = excluded.cles,
           preference = excluded.preference
+          ${bus ? db`, bus = excluded.bus, bus_vus_le = excluded.bus_vus_le` : db``}
+    returning bus
   `
+  if (bus && !bus.length) await effacerTraces(hash, db)
+  return ligne.bus as string[]
 }
 
 export async function supprimerParEndpoint(endpoint: string, db: Sql = base()): Promise<void> {
-  await db`delete from abonnement where endpoint_hash = ${await empreinte(endpoint)}`
+  await supprimerParHash(await empreinte(endpoint), db)
 }
 
 export async function supprimerParHash(hash: string, db: Sql = base()): Promise<void> {
   await db`delete from abonnement where endpoint_hash = ${hash}`
+  await effacerTraces(hash, db)
+}
+
+/**
+ * Une liste sans nouvelles de son appareil depuis plus de 60 jours se vide : un parent qui
+ * désinstalle ne passe jamais par l'interrupteur. L'abonnement aux urgences, lui, reste.
+ */
+export async function perimerListes(db: Sql = base()): Promise<number> {
+  const perimees = await db`
+    update abonnement set bus = '[]', bus_vus_le = null
+     where bus <> '[]' and bus_vus_le < current_date - 60
+  `
+  return perimees.count
+}
+
+/**
+ * Les inscrits aux retards par bus, par tranches de 5 : un compte exact dirait à la commune
+ * quel bus prennent un ou deux foyers qu'elle connaît. Seuls comptent les abonnements qui ont
+ * déjà reçu quelque chose : des endpoints inventés feraient sinon bouger une tranche à volonté.
+ * Le sous-comptage est assumé.
+ */
+export async function tranchesParBus(
+  bus: string[],
+  db: Sql = base(),
+): Promise<{ bus: string; min: number; max: number }[]> {
+  const lignes = await db`
+    select b, count(*)::int as n
+    from abonnement, jsonb_array_elements_text(bus) as b
+    where dernier_succes is not null
+    group by b
+  `
+  const comptes = new Map(lignes.map((l) => [l.b as string, l.n as number]))
+  return bus.map((b) => {
+    const min = Math.floor((comptes.get(b) ?? 0) / 5) * 5
+    return { bus: b, min, max: min + 4 }
+  })
 }
 
 export async function lireParEndpoint(

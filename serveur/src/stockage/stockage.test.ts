@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { avecBase, fermerSchema, ouvrirSchema } from './aide-tests.ts'
+import { avecBase, fermerSchema, ouvrirSchema, urlTest } from './aide-tests.ts'
 import type { Sql } from './client.ts'
 import * as abonnements from './abonnements.ts'
 import * as journal from './journal.ts'
 import { balayerEphemeres, ecrireEphemere, lireEphemere, supprimerEphemere } from './ephemeres.ts'
-import { debitDepasse, reussite, TENTATIVES_MAX } from './debit.ts'
+import { connexionBloquee, debitDepasse, reussite, TENTATIVES_MAX } from './debit.ts'
 import { empreinte } from '../crypto.ts'
+import { MIGRATIONS } from '../migrations/index.ts'
+import postgres from 'postgres'
 
 const SCHEMA = 'essai_stockage'
 let db: Sql
@@ -35,6 +37,7 @@ describe.skipIf(!avecBase)('migrations', () => {
       'mesure',
       'migration',
       'perturbation',
+      'signalement_retard',
       'utilisateur',
     ])
   })
@@ -129,35 +132,35 @@ describe.skipIf(!avecBase)('limitation de débit', () => {
   it('bloque à la sixième tentative', async () => {
     const ip = '203.0.113.1'
     for (let i = 0; i < TENTATIVES_MAX; i++) {
-      expect(await debitDepasse(ip, db)).toBe(false)
+      expect(await connexionBloquee(ip, db)).toBe(false)
     }
-    expect(await debitDepasse(ip, db)).toBe(true)
+    expect(await connexionBloquee(ip, db)).toBe(true)
   })
 
   it('ne laisse rien passer en plus sous concurrence — c’est R4', async () => {
     const ip = '203.0.113.2'
     // Vingt tentatives lancées ensemble. Exactement cinq doivent passer.
     const resultats = await Promise.all(
-      Array.from({ length: 20 }, () => debitDepasse(ip, db)),
+      Array.from({ length: 20 }, () => connexionBloquee(ip, db)),
     )
     expect(resultats.filter((bloque) => !bloque)).toHaveLength(TENTATIVES_MAX)
   })
 
   it('une connexion réussie remet le compteur à zéro', async () => {
     const ip = '203.0.113.3'
-    for (let i = 0; i < TENTATIVES_MAX; i++) await debitDepasse(ip, db)
-    expect(await debitDepasse(ip, db)).toBe(true)
+    for (let i = 0; i < TENTATIVES_MAX; i++) await connexionBloquee(ip, db)
+    expect(await connexionBloquee(ip, db)).toBe(true)
     await reussite(ip, db)
-    expect(await debitDepasse(ip, db)).toBe(false)
+    expect(await connexionBloquee(ip, db)).toBe(false)
   })
 
   it("une fenêtre expirée rouvre, sinon une adresse bloquée le resterait à jamais", async () => {
     const ip = '203.0.113.4'
     const hash = await empreinte(ip)
-    for (let i = 0; i <= TENTATIVES_MAX; i++) await debitDepasse(ip, db)
-    expect(await debitDepasse(ip, db)).toBe(true)
+    for (let i = 0; i <= TENTATIVES_MAX; i++) await connexionBloquee(ip, db)
+    expect(await connexionBloquee(ip, db)).toBe(true)
     await db`update debit set fenetre_fin = now() - interval '1 second' where ip_hash = ${hash}`
-    expect(await debitDepasse(ip, db)).toBe(false)
+    expect(await connexionBloquee(ip, db)).toBe(false)
   })
 })
 
@@ -182,5 +185,76 @@ describe.skipIf(!avecBase)('journal', () => {
     expect(await journal.purgerJournal(db)).toBeGreaterThan(0)
     const entrees = await journal.lireJournal(db)
     expect(entrees.some((e) => e.qui === 'vieux')).toBe(false)
+  })
+})
+
+describe.skipIf(!avecBase)('migration 006 et inscription aux retards', () => {
+  it('s’applique à une base qui a déjà des abonnés, et l’ancienne image continue d’écrire', async () => {
+    const nom = 'essai_migration_006'
+    const vieille = postgres(urlTest(), { max: 1, onnotice: () => {}, connection: { search_path: nom } })
+    try {
+      await vieille.unsafe(`drop schema if exists ${nom} cascade`)
+      await vieille.unsafe(`create schema ${nom}`)
+      for (const m of MIGRATIONS.filter((m) => m.nom < '006')) await vieille.unsafe(m.sql)
+      const insererCommeAvant = (h: string) => vieille`
+        insert into abonnement (endpoint_hash, endpoint, cles, preference)
+        values (${h}, ${h}, '{}', 'tout')
+      `
+      await insererCommeAvant('ancien')
+      await vieille.unsafe(MIGRATIONS.find((m) => m.nom === '006-retards.sql')!.sql)
+      await insererCommeAvant('apres')
+      expect(await vieille`select bus, bus_vus_le from abonnement`).toEqual([
+        { bus: [], bus_vus_le: null },
+        { bus: [], bus_vus_le: null },
+      ])
+      await expect(vieille`update abonnement set bus = '["bus-1"]'`).rejects.toThrow(
+        /abonnement_bus_vus_le/,
+      )
+
+      // Les requêtes de l'ancienne image sur une ligne à liste pleine, après un retour arrière.
+      await vieille`update abonnement set bus = '["bus-1"]', bus_vus_le = current_date`
+      await vieille`
+        insert into abonnement (endpoint_hash, endpoint, cles, preference)
+        values ('ancien', 'ancien', '{}', 'urgences')
+        on conflict (endpoint_hash) do update
+          set endpoint = excluded.endpoint, cles = excluded.cles, preference = excluded.preference
+      `
+      expect(
+        await vieille`select preference, bus from abonnement where endpoint_hash = 'ancien'`,
+      ).toEqual([{ preference: 'urgences', bus: ['bus-1'] }])
+      expect((await vieille`delete from abonnement where endpoint_hash = 'ancien'`).count).toBe(1)
+    } finally {
+      await vieille.unsafe(`drop schema if exists ${nom} cascade`)
+      await vieille.end({ timeout: 5 })
+    }
+  })
+
+  it('la péremption vide les seules listes sans nouvelles depuis plus de 60 jours', async () => {
+    await db`truncate abonnement`
+    await abonnements.enregistrer('https://push.example/perimee', {}, 'tout', db, ['bus-1'])
+    await abonnements.enregistrer('https://push.example/fraiche', {}, 'urgences', db, ['bus-2'])
+    await abonnements.enregistrer('https://push.example/sans', {}, 'tout', db)
+    await db`update abonnement set bus_vus_le = current_date - 61 where endpoint like '%perimee'`
+    await db`update abonnement set bus_vus_le = current_date - 60 where endpoint like '%fraiche'`
+    const lignes = () => db`select * from abonnement order by endpoint`
+    const avant = await lignes()
+
+    expect(await abonnements.perimerListes(db)).toBe(1)
+    const apres = await lignes()
+    expect(apres).toEqual(
+      avant.map((l) =>
+        l.endpoint.endsWith('perimee') ? { ...l, bus: [], bus_vus_le: null } : l,
+      ),
+    )
+  })
+
+  it('compte sous la clé donnée, avec son propre plafond et sa propre fenêtre', async () => {
+    await db`truncate debit`
+    expect(await debitDepasse('retard-jour:x', 1, 120, db)).toBe(false)
+    expect(await debitDepasse('retard-jour:x', 1, 120, db)).toBe(true)
+    const [l] = await db`select ip_hash, extract(epoch from fenetre_fin - now())::int as s from debit`
+    expect(l.ip_hash).toBe('retard-jour:x')
+    expect(l.s).toBeGreaterThan(100)
+    expect(l.s).toBeLessThanOrEqual(120)
   })
 })
