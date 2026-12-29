@@ -6,6 +6,7 @@ import { lienContact } from './lib/contact'
 import { PileBandeaux } from './composants/Bandeaux'
 import { AvisAjustement } from './composants/AvisAjustement'
 import { BarriereErreur } from './composants/BarriereErreur'
+import { SynchroRetards } from './composants/SynchroRetards'
 import { InvitationInstallation } from './composants/InvitationInstallation'
 import { NavigationBasse, NavigationHaute } from './composants/Navigation'
 import { Accueil } from './pages/Accueil'
@@ -72,6 +73,7 @@ export default function App() {
         </div>
       </header>
 
+      <SynchroRetards />
       <PileBandeaux />
 
       <main className="page" id="contenu">

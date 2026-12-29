@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { useT } from '../i18n'
+import { useFoyer } from '../etat'
+import { useDateDuJour } from '../horloge'
+import { busCalcules, busProposes, choixDepuis, listeDesBus, planDeReference } from '../lib/retards'
+import {
+  choixBus,
+  consentir,
+  eteindreRetards,
+  retardsActifs,
+  retraitEnAttente,
+  type IssueEnvoi,
+} from '../lib/retards-appareil'
+
+/**
+ * Le consentement aux retards signalés : cocher l'interrupteur montre la liste, et seul
+ * « Envoyer cette liste » fait sortir quelque chose de l'appareil.
+ */
+export function RetardsConsentement({ abonne }: { abonne: boolean }) {
+  const { t, langue } = useT()
+  const { foyer } = useFoyer()
+  const date = useDateDuJour()
+  const plan = planDeReference(date)
+  const calcules = busCalcules(foyer, plan)
+  // Relu à chaque rendu : « Désactiver les notifications » l'éteint hors de ce composant.
+  const actif = retardsActifs()
+  const [ouvert, setOuvert] = useState(false)
+  const [selection, setSelection] = useState<string[] | null>(null)
+  const [occupe, setOccupe] = useState(false)
+  const [issue, setIssue] = useState<IssueEnvoi | null>(null)
+  const [enAttente, setEnAttente] = useState(retraitEnAttente)
+
+  const proposes = busProposes(plan)
+  const coches = selection ?? listeDesBus(calcules, choixBus(), plan)
+
+  async function basculer(vers: boolean) {
+    setIssue(null)
+    if (vers) return setOuvert(true)
+    setOuvert(false)
+    setSelection(null)
+    if (!actif) return
+    const retrait = eteindreRetards()
+    setOccupe(true)
+    setEnAttente(!(await retrait))
+    setOccupe(false)
+  }
+
+  async function envoyer() {
+    setOccupe(true)
+    const resultat = await consentir(coches, choixDepuis(coches, calcules), langue)
+    setIssue(resultat)
+    setOuvert(false)
+    setEnAttente(retraitEnAttente())
+    setOccupe(false)
+  }
+
+  if (proposes.length === 0) return null
+
+  return (
+    <div className="pile pile--serre">
+      <label className="case">
+        <input
+          type="checkbox"
+          checked={actif || (ouvert && abonne)}
+          disabled={(!abonne && !actif) || occupe}
+          onChange={(e) => void basculer(e.target.checked)}
+        />
+        <span>
+          {t('retards.interrupteur')}
+          {!abonne && <span className="champ__aide">{t('retards.dabord')}</span>}
+        </span>
+      </label>
+
+      {enAttente && <p className="champ__aide">{t('retards.retraitEnAttente')}</p>}
+
+      {abonne && (actif || ouvert) && (
+        <div className="pile pile--serre">
+          <div className="encart encart--info">
+            <p>{t('retards.cePart')}</p>
+            <p>{t('retards.laisseDeviner')}</p>
+            <p>{t('retards.neParPas')}</p>
+            <p>{t('retards.deuxSens')}</p>
+            <p>{t('retards.signaler')}</p>
+            <p className="texte-fort">{t('retards.rouvrir')}</p>
+          </div>
+
+          <fieldset className="pile pile--serre fieldset-nu">
+            <legend className="texte-fort">{t('retards.listeTitre')}</legend>
+            {proposes.map((b) => (
+              <label className="case" key={b.id}>
+                <input
+                  type="checkbox"
+                  checked={coches.includes(b.id)}
+                  disabled={occupe}
+                  onChange={(e) => {
+                    setIssue(null)
+                    setSelection(
+                      e.target.checked ? [...coches, b.id] : coches.filter((x) => x !== b.id),
+                    )
+                  }}
+                />
+                <span>
+                  {t('retards.bus', { numero: b.numero })}
+                  <span className="champ__aide">{b.villages.join(', ')}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          <button
+            type="button"
+            className="bouton bouton--primaire"
+            disabled={occupe || coches.length === 0}
+            onClick={() => void envoyer()}
+          >
+            {occupe ? t('commun.chargement') : t('retards.envoyer')}
+          </button>
+
+          {!actif && <p className="champ__aide">{t('retards.pasEncore')}</p>}
+          {issue === 'envoye' && <p className="champ__aide">✓ {t('retards.envoye')}</p>}
+          {(issue === 'refuse' || issue === 'sans-abonnement') && (
+            <div className="encart encart--attention" role="alert">
+              {t('retards.envoiEchec')}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

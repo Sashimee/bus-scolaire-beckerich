@@ -1,23 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../i18n'
 import { URL_API, notificationsConfigurees } from '../config'
-import { CLE_PREFERENCE, resilier } from '../lib/notifications'
+import {
+  CLE_PREFERENCE,
+  PREFERENCES,
+  preferenceInitiale,
+  resilier,
+  type Preference,
+} from '../lib/notifications'
+import { busPourAbonnement, noterEnvoiAccepte, oublierInscription } from '../lib/retards-appareil'
+import { useFoyer } from '../etat'
+import { RetardsConsentement } from './RetardsConsentement'
+import type { Foyer } from '../lib/types'
 
 type Etat = 'indisponible' | 'non-configure' | 'proposable' | 'active' | 'refusee' | 'erreur'
-
-/** Ce que le parent accepte de recevoir. Le serveur filtre sur cette valeur. */
-type Preference = 'urgences' | 'urgences-rappels' | 'tout'
-
-const PREFERENCES: Preference[] = ['urgences', 'urgences-rappels', 'tout']
-
-function preferenceInitiale(): Preference {
-  try {
-    const v = localStorage.getItem(CLE_PREFERENCE)
-    return PREFERENCES.includes(v as Preference) ? (v as Preference) : 'urgences-rappels'
-  } catch {
-    return 'urgences-rappels'
-  }
-}
 
 /**
  * Convertit la clé VAPID base64url en tableau d'octets, format exigé par l'API Push.
@@ -65,16 +61,23 @@ async function abonner(
   sw: ServiceWorkerRegistration,
   cle: string,
   preference: Preference,
+  foyer: Foyer,
 ): Promise<boolean> {
   const abonnement = await sw.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: cleEnOctets(cle),
   })
+  // La rotation de clé supprime la ligne : interrupteur allumé, la liste repart avec elle.
+  const bus = busPourAbonnement(foyer)
   const rep = await fetch(`${URL_API}/abonner`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...abonnement.toJSON(), preference }),
+    body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
   })
+  if (rep.ok && bus) {
+    const { bus: retenus } = (await rep.json()) as { bus?: unknown }
+    if (Array.isArray(retenus)) noterEnvoiAccepte(retenus as string[])
+  }
   return rep.ok
 }
 
@@ -87,6 +90,7 @@ async function abonner(
  */
 export function Notifications() {
   const { t, tListe } = useT()
+  const { foyer } = useFoyer()
   const [etat, setEtat] = useState<Etat>('proposable')
   const [occupe, setOccupe] = useState(false)
   const [preference, setPreference] = useState<Preference>(preferenceInitiale)
@@ -123,7 +127,7 @@ export function Notifications() {
         // place. La permission est déjà accordée, donc rien n'est redemandé au parent,
         // qui autrement se croirait couvert jusqu'au matin où il ne le serait pas.
         await resilier(abonnement)
-        const refait = await abonner(sw, cle, preferenceInitiale())
+        const refait = await abonner(sw, cle, preferenceInitiale(), foyer)
         if (vivant) setEtat(refait ? 'active' : 'proposable')
       } catch {
         if (vivant) setEtat('indisponible')
@@ -133,6 +137,8 @@ export function Notifications() {
     return () => {
       vivant = false
     }
+    // Une seule vérification à l'ouverture : le foyer n'y sert qu'à la réinscription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function activer() {
@@ -144,7 +150,7 @@ export function Notifications() {
         return
       }
       const sw = await navigator.serviceWorker.ready
-      if (!(await abonner(sw, cleServeur, preference))) throw new Error('abonnement-refuse')
+      if (!(await abonner(sw, cleServeur, preference, foyer))) throw new Error('abonnement-refuse')
       setEtat('active')
     } catch {
       setEtat('erreur')
@@ -196,6 +202,7 @@ export function Notifications() {
       const sw = await navigator.serviceWorker.ready
       const abonnement = await sw.pushManager.getSubscription()
       if (abonnement) await resilier(abonnement)
+      oublierInscription()
       setEtat('proposable')
     } finally {
       setOccupe(false)
@@ -340,6 +347,8 @@ export function Notifications() {
         <p>{t('notifications.pasUneGarantieDetail')}</p>
         <p className="texte-fort">{t('notifications.ecoleReste')}</p>
       </div>
+
+      <RetardsConsentement abonne={etat === 'active'} />
 
       <p className="champ__aide">{t('notifications.confidentialite')}</p>
     </section>

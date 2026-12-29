@@ -295,6 +295,12 @@ export default defineConfig({
         importScripts: ['push-handler.js'],
         runtimeCaching: [
           {
+            // Un retard sorti d'un cache serait périmé, donc faux.
+            // Depuis le début de l’URL : Workbox ignore sinon une requête d’une autre origine.
+            urlPattern: /^https?:\/\/.*\/retards$/,
+            handler: 'NetworkOnly',
+          },
+          {
             // Les urgences doivent toujours être relues en ligne ; le cache ne sert
             // que de filet hors réseau, pour ne pas perdre une annulation déjà connue.
             // Depuis le lot 25, elles viennent de `/api/urgences` (même origine) ; le
