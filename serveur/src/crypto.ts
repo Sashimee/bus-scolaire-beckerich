@@ -15,6 +15,14 @@ export async function empreinte(texte: string): Promise<string> {
 }
 
 /**
+ * Empreinte à clé. Pour ce dont l'espace est assez petit pour être parcouru — une adresse
+ * IPv4 — et qu'un SHA-256 nu ne protégerait donc pas.
+ */
+export async function empreinteSecrete(secret: string, texte: string): Promise<string> {
+  return hex(await crypto.subtle.sign('HMAC', await cleHmac(secret), encodeur.encode(texte)))
+}
+
+/**
  * Un jeton opaque, imprévisible : 32 octets tirés au hasard, en base64url. Sert aux
  * liens de vérification d'adresse et de réinitialisation, qui ne sont devinables par
  * personne — c'est leur seule protection, puisque les connaître suffit à s'en servir.

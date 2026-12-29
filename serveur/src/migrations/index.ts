@@ -13,6 +13,7 @@ import comptes from './002-comptes.sql'
 import publication from './003-publication.sql'
 import retraitAgents from './004-retrait-agents.sql'
 import mesure from './005-mesure.sql'
+import retards from './006-retards.sql'
 
 export const MIGRATIONS: readonly { nom: string; sql: string }[] = [
   { nom: '001-initial.sql', sql: initial },
@@ -20,4 +21,5 @@ export const MIGRATIONS: readonly { nom: string; sql: string }[] = [
   { nom: '003-publication.sql', sql: publication },
   { nom: '004-retrait-agents.sql', sql: retraitAgents },
   { nom: '005-mesure.sql', sql: mesure },
+  { nom: '006-retards.sql', sql: retards },
 ]

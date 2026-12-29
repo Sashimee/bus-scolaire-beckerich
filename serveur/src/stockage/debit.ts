@@ -15,21 +15,37 @@ import { empreinte } from '../crypto.ts'
 export const TENTATIVES_MAX = 5
 export const FENETRE_DEBIT_S = 15 * 60
 
-export async function debitDepasse(ip: string, db: Sql = base()): Promise<boolean> {
-  const cle = await empreinte(ip)
+/**
+ * Compte une tentative sous `cle` et dit si la fenêtre en a désormais plus que `max`.
+ *
+ * La clé est rangée TELLE QUELLE : c'est à l'appelant de la rendre opaque. Les compteurs
+ * de retard doivent pouvoir s'effacer par suffixe au retrait, ce qu'un second hachage
+ * interdirait.
+ */
+export async function debitDepasse(
+  cle: string,
+  max: number,
+  fenetreS: number,
+  db: Sql = base(),
+): Promise<boolean> {
   const [ligne] = await db`
     insert into debit (ip_hash, compte, fenetre_fin)
-    values (${cle}, 1, now() + make_interval(secs => ${FENETRE_DEBIT_S}))
+    values (${cle}, 1, now() + make_interval(secs => ${fenetreS}))
     on conflict (ip_hash) do update set
       compte = case when debit.fenetre_fin <= now() then 1 else debit.compte + 1 end,
       fenetre_fin = case
         when debit.fenetre_fin <= now()
-        then now() + make_interval(secs => ${FENETRE_DEBIT_S})
+        then now() + make_interval(secs => ${fenetreS})
         else debit.fenetre_fin
       end
     returning compte
   `
-  return Number(ligne.compte) > TENTATIVES_MAX
+  return Number(ligne.compte) > max
+}
+
+/** Les tentatives de connexion : cinq par quart d'heure et par adresse. */
+export async function connexionBloquee(ip: string, db: Sql = base()): Promise<boolean> {
+  return debitDepasse(await empreinte(ip), TENTATIVES_MAX, FENETRE_DEBIT_S, db)
 }
 
 /** Une connexion réussie efface le compteur : c'est le comportement d'avant. */

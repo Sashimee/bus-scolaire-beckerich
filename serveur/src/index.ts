@@ -24,6 +24,8 @@ import { monterComptes } from './routes/comptes.ts'
 import { monterPubliques } from './routes/publiques.ts'
 import { monterEdition } from './routes/edition.ts'
 import { monterMesure } from './routes/mesure.ts'
+import { monterRetards } from './routes/retards.ts'
+import { attendreEnvoisRetards } from './envois-retards.ts'
 import { demarrerPlanificateur } from './planificateur.ts'
 import { baseConfiguree, fermerBase, migrer } from './stockage/client.ts'
 
@@ -44,7 +46,8 @@ export function aJeton(chemin: string, base = process.env.BASE_API ?? '/api'): b
   return relatif.startsWith('/comptes/') || relatif.startsWith('/edition/')
 }
 
-export function creerApplication(): Hono {
+/** `horloge` s'injecte pour les tests : la fenêtre d'un signalement ne s'attend pas. */
+export function creerApplication(horloge: () => Date = () => new Date()): Hono {
   const api = new Hono()
 
   /**
@@ -80,12 +83,13 @@ export function creerApplication(): Hono {
   api.notFound((c) => c.json({ erreur: 'route-inconnue' }, 404))
 
   monterSante(api)
-  monterAbonnements(api)
+  monterAbonnements(api, horloge)
   monterGoogle(api)
   monterComptes(api)
   monterPubliques(api)
   monterEdition(api)
   monterMesure(api)
+  monterRetards(api, horloge)
 
   const app = new Hono()
   app.route(process.env.BASE_API ?? '/api', api)
@@ -127,6 +131,7 @@ async function demarrer(): Promise<void> {
     console.log(`${signal} reçu : arrêt.`)
     arreterPlanificateur()
     serveur.close()
+    await attendreEnvoisRetards()
     await fermerBase()
     process.exit(0)
   }
