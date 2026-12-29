@@ -362,7 +362,7 @@
     "atoutVacances": "Les vacances scolaires et les jours fériés sont déjà exclus : aucun bus annoncé en février.",
     "atoutRappel": "Un rappel se déclenche quelques minutes avant qu'il faille partir de la maison.",
     "atoutSupprimer": "Tout est dans un calendrier à part, que vous pouvez masquer ou supprimer d'un geste.",
-    "remarqueMiseAJour": "L'agenda ne se met pas à jour tout seul. Après un changement de cycle ou d'horaires : pour un fichier, supprimez l'ancien import (ou le calendrier créé) puis importez le nouveau fichier ; pour Google, appuyez sur « Mettre à jour l'agenda ».",
+    "remarqueMiseAJour": "L'agenda ne se met pas à jour tout seul. Après un changement de cycle ou d'horaires : pour un fichier, supprimez l'ancien import (ou le calendrier créé) puis importez le nouveau fichier ; pour Google, supprimez dans Google Agenda le calendrier « Bus scolaire — prénom » (avec les notes que vous y avez ajoutées), puis appuyez sur « Mettre à jour l'agenda ».",
     "nomCalendrier": "Bus scolaire",
     "exempleTrajet": "départ",
     "ios": "iPhone ou iPad",
@@ -1079,7 +1079,7 @@
     "arrivee": "{heure}, arrivée à {arret}",
     "pasDeBus": "pas de bus",
     "trajetJours": "{trajet} ({jours})",
-    "agendaGoogle": "Votre agenda Google contient d'anciens rendez-vous : appuyez une fois sur « Mettre à jour l'agenda » (page Agenda) après le 4 janvier, ou dès maintenant.",
+    "agendaGoogle": "Votre agenda Google contient d'anciens rendez-vous, que l'application ne retire pas. Supprimez dans Google Agenda le calendrier « Bus scolaire — prénom » (avec les notes que vous y avez ajoutées), puis appuyez sur « Mettre à jour l'agenda » (page Agenda).",
     "agendaIcs": "Si vous avez importé le fichier d'agenda : supprimez l'ancien import (ou son calendrier), puis importez le nouveau fichier."
   },
   "joursEnLigne": {

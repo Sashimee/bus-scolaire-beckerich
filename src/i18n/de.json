@@ -362,7 +362,7 @@
     "atoutVacances": "Schulferien und Feiertage sind bereits ausgeschlossen: kein Bus im Februar angekündigt.",
     "atoutRappel": "Eine Erinnerung erfolgt einige Minuten bevor Sie das Haus verlassen müssen.",
     "atoutSupprimer": "Alles liegt in einem eigenen Kalender, den Sie ausblenden oder mit einem Griff löschen können.",
-    "remarqueMiseAJour": "Der Kalender aktualisiert sich nicht von selbst. Nach einem Zyklus- oder Fahrplanwechsel: bei einer Datei den alten Import (oder den angelegten Kalender) löschen und die neue Datei importieren; bei Google auf „Kalender aktualisieren“ tippen.",
+    "remarqueMiseAJour": "Der Kalender aktualisiert sich nicht von selbst. Nach einem Zyklus- oder Fahrplanwechsel: bei einer Datei den alten Import (oder den angelegten Kalender) löschen und die neue Datei importieren; bei Google den Kalender „Bus scolaire — Vorname“ in Google Kalender löschen (samt den Notizen, die Sie dort ergänzt haben) und dann auf „Kalender aktualisieren“ tippen.",
     "nomCalendrier": "Schulbus",
     "exempleTrajet": "Abfahrt",
     "ios": "iPhone oder iPad",
@@ -1079,7 +1079,7 @@
     "arrivee": "{heure}, Ankunft in {arret}",
     "pasDeBus": "kein Bus",
     "trajetJours": "{trajet} ({jours})",
-    "agendaGoogle": "Ihr Google-Kalender enthält alte Termine: tippen Sie einmal auf „Kalender aktualisieren“ (Seite Kalender), nach dem 4. Januar oder gleich jetzt.",
+    "agendaGoogle": "Ihr Google-Kalender enthält alte Termine, die die App nicht entfernt. Löschen Sie in Google Kalender den Kalender „Bus scolaire — Vorname“ (samt den Notizen, die Sie dort ergänzt haben) und tippen Sie dann auf „Kalender aktualisieren“ (Seite Kalender).",
     "agendaIcs": "Wenn Sie die Kalenderdatei importiert haben: den alten Import (oder seinen Kalender) löschen und die neue Datei importieren."
   },
   "joursEnLigne": {

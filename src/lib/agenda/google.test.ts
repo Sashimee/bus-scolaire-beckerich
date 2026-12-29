@@ -98,13 +98,13 @@ describe('synchronisation d’un enfant', () => {
 
   it('crée l’agenda de l’enfant, puis le réutilise à la synchronisation suivante', async () => {
     googleSimule()
-    const premiere = await synchroniserEnfant('jeton', LEA, [EVENEMENT])
+    const premiere = await synchroniserEnfant('jeton', LEA, [EVENEMENT], [LEA.id], true)
     expect(premiere).toEqual({ agenda: 'Bus scolaire — Léa', ecrits: 1, supprimes: 0, echecs: 0 })
     expect(appels.filter((a) => a === 'POST /calendars')).toHaveLength(1)
 
     // Deuxième passage : l'identifiant retenu est vérifié, pas un second agenda créé.
     googleSimule((methode) => (methode === 'PUT' ? reponse(200, {}) : null))
-    const seconde = await synchroniserEnfant('jeton', LEA, [EVENEMENT])
+    const seconde = await synchroniserEnfant('jeton', LEA, [EVENEMENT], [LEA.id], true)
     expect(seconde.ecrits).toBe(1)
     expect(appels[0]).toBe('GET /calendars/agenda-neuf')
     expect(appels[1]).toBe('PUT /calendars/agenda-neuf/events/lea0aller')

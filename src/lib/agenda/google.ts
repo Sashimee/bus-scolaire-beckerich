@@ -17,7 +17,7 @@
  * Sans `VITE_ID_CLIENT_GOOGLE`, tout ce module reste inerte et la fonctionnalité
  * disparaît de l'interface — même politique que les notifications.
  */
-import { ID_CLIENT_GOOGLE, URL_API } from '../../config'
+import { ID_CLIENT_GOOGLE, URL_API, RETRAIT_GOOGLE_ACTIF } from '../../config'
 import type { EvenementRecurrent } from './evenements'
 import type { Jour } from '../types'
 
@@ -526,12 +526,15 @@ export function appartientALApplication(
  *
  * Sans rendez-vous à écrire et sans agenda déjà créé, rien n'est fait : un enfant sans bus
  * n'a pas à recevoir un agenda vide.
+ *
+ * Le retrait ne se fait que si `retirerPerimes` le permet : voir `RETRAIT_GOOGLE_ACTIF`.
  */
 export async function synchroniserEnfant(
   jeton: string,
   enfant: { id: string; prenom: string },
   evenements: EvenementRecurrent[],
   enfantsConnus: string[] = [enfant.id],
+  retirerPerimes: boolean = RETRAIT_GOOGLE_ACTIF,
 ): Promise<ResultatSynchronisation> {
   const nom = `Bus scolaire — ${enfant.prenom}`
   if (!evenements.length && !agendasConnus()[nom]) {
@@ -562,6 +565,8 @@ export async function synchroniserEnfant(
   // On garde ce que l'export PRODUIT, pas ce qui a été écrit : un rendez-vous dont
   // l'écriture a échoué garde sa version précédente au lieu de disparaître.
   let supprimes = 0
+  if (!retirerPerimes) return { agenda: nom, ecrits, supprimes, echecs }
+
   let existants: EvenementListe[]
   try {
     existants = await listerEvenements(jeton, agenda)

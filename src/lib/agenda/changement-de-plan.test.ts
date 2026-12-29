@@ -223,7 +223,7 @@ const marque = (e: EvenementRecurrent) => ({ id: e.id, titre: e.titre })
 describe('synchronisation à travers le changement de plan', () => {
   const lea = enfant()
   const sync = (evenements: EvenementRecurrent[], e: Enfant = lea) =>
-    synchroniserEnfant('jeton', { id: e.id, prenom: e.prenom }, evenements)
+    synchroniserEnfant('jeton', { id: e.id, prenom: e.prenom }, evenements, [e.id], true)
 
   it('resynchroniser deux fois le même export ne change rien', async () => {
     const { store } = googleEnMemoire()
@@ -335,7 +335,7 @@ describe('migration des événements des versions précédentes', () => {
     recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20270715T235959Z'],
   })
   const sync = (evenements: EvenementRecurrent[]) =>
-    synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenements)
+    synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenements, [lea.id], true)
 
   it('reconnaît les identifiants positionnels et ceux des passages à la maison relais', () => {
     expect(appartientALApplication(ancien('aller-matin-0'), lea.id, 'Léa')).toBe(true)
@@ -393,10 +393,10 @@ describe('migration des événements des versions précédentes', () => {
     const { store } = googleEnMemoire()
     const sosie = enfant({ id: 'zz-1', prenom: 'Léa' })
     const ids = [lea.id, sosie.id]
-    await synchroniserEnfant('jeton', { id: sosie.id, prenom: sosie.prenom }, evenementsEnfant(contexte(sosie, HOVELANGE), options), ids)
+    await synchroniserEnfant('jeton', { id: sosie.id, prenom: sosie.prenom }, evenementsEnfant(contexte(sosie, HOVELANGE), options), ids, true)
     const duSosie = [...store.keys()]
 
-    await synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenementsEnfant(contexte(lea, HOVELANGE), options), ids)
+    await synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenementsEnfant(contexte(lea, HOVELANGE), options), ids, true)
     expect(duSosie.every((id) => store.has(id))).toBe(true)
   })
 
@@ -419,10 +419,25 @@ describe('migration des événements des versions précédentes', () => {
   })
 })
 
+describe('retrait coupé, le réglage en production', () => {
+  it('écrit les rendez-vous sans rien lister ni retirer', async () => {
+    const lea = enfant()
+    const { store, appels } = googleEnMemoire()
+    const cible = { id: lea.id, prenom: lea.prenom }
+    const evenements = evenementsEnfant(contexte(lea, HOVELANGE), options)
+    await synchroniserEnfant('jeton', cible, evenements)
+
+    const r = await synchroniserEnfant('jeton', cible, evenements.slice(1))
+    expect(r).toMatchObject({ ecrits: evenements.length - 1, supprimes: 0, echecs: 0 })
+    expect(store.size).toBe(evenements.length)
+    expect(appels.filter((a) => a.startsWith('DELETE') || a.includes('/events?'))).toEqual([])
+  })
+})
+
 describe('ce que la synchronisation ne doit jamais retirer, ou doit retirer en plus', () => {
   const lea = enfant()
   const sync = (evenements: EvenementRecurrent[], connus: string[] = [lea.id]) =>
-    synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenements, connus)
+    synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenements, connus, true)
   const marqueDe = (enfantId: string) => ({ private: { busScolaireEnfant: enfantId } })
 
   it('laisse l’occurrence modifiée par le parent, qui hérite de la marque de sa série', async () => {
@@ -491,9 +506,9 @@ describe('ce que la synchronisation ne doit jamais retirer, ou doit retirer en p
       }),
     )
     const connus = [lea.id, noe.id]
-    const premier = await synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenementsEnfant(contexte(lea, HOVELANGE), options), connus)
+    const premier = await synchroniserEnfant('jeton', { id: lea.id, prenom: lea.prenom }, evenementsEnfant(contexte(lea, HOVELANGE), options), connus, true)
     store.set('fantome0aller', { id: 'fantome0aller', summary: 'Zoé — aller', extendedProperties: marqueDe('fantome') })
-    const second = await synchroniserEnfant('jeton', { id: noe.id, prenom: noe.prenom }, evenementsEnfant(contexte(noe, HOVELANGE), options), connus)
+    const second = await synchroniserEnfant('jeton', { id: noe.id, prenom: noe.prenom }, evenementsEnfant(contexte(noe, HOVELANGE), options), connus, true)
 
     expect(premier).toMatchObject({ nettoyageEchoue: true, echecs: 0 })
     expect(premier.ecrits).toBeGreaterThan(0)
