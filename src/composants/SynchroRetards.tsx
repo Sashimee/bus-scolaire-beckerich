@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { isoDate } from '../lib/calendrier'
-import { rangerLangue, retardsActifs, synchroniserRetards } from '../lib/retards-appareil'
+import { retraitsEnAttente } from '../lib/notifications'
+import { rangerLangue, retardsActifs, synchroniserRetards, retraitEnAttente } from '../lib/retards-appareil'
 
 /**
  * Une synchronisation par ouverture ; la langue suit ensuite, sans réseau. Une
@@ -33,9 +34,9 @@ export function SynchroRetards() {
       if (document.visibilityState !== 'visible') return
       if (faiteLe.current !== isoDate(new Date())) synchroniser()
     }
-    // Une tentative par retour du réseau, et seulement après un échec.
+    // Une tentative par retour du réseau, et seulement s'il reste quelque chose à défaire.
     const auReseau = () => {
-      if (aRetenter.current) synchroniser()
+      if (aRetenter.current || retraitsEnAttente().length || retraitEnAttente()) synchroniser()
     }
     siNouveauJour()
     document.addEventListener('visibilitychange', siNouveauJour)

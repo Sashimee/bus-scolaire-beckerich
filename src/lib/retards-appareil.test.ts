@@ -112,6 +112,19 @@ const reactiver = (endpoint: string) =>
     foyer,
   )
 
+/** Ce que le navigateur détient après coup : un abonnement résilié n'y est plus. */
+const navigateurAbonne = (endpoint: string | null) =>
+  vi.stubGlobal('navigator', {
+    onLine: true,
+    serviceWorker: {
+      getRegistration: async () => ({
+        pushManager: {
+          getSubscription: async () => endpoint && { endpoint, unsubscribe: desabonnement },
+        },
+      }),
+    },
+  })
+
 const etatsAnciens = [
   ...ETATS_FOYER.map((e) => ({ nom: e.forme, foyer: JSON.stringify(e.stocke) })),
   ...FOYERS_ARRETS_RETIRES.map((f) => ({ nom: f.lien, foyer: JSON.stringify(f.foyer) })),
@@ -241,6 +254,7 @@ describe('retrait', () => {
 
     fetchSimule.mockReset().mockImplementation(serveurDocile)
     desabonnement.mockClear()
+    navigateurAbonne(null)
     await synchroniserRetards({ adresse: null, enfants: [] }, 'fr', rentree)
     expect(envois()).toEqual([{ chemin: '/desabonner', corps: { endpoint: ANCIEN } }])
     expect(desabonnement).not.toHaveBeenCalled()
@@ -264,6 +278,7 @@ describe('retrait', () => {
     )
     desabonnement.mockClear()
     await reactiver(NOUVEAU)
+    navigateurAbonne(NOUVEAU)
     await synchroniserRetards(foyer, 'fr', rentree)
     fetchSimule.mockImplementation(serveurDocile)
     await synchroniserRetards(foyer, 'fr', new Date('2027-01-05T07:00:00'))
@@ -282,6 +297,32 @@ describe('retrait', () => {
     await synchroniserRetards(foyer, 'fr', rentree)
     await synchroniserRetards(foyer, 'fr', new Date('2027-01-05T07:00:00'))
     expect(envois().map((e) => e.chemin)).toEqual(['/abonner'])
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+  })
+
+  it.each([
+    ['rend false', () => desabonnement.mockResolvedValueOnce(false)],
+    ['rejette', () => desabonnement.mockRejectedValueOnce(new Error('navigateur'))],
+  ])('retente `unsubscribe()` au rejeu quand il %s, serveur confirmé', async (_, echec) => {
+    await consenti()
+    fetchSimule.mockClear()
+    echec()
+    await toutEffacer()
+    expect(envois().map((e) => e.chemin)).toEqual(['/desabonner'])
+    expect(memoire.get(CLE_RETRAIT)).toBe(JSON.stringify([ANCIEN]))
+    await synchroniserRetards(foyer, 'fr', rentree)
+    expect(desabonnement).toHaveBeenCalledTimes(2)
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+  })
+
+  it('garde le retrait quand la réactivation au même endpoint échoue', async () => {
+    memoire.set(CLE_RETRAIT, JSON.stringify([ANCIEN]))
+    fetchSimule.mockResolvedValue(reponse({}, 503))
+    expect(await reactiver(ANCIEN)).toBe(false)
+    expect(memoire.get(CLE_RETRAIT)).toBe(JSON.stringify([ANCIEN]))
+    fetchSimule.mockImplementation(serveurDocile)
+    await synchroniserRetards(foyer, 'fr', rentree)
+    expect(desabonnement).toHaveBeenCalledTimes(1)
     expect(memoire.has(CLE_RETRAIT)).toBe(false)
   })
 

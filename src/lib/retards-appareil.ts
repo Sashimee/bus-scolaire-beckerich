@@ -159,7 +159,6 @@ export async function inscrire(
     userVisibleOnly: true,
     applicationServerKey,
   })
-  annulerRetrait(abonnement.endpoint)
   const bus = busPourAbonnement(foyer)
   const rep = await fetch(`${URL_API}/abonner`, {
     method: 'POST',
@@ -167,6 +166,8 @@ export async function inscrire(
     body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
     ...delaiReseau(),
   })
+  // Pas avant : sur un refus, l'ancienne ligne et sa liste resteraient sans retrait.
+  if (rep.ok) annulerRetrait(abonnement.endpoint)
   if (rep.ok && bus) {
     const { bus: retenus } = (await rep.json()) as { bus?: unknown }
     if (Array.isArray(retenus) && depuis === epoque) noterEnvoiAccepte(retenus as string[])

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FournisseurTraduction } from '../i18n'
@@ -59,17 +60,22 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const rendre = (contenu = <RetardsConsentement abonne />) =>
-  render(
-    <FournisseurTraduction>
-      <FournisseurRechargement>
+const avecFournisseurs = (contenu: ReactElement) => (
+  <FournisseurTraduction>
+    <FournisseurRechargement>
       <FournisseurUrgences>
-        <FournisseurFoyer>
-          {contenu}
-        </FournisseurFoyer>
+        <FournisseurFoyer>{contenu}</FournisseurFoyer>
       </FournisseurUrgences>
-      </FournisseurRechargement>
-    </FournisseurTraduction>,
+    </FournisseurRechargement>
+  </FournisseurTraduction>
+)
+
+const rendre = (contenu = <RetardsConsentement abonne />) => render(avecFournisseurs(contenu))
+
+const choisirUnBus = () =>
+  localStorage.setItem(
+    'bus-beckerich.retards-choix',
+    JSON.stringify({ coches: ['bus-2'], decoches: [] }),
   )
 
 describe('consentement aux retards à l’écran', () => {
@@ -115,6 +121,58 @@ describe('envoi refusé', () => {
   })
 })
 
+describe('après « Désactiver les notifications »', () => {
+  const desactiver = (rerender: (contenu: ReactElement) => void) => {
+    localStorage.removeItem('bus-beckerich.retards-actif')
+    localStorage.removeItem('bus-beckerich.retards-envoi')
+    rerender(avecFournisseurs(<RetardsConsentement abonne={false} />))
+  }
+
+  async function envoyerPuisDesactiver(attendu: string) {
+    const { rerender } = rendre()
+    fireEvent.click(screen.getAllByRole('checkbox')[0])
+    fireEvent.click(screen.getByRole('button', { name: fr.retards.envoyer }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain(attendu))
+    desactiver(rerender)
+  }
+
+  it('n’annonce plus la liste enregistrée', async () => {
+    navigateur(ABONNEMENT)
+    fetchSimule.mockImplementation(async (_: string, o: { body: string }) => ({
+      ok: true,
+      json: async () => ({ bus: JSON.parse(o.body).bus }),
+    }))
+    choisirUnBus()
+    await envoyerPuisDesactiver(fr.retards.envoye)
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
+  it('n’annonce plus le refus', async () => {
+    navigateur(ABONNEMENT)
+    choisirUnBus()
+    await envoyerPuisDesactiver(fr.retards.envoiEchec)
+    expect(screen.queryByText(fr.retards.envoiEchec)).toBeNull()
+  })
+
+  it('garde la demande de réactiver', async () => {
+    navigateur(null)
+    choisirUnBus()
+    await envoyerPuisDesactiver(fr.retards.envoiSansAbonnement)
+    expect(screen.getByRole('status').textContent).toBe(fr.retards.envoiSansAbonnement)
+  })
+
+  it('ne renvoie pas vers un bouton absent quand un retrait attend', () => {
+    navigateur(ABONNEMENT)
+    localStorage.setItem(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-1'] }),
+    )
+    rendre(<RetardsConsentement abonne={false} />)
+    expect(screen.queryByText(fr.retards.dabord)).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe(fr.retards.retraitEnAttente)
+  })
+})
+
 describe('interrupteur toujours accessible', () => {
   const allume = () => {
     localStorage.setItem('bus-beckerich.retards-actif', 'true')
@@ -148,6 +206,22 @@ describe('interrupteur toujours accessible', () => {
   })
 })
 
+describe('abonnement en attente de retrait', () => {
+  it('n’est pas présenté comme actif', async () => {
+    localStorage.setItem('bus-beckerich.retards-retrait', JSON.stringify([ABONNEMENT.endpoint]))
+    navigateur({ ...ABONNEMENT, options: { applicationServerKey: new Uint8Array([2, 2]).buffer } })
+    window.matchMedia = () => ({ matches: false }) as MediaQueryList
+    vi.stubGlobal('PushManager', class {})
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    fetchSimule.mockResolvedValue({ ok: true, json: async () => ({ clePubliqueVapid: 'AgI' }) })
+    rendre(<Notifications />)
+    await waitFor(() => expect(fetchSimule).toHaveBeenCalled())
+    await act(async () => void (await new Promise((r) => setTimeout(r))))
+    expect(screen.queryByText(`✓ ${fr.notifications.activees}`)).toBeNull()
+    expect(screen.getByRole('button', { name: fr.notifications.activer })).toBeTruthy()
+  })
+})
+
 describe('retour du réseau', () => {
   const retrait = () =>
     fetchSimule.mock.calls.filter(([url]) => String(url).endsWith('/desabonner')).length
@@ -164,6 +238,15 @@ describe('retour du réseau', () => {
     await waitFor(() => expect(retrait()).toBe(2))
     await act(async () => void window.dispatchEvent(new Event('online')))
     expect(retrait()).toBe(2)
+  })
+
+  it('rejoue un désabonnement resté en attente depuis l’ouverture', async () => {
+    rendre(<SynchroRetards />)
+    await act(async () => {})
+    localStorage.setItem('bus-beckerich.retards-retrait', '["https://push.exemple/ancien"]')
+    fetchSimule.mockResolvedValue({ ok: true })
+    await act(async () => void window.dispatchEvent(new Event('online')))
+    await waitFor(() => expect(retrait()).toBe(1))
   })
 })
 
@@ -194,7 +277,7 @@ describe('rotation de la clé du serveur', () => {
     const ancien = {
       endpoint: 'https://push.exemple/abc',
       options: { applicationServerKey: new Uint8Array([1]).buffer },
-      unsubscribe: vi.fn(),
+      unsubscribe: vi.fn().mockResolvedValue(true),
       toJSON,
     }
     const registration = {

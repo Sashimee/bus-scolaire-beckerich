@@ -7,6 +7,7 @@ import {
   enFile,
   preferenceInitiale,
   resilier,
+  retraitsEnAttente,
   type Preference,
 } from '../lib/notifications'
 import {
@@ -100,7 +101,8 @@ export function Notifications() {
         const issue = await enFile(async (): Promise<Etat | null> => {
           const abonnement = await sw.pushManager.getSubscription()
           if (!vivant) return null
-          if (!abonnement) return 'proposable'
+          // Un abonnement en attente de retrait va être résilié : il n'est pas actif.
+          if (!abonnement || retraitsEnAttente().includes(abonnement.endpoint)) return 'proposable'
           if (octetsEnCle(abonnement.options.applicationServerKey) === cle) return 'active'
 
           // Abonnement lié à une clé que le serveur n'a plus : il ne recevra jamais rien,

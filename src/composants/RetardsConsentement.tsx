@@ -29,6 +29,12 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
   const [occupe, setOccupe] = useState(false)
   const [issue, setIssue] = useState<IssueEnvoi | null>(null)
   const enAttente = retraitEnAttente()
+  // Des notifications réactivées périment ce qui a été dit de l'abonnement précédent.
+  const [abonneVu, setAbonneVu] = useState(abonne)
+  if (abonne !== abonneVu) {
+    setAbonneVu(abonne)
+    if (abonne) setIssue(null)
+  }
 
   const proposes = busProposes(plan)
   const coches = selection ?? listeDesBus(calcules, choixBus(), plan)
@@ -68,12 +74,16 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
 
   if (proposes.length === 0 && !actif && !enAttente) return null
 
+  // « Désactiver les notifications » vit hors de ce composant : ce qu'il a défait ne s'annonce plus.
+  const annonce =
+    issue === 'sans-abonnement' || (issue === 'envoye' ? actif : abonne) ? issue : null
+
   const message =
-    issue === 'envoye'
+    annonce === 'envoye'
       ? `✓ ${t('retards.envoye')}`
-      : issue === 'refuse'
+      : annonce === 'refuse'
         ? t('retards.envoiEchec')
-        : issue === 'sans-abonnement'
+        : annonce === 'sans-abonnement'
           ? t('retards.envoiSansAbonnement')
           : enAttente && !occupe
             ? t('retards.retraitEnAttente')
@@ -90,13 +100,13 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
         />
         <span>
           {t('retards.interrupteur')}
-          {!abonne && !actif && <span className="champ__aide">{t('retards.dabord')}</span>}
+          {!abonne && !actif && !enAttente && <span className="champ__aide">{t('retards.dabord')}</span>}
         </span>
       </label>
 
       <div
         className={
-          issue === 'refuse' || issue === 'sans-abonnement'
+          annonce === 'refuse' || annonce === 'sans-abonnement'
             ? 'encart encart--attention'
             : 'champ__aide region-etat'
         }

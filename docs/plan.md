@@ -3869,21 +3869,24 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - le test de rechargement des fixtures constate qu'un état ancien, sans ces clés,
     n'envoie rien ;
   - ces clés et la copie de la langue du service worker effacées par `toutEffacer()`
-    (`src/lib/stockage.ts:141-155`), qui envoie `bus: []` si l'interrupteur était
-    allumé ;
-  - *(révisé, portes de T22 ; décidé par l'agent, Alex peut revoir)* « Tout effacer » et
-    « Désactiver les notifications » appellent `unsubscribe()` **tout de suite**, réseau
-    ou non : leur confirmation promet l'arrêt des notifications, urgences comprises.
-    Avant tout réseau, l'endpoint est noté dans `bus-beckerich.retards-retrait`, un
-    tableau JSON d'endpoints et rien d'autre. C'est un identifiant d'appareil, effacé dès
-    que le serveur confirme `/desabonner`. Chaque ouverture rejoue la demande jusque-là,
-    y compris pour un foyer qui n'a jamais consenti aux retards : sa ligne et son
-    endpoint sont eux aussi sur le serveur. Un foyer qui n'a rien effacé ni désactivé n'a
-    ni la clé ni la requête. Une réactivation donne un abonnement que ce rejeu ne touche
-    pas ; si le navigateur rend le même endpoint, son retrait est annulé. Une valeur
-    illisible est effacée. Si l'application n'est jamais rouverte, la ligne reste jusqu'à
-    ce qu'un envoi à l'endpoint mort la purge, et la liste au plus 60 jours (balayeur du
-    § 7) : la page « Limites » le dit. La rotation de clé suit le même chemin ;
+    (`src/lib/stockage.ts`) ;
+  - *(révisé, portes de T22 ; décidé par l'agent, Alex peut revoir)* « Tout effacer » et «
+    Désactiver les notifications » appellent `unsubscribe()` **tout de suite**, réseau ou
+    non : leur confirmation promet l'arrêt des notifications, urgences comprises. Avant
+    tout réseau, l'endpoint est noté dans `bus-beckerich.retards-retrait`, un tableau JSON
+    d'endpoints et rien d'autre. C'est un identifiant d'appareil, effacé dès que le
+    serveur confirme `/desabonner` et que le navigateur n'a plus cet abonnement : si
+    `unsubscribe()` a échoué, le rejeu le retente, et les réglages ne l'affichent pas
+    comme actif. Chaque ouverture, et chaque retour du réseau, rejoue la demande
+    jusque-là, y compris pour un foyer qui n'a jamais consenti aux retards : sa ligne et
+    son endpoint sont eux aussi sur le serveur. Un foyer qui n'a rien effacé, désactivé ni
+    subi de rotation de clé n'a ni la clé ni la requête. Une réactivation donne un
+    abonnement que ce rejeu ne touche pas ; si le navigateur rend le même endpoint, son
+    retrait est annulé une fois l'inscription acceptée par le serveur, et pas avant. Une
+    valeur illisible est effacée. Si l'application n'est jamais rouverte, la ligne reste
+    jusqu'à ce qu'un envoi à l'endpoint mort la purge, et la liste au plus 60 jours
+    (balayeur du § 7) : la page « Limites » le dit. La rotation de clé suit le même chemin
+    ;
   - éteindre l'interrupteur seul envoie `bus: []` et garde l'abonnement ; il reste rendu
     et peut s'éteindre hors ligne ou sous un plan publié sans `bus` ;
   - le lien de partage ne porte aucune d'elles : un test d'aller-retour par
@@ -3990,6 +3993,17 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     l'attente des envois à l'arrêt, constatée à la main mais sans test (#110). Les
     notifications de, lb, pt et en sont à relire. La relecture de l'inscription sous verrou
     (cb9b1f2) est venue après le PASS des deux portes et n'a pas été relue par elles.
+
+#### Réserves ouvertes de T22
+
+1. **Deux onglets** : la file des échanges et le compteur d'effacements sont propres à
+   chacun. Un envoi en vol dans l'un peut recréer la ligne effacée depuis l'autre.
+2. **Activation en cours pendant un effacement** : l'abonnement qu'elle crée peut
+   échapper à « Tout effacer », qui ne voit que celui qui existe à cet instant.
+3. **L'endpoint reste sur l'appareil tant que le serveur refuse** `/desabonner`, sans
+   limite de durée.
+4. **Focus et annonces** des régions d'état : jamais essayés avec un lecteur d'écran.
+5. **Textes de, lb, pt et en** à relire par un locuteur.
 
 ### Règle de mise en production pour toute cette série
 

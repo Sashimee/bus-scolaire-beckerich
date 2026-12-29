@@ -76,7 +76,6 @@ async function desabonnerServeur(endpoint: string): Promise<boolean> {
       body: JSON.stringify({ endpoint }),
       ...delaiReseau(),
     })
-    if (rep.ok) annulerRetrait(endpoint)
     return rep.ok
   } catch (erreur) {
     console.error('Désabonnement serveur impossible', erreur)
@@ -84,7 +83,24 @@ async function desabonnerServeur(endpoint: string): Promise<boolean> {
   }
 }
 
-/** Rejoue les désabonnements en attente, sans toucher à l'abonnement courant du navigateur. */
+/** `false` si le navigateur garde l'abonnement, ou si rien ne permet de le savoir. */
+async function oublierCoteNavigateur(endpoint: string): Promise<boolean> {
+  if (!('serviceWorker' in navigator)) return true
+  try {
+    const sw = await navigator.serviceWorker.getRegistration()
+    if (!sw) return false
+    const abonnement = await sw.pushManager.getSubscription()
+    return abonnement?.endpoint !== endpoint || (await abonnement.unsubscribe())
+  } catch (erreur) {
+    console.error('Désabonnement du navigateur impossible', erreur)
+    return false
+  }
+}
+
+/**
+ * Rejoue les désabonnements en attente. Seul un abonnement dont l'endpoint est en attente
+ * est résilié : une réactivation réussie a annulé le sien.
+ */
 export function rejouerRetraits(): Promise<boolean> {
   return enFile(async () => {
     const enAttente = retraitsEnAttente()
@@ -93,7 +109,11 @@ export function rejouerRetraits(): Promise<boolean> {
     let tout = true
     for (const endpoint of enAttente) {
       // Relu à chaque tour : une réactivation peut l'avoir annulé entre-temps.
-      if (retraitsEnAttente().includes(endpoint)) tout = (await desabonnerServeur(endpoint)) && tout
+      if (!retraitsEnAttente().includes(endpoint)) continue
+      const oublie = await oublierCoteNavigateur(endpoint)
+      const supprime = await desabonnerServeur(endpoint)
+      if (oublie && supprime) annulerRetrait(endpoint)
+      else tout = false
     }
     return tout
   })
@@ -101,8 +121,8 @@ export function rejouerRetraits(): Promise<boolean> {
 
 /**
  * Le navigateur oublie l'abonnement tout de suite, réseau ou non : c'est ce que les
- * confirmations promettent. L'endpoint est noté avant tout réseau, et seule la réponse
- * du serveur l'efface.
+ * confirmations promettent. L'endpoint est noté avant tout réseau, et ne s'efface qu'une
+ * fois le serveur et le navigateur défaits tous les deux.
  *
  * `rang` met la demande au serveur en file ; un appelant déjà dans la file passe le sien,
  * sous peine de s'attendre lui-même.
@@ -113,8 +133,15 @@ export async function resilier(
 ): Promise<void> {
   const { endpoint } = abonnement
   rangerRetraits([...new Set([...retraitsEnAttente(), endpoint])])
-  const local = abonnement.unsubscribe()
-  await Promise.all([local, rang(() => desabonnerServeur(endpoint))])
+  const local = abonnement.unsubscribe().catch((erreur) => {
+    console.error('Désabonnement du navigateur impossible', erreur)
+    return false
+  })
+  const [oublie, supprime] = await Promise.all([
+    local,
+    rang(() => desabonnerServeur(endpoint)),
+  ])
+  if (oublie && supprime) annulerRetrait(endpoint)
 }
 
 /**
