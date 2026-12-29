@@ -77,21 +77,24 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   serveur 17. Non éprouvé : saut du dump au démarrage, purge dans le conteneur, montage
   Dokploy, couple 17/17 en prod. #93 → #95 (4385ab0), close au passage vers `main`. #23 reste
   ouverte pour les étapes de prod.
-- **Next** : T21 (#32, serveur des retards ; la réserve 9 attend Alex), #97, #65 m3,
-  #69 point 2 (avec R82).
+- **En cours (2026-12-29)** : T21 (#32), agent `developpeur-serveur` sur
+  `feat/32-serveur-retards` ; ensuite les trois portes (auditeur-serveur,
+  gardien-donnees-familles, gardien-vie-privee), puis PR vers `dev`. La réserve 9 conditionne
+  désormais T25, pas T21 (décision de l'agent, #32). #97 fait (#106), #30 close.
+- **Next** : #65 m3 (après T21, mêmes fichiers serveur), T22 (#33), #69 point 2 (avec R82).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 211abcc, `dev` = cbd64e0 puis cette note. Retour arrière : images `sha-672ca25`.
-  Issues ouvertes : #23, #30 (reste R86), #97, #102.
+- `main` = 211abcc, `dev` = 52f832e puis cette note. Retour arrière : images `sha-672ca25`.
+  Issues ouvertes : #23, #32 à #37, #65, #69, #102.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
-  `python3 donnees.py <dépôt> out "<phase>" "<maintenant>" <tâches-agents>` (script hors
-  dépôt, scratchpad de session `tableau/`), téléverser les 4 JSON (`asset: true`), puis
-  mettre à jour `datasets/<id>.source.url` + `updated` par ArtifactData.
+  dans `~/.local/share/schoulbus-tableau/`, `python3 donnees.py <dépôt> out "<phase>"
+  "<maintenant>" <tâches-agents>`, téléverser les 4 JSON (`upload_asset`), puis mettre à
+  jour `datasets/<id>.source.url` + `updated` (`db_write`).
 - Les agents de `.claude/agents/` sont chargés comme types (banc-navigateur,
   releveur-brochure, developpeur-interface, …).
 
@@ -107,7 +110,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   `avant-deploiement` avant chaque déploiement.
 - Waiting on Alex: un vrai courriel « mot de passe oublié » vers un compte de test (R86,
   `nodemailer` 10).
-- Waiting on Alex (avant T21) : réserve 9 de `docs/plan.md` — constater sur la VPS que
+- Waiting on Alex (avant T25) : réserve 9 de `docs/plan.md` — constater sur la VPS que
   ni Traefik, ni PostgreSQL (`log_statement = none`), ni la rotation des journaux Docker
   du conteneur API ne gardent les corps ou adresses des requêtes `/retards`.
 - Waiting on Alex (avant T23) : accepter que la liste de bus d'un abonnement laisse
