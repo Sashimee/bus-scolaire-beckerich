@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   alignerServices,
+  avisDuFoyer,
+  changementDeLaSemaine,
   destinationTrajet,
   distanceLisible,
   nomArret,
@@ -8,11 +10,16 @@ import {
   planPerime,
   sensTrajet,
 } from './affichage'
-import { arret, plan } from './donnees'
+import { arret, planAu, plansConnus, remplacerPlan, restaurerPlansEmbarques } from './donnees'
 import fr from '../i18n/fr.json'
-import type { TypeTrajet } from './types'
+import { PLAN_ACTUEL } from './dates-test'
+import { contexteEnfant } from './plan'
+import { AM_KIEM } from './fixtures-etat/adresses'
+import { semaine } from './fixtures-etat/foyers'
+import type { ChangementBascule, Jour, JourneeEnfant, TrajetAvantApres, TypeTrajet } from './types'
+import { JOURS } from './types'
 
-const ligne = (id: string) => plan.lignes.find((l) => l.id === id)!
+const ligne = (id: string) => planAu(PLAN_ACTUEL).lignes.find((l) => l.id === id)!
 
 describe('alignement des tableaux du plan officiel', () => {
   it("aligne les courses sur l'arrêt et non sur la position", () => {
@@ -101,8 +108,9 @@ describe('distances lisibles', () => {
 describe('fin de validité du plan', () => {
   // R66 : `planPerime` comparait `toISOString()` — une date UTC — à `valideAu`, qui
   // est une date locale. À Luxembourg, le plan se disait encore valable pendant les
-  // deux premières heures du lendemain de son échéance.
-  const [annee, mois, jour] = plan.valideAu.split('-').map(Number)
+  // deux premières heures du lendemain de son échéance. Le dernier plan connu, parce
+  // qu'aucun plan ne le suit : son lendemain est périmé quel que soit le calendrier.
+  const [annee, mois, jour] = plansConnus().at(-1)!.valideAu.split('-').map(Number)
 
   it('tient jusqu’au dernier instant du jour d’échéance', () => {
     expect(planPerime(new Date(annee, mois - 1, jour, 23, 59))).toBe(false)
@@ -110,6 +118,19 @@ describe('fin de validité du plan', () => {
 
   it('se déclare périmé dès la première minute du lendemain, heure locale', () => {
     expect(planPerime(new Date(annee, mois - 1, jour + 1, 0, 30))).toBe(true)
+  })
+})
+
+describe('fin de validité du plan, à la date demandée', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('juge le plan en vigueur à CETTE date, pas celui du jour où l’application s’est ouverte', () => {
+    // Le 2026-12-22, le plan 2025/2026 a expiré ; celui du campus commence le 2027-01-04.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 22, 9, 0))
+    expect(planPerime(new Date(2027, 0, 4, 0, 0))).toBe(false)
+    expect(planPerime(new Date(2027, 6, 15, 12, 0))).toBe(false)
+    expect(planPerime(new Date(2027, 6, 16, 0, 30))).toBe(true)
   })
 })
 
@@ -152,5 +173,151 @@ describe('nom d’un arrêt dans un choix d’arrêt', () => {
     // `nomArret` sert les horaires, les fiches et l'agenda : y faire entrer les alias
     // alourdirait chaque ligne. C'est la raison d'être des deux fonctions.
     expect(nomArret(arret('beckerich-leewelerwee'), t)).toBe('Beckerich · Leewelerwee')
+  })
+})
+
+describe('l’avis de la semaine', () => {
+  const avis = (reste: Partial<ChangementBascule>): ChangementBascule => ({
+    du: '2027-01-04',
+    jusquau: '2027-01-29',
+    avantJusquau: '2026-12-18',
+    modes: { avant: 'bus', apres: 'bus' },
+    mode: null,
+    ecole: null,
+    trajets: [],
+    manquants: [],
+    ...reste,
+  })
+  const journee = (jour: Jour, jourDEcole: boolean, changement?: Partial<ChangementBascule>): JourneeEnfant => ({
+    jour,
+    trajets: [],
+    manquants: [],
+    incertitudes: [],
+    jourDEcoleDuCampus: jourDEcole,
+    changement: changement ? avis(changement) : undefined,
+  })
+  const trajet = (type: TypeTrajet, heure: string): TrajetAvantApres => ({
+    type,
+    cote: 'depart',
+    avant: null,
+    apres: { arret: arret('huttange'), heure },
+  })
+  const semaineComplete = (par: (jour: Jour) => JourneeEnfant) => JOURS.map(par)
+
+  it('un déplacement à assurer tous les jours d’école ne porte pas de jours', () => {
+    const journees = semaineComplete((j) => journee(j, true, { manquants: [{ type: 'retour-soir' }] }))
+    expect(changementDeLaSemaine(journees)!.manquants).toEqual([{ type: 'retour-soir' }])
+  })
+
+  it('un déplacement à assurer certains jours seulement les nomme', () => {
+    const journees = semaineComplete((j) =>
+      journee(j, true, j === 'mardi' || j === 'jeudi' ? { manquants: [{ type: 'retour-soir' }] } : { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.manquants).toEqual([{ type: 'retour-soir', jours: ['mardi', 'jeudi'] }])
+  })
+
+  it('un jour sans cours dans le plan du campus n’est pas un jour d’école', () => {
+    const journees = semaineComplete((j) =>
+      j === 'mercredi' ? journee(j, false) : journee(j, true, { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.trajets[0].jours).toBeUndefined()
+  })
+
+  it('un jour porteur d’un changement compte comme jour d’école même si le moteur ne l’a pas marqué', () => {
+    const journees = semaineComplete((j) =>
+      j === 'vendredi'
+        ? { ...journee(j, false, { trajets: [trajet('retour-soir', '16:00')] }), jourDEcoleDuCampus: undefined }
+        : journee(j, true, { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.trajets.find((t) => t.type === 'aller-matin')!.jours).toEqual([
+      'lundi',
+      'mardi',
+      'mercredi',
+      'jeudi',
+    ])
+  })
+
+  it('un jour d’école sans changement ce jour-là compte : le trajet des autres jours est partiel', () => {
+    const journees = semaineComplete((j) =>
+      j === 'vendredi' ? journee(j, true) : journee(j, true, { trajets: [trajet('aller-matin', '07:00')] }),
+    )
+    expect(changementDeLaSemaine(journees)!.trajets[0].jours).toEqual(['lundi', 'mardi', 'mercredi', 'jeudi'])
+  })
+
+  it('range trajets et déplacements à assurer dans l’ordre de la journée, variantes côte à côte', () => {
+    const journees = [
+      journee('lundi', true, {
+        trajets: [trajet('retour-soir', '16:00'), trajet('retour-midi', '12:00'), trajet('aller-matin', '07:00')],
+        manquants: [{ type: 'retour-soir' }, { type: 'retour-midi' }],
+      }),
+      journee('mardi', true, {
+        trajets: [trajet('retour-midi', '12:30'), trajet('aller-apres-midi', '13:00')],
+      }),
+    ]
+    const resultat = changementDeLaSemaine(journees)!
+    expect(resultat.trajets.map((t) => `${t.type} ${t.apres!.heure}`)).toEqual([
+      'aller-matin 07:00',
+      'retour-midi 12:00',
+      'retour-midi 12:30',
+      'aller-apres-midi 13:00',
+      'retour-soir 16:00',
+    ])
+    expect(resultat.manquants.map((m) => m.type)).toEqual(['retour-midi', 'retour-soir'])
+  })
+})
+
+describe('avisDuFoyer', () => {
+  const enfant = (id: string, cycle: 'c1' | 'c4') => ({
+    id,
+    prenom: id,
+    cycle,
+    repas: semaine('maison' as const),
+    bus: semaine('aller-retour' as const),
+    periscolaireMidi: false,
+    periscolaireHorsMidi: false,
+    dillendappDepuis: semaine<string | null>(null),
+    dillendappJusqua: semaine<string | null>(null),
+    adresses: {},
+  })
+  const contextes = (date: string) =>
+    [enfant('lea', 'c1'), enfant('tom', 'c4')].map((e) => contexteEnfant(e, AM_KIEM, date)!)
+
+  it('nomme les enfants concernés, avec la date de bascule', () => {
+    const avis = avisDuFoyer(contextes('2027-01-05'))
+    expect(avis?.du).toBe('2027-01-04')
+    expect(avis?.prenoms.length).toBeGreaterThan(0)
+  })
+
+  it('ne dit rien hors de la fenêtre, avant comme après', () => {
+    expect(avisDuFoyer(contextes('2026-10-05'))).toBeUndefined()
+    expect(avisDuFoyer(contextes('2027-02-02'))).toBeUndefined()
+  })
+
+  it('ne dit rien d’un foyer sans enfant', () => {
+    expect(avisDuFoyer([])).toBeUndefined()
+  })
+})
+
+describe('fin de validité du plan, entre deux plans (#98)', () => {
+  // Le plan 2025/2026 finit le 2026-12-18, celui du campus commence le 2027-01-04 : le
+  // trou est exactement les vacances de Noël, aucun bus n'y manque.
+  it('ne se dit pas périmé pendant des vacances qui séparent deux plans', () => {
+    expect(planPerime(new Date(2026, 11, 19, 0, 30))).toBe(false)
+    expect(planPerime(new Date(2026, 11, 23, 9, 0))).toBe(false)
+    expect(planPerime(new Date(2027, 0, 3, 23, 59))).toBe(false)
+  })
+
+  describe('quand un jour d’école tombe dans le trou', () => {
+    const [ancien, campus] = plansConnus()
+    afterEach(() => restaurerPlansEmbarques())
+
+    it('se dit périmé dès le lendemain de l’échéance', () => {
+      // Le même ancien plan, arrêté une semaine plus tôt : du 2026-12-14 au 2026-12-18,
+      // l'école a lieu sans plan.
+      remplacerPlan({ ...ancien, valideAu: '2026-12-11' })
+      expect(planPerime(new Date(2026, 11, 12, 9, 0))).toBe(true)
+      expect(planPerime(new Date(2026, 11, 23, 9, 0))).toBe(false)
+      expect(campus.valideDu).toBe('2027-01-04')
+    })
   })
 })

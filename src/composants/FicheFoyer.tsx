@@ -1,8 +1,10 @@
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
-import { arretCoteFamille, destinationTrajet, nomArret } from '../lib/affichage'
-import { plan, siteDuCycle } from '../lib/donnees'
-import { aucunBus, semaineEnfant, type ContexteEnfant } from '../lib/plan'
+import { PresencesHorsLimites } from './Trajets'
+import { arretCoteFamille, avisDuFoyer, dateLisible, destinationTrajet, nomArret } from '../lib/affichage'
+import { siteDuCycle } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
+import { aucunBus, contexteDeLaSemaine, semaineEnfant, type ContexteEnfant } from '../lib/plan'
 import { JOURS } from '../lib/types'
 import type { Jour, TypeTrajet } from '../lib/types'
 
@@ -36,6 +38,29 @@ function grouper<T>(elements: T[]): T[][] {
     pages.push(elements.slice(i, i + PAR_PAGE_AU_DELA))
   }
   return pages
+}
+
+/** Une ligne pour tout le foyer : le détail par enfant ferait déborder la feuille sur une 2e page. */
+function AvisDuFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
+  const { t, langue } = useT()
+  const avis = avisDuFoyer(contextes)
+  if (!avis) return null
+  return (
+    <p className="fiche__note">
+      <strong>
+        {t('changement.ficheFoyer', {
+          date: dateLisible(avis.du, langue),
+          prenoms: new Intl.ListFormat(langue, { type: 'conjunction' }).format(avis.prenoms),
+        })}
+      </strong>
+    </p>
+  )
+}
+
+/** Les heures à corriger d'un jour : dites même quand l'enfant va à pied. */
+function AvisDuJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
+  const journee = semaineEnfant(ctx).find((j) => j.jour === jour)!
+  return <PresencesHorsLimites journee={journee} />
 }
 
 /** Ce qu'une cellule doit dire d'une journée : les trajets, puis ce que le parent doit faire. */
@@ -113,6 +138,7 @@ function CelluleJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
       {journee.manquants.includes('retour-soir') && (
         <div className="fiche__note">{t('manquants.retour-soir')}</div>
       )}
+      <AvisDuJour ctx={ctx} jour={jour} />
     </>
   )
 }
@@ -129,10 +155,12 @@ function CelluleJour({ ctx, jour }: { ctx: ContexteEnfant; jour: Jour }) {
  * il reste 186 mm, moins 22 mm pour la colonne des jours. Le corps de texte se règle
  * donc sur le nombre d'enfants, par `data-enfants`.
  */
-export function FicheFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
+export function FicheFoyer({ contextes: contextesRecus }: { contextes: ContexteEnfant[] }) {
+  const plan = usePlanDuJour()
   const { t, langue } = useT()
   const { foyer } = useFoyer()
-  if (!contextes.length) return null
+  if (!contextesRecus.length) return null
+  const contextes = contextesRecus.map(contexteDeLaSemaine)
 
   return (
     <div className="fiche">
@@ -153,6 +181,8 @@ export function FicheFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
             </p>
           </header>
 
+          <AvisDuFoyer contextes={page} />
+
           <table className="fiche__tableau fiche-foyer__tableau">
             <thead>
               <tr>
@@ -161,7 +191,7 @@ export function FicheFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
                   <th scope="col" key={ctx.enfant.id}>
                     <span className="fiche-foyer__prenom">{ctx.enfant.prenom}</span>
                     <span className="fiche__ligne">
-                      {t(`cycles.${ctx.enfant.cycle}`)} · {siteDuCycle(ctx.enfant.cycle).nom}
+                      {t(`cycles.${ctx.enfant.cycle}`)} · {siteDuCycle(ctx.enfant.cycle, ctx.date).nom}
                     </span>
                     <span className="fiche__ligne">
                       {aucunBus(ctx)
@@ -181,9 +211,12 @@ export function FicheFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
                   {page.map((ctx) => (
                     <td key={ctx.enfant.id}>
                       {aucunBus(ctx) ? (
-                        <span className="fiche__vide">
-                          {t(`impression.${ctx.sansTransport ? 'sansTransport' : 'aPied'}`)}
-                        </span>
+                        <>
+                          <span className="fiche__vide">
+                            {t(`impression.${ctx.sansTransport ? 'sansTransport' : 'aPied'}`)}
+                          </span>
+                          <AvisDuJour ctx={ctx} jour={jour} />
+                        </>
                       ) : (
                         <CelluleJour ctx={ctx} jour={jour} />
                       )}

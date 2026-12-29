@@ -20,6 +20,7 @@ import { contexteEnfant, trajetsDuJour } from './plan'
 import { JOURS } from './types'
 import type { Adresse, Cycle, Enfant, Jour, RepasMidi, Trajet } from './types'
 import type { Perturbation } from './urgences'
+import { AVANT_CAMPUS } from './dates-test'
 
 function enfant(cycle: Cycle, repas: RepasMidi = 'maison'): Enfant {
   return {
@@ -33,7 +34,7 @@ function enfant(cycle: Cycle, repas: RepasMidi = 'maison'): Enfant {
 const HOVELANGE: Adresse = { libelle: 'Hovelange', localite: 'Hovelange', coord: [49.7228, 5.9049] }
 
 const journee = (jour: Jour = 'lundi'): Trajet[] =>
-  trajetsDuJour(contexteEnfant(enfant('c2'), HOVELANGE)!, jour).trajets
+  trajetsDuJour(contexteEnfant(enfant('c2'), HOVELANGE, AVANT_CAMPUS)!, jour).trajets
 
 const a = (heure: string): Date => {
   const [h, m] = heure.split(':').map(Number)
@@ -101,7 +102,29 @@ describe('les étapes du jour', () => {
 
     expect(premiere.heure).toBe(vise.heure)
     expect(premiere.effective).not.toBe(premiere.heure)
-    expect(minutesDuJour(a(premiere.effective))).toBe(minutesDuJour(a(premiere.heure)) + 10)
+    expect(minutesDuJour(a(premiere.effective!))).toBe(minutesDuJour(a(premiere.heure!)) + 10)
+  })
+})
+
+describe('un trajet dont le plan ne publie pas l’heure', () => {
+  const sansHeure = (): Trajet => {
+    const [premier] = journee().filter((x) => x.concerneParent)
+    return { ...premier, depart: { ...premier.depart, heure: null } }
+  }
+
+  it('reste dans la liste du jour, avec une heure absente plutôt que devinée', () => {
+    const etapes = etapesDuJour([sansHeure()], [])
+
+    expect(etapes).toHaveLength(1)
+    expect(etapes[0].heure).toBeNull()
+    expect(etapes[0].effective).toBeNull()
+  })
+
+  it('n’est jamais le prochain départ et n’est jamais « passé »', () => {
+    const etapes = etapesDuJour([sansHeure()], [])
+
+    expect(restantes(etapes, a('06:00'))).toEqual([])
+    expect(estPassee(etapes[0], a('23:00'))).toBe(false)
   })
 })
 

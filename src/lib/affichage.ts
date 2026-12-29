@@ -5,9 +5,113 @@
  * traduit en texte lisible.
  */
 import type { Traduction } from '../i18n'
-import { isoDate } from './calendrier'
-import { arret as trouverArret, plan } from './donnees'
-import type { Arret, ArretDesservi, Ligne, Service, Trajet, TypeTrajet } from './types'
+import { depuisIso, etatDuJour, isoDate } from './calendrier'
+import { arret as trouverArret, planAu, plansConnus } from './donnees'
+import { semaineEnfant, type ContexteEnfant } from './plan'
+import type {
+  Arret,
+  ArretDesservi,
+  ChangementBascule,
+  JourneeEnfant,
+  Jour,
+  TrajetAvantApres,
+  Ligne,
+  PresenceHorsLimites,
+  Service,
+  Trajet,
+  TypeTrajet,
+} from './types'
+
+const ORDRE_DES_TRAJETS: TypeTrajet[] = [
+  'aller-matin',
+  'navette-dillendapp-matin',
+  'retour-midi',
+  'navette-dillendapp-midi',
+  'aller-apres-midi',
+  'navette-dillendapp-retour',
+  'retour-soir',
+  'retour-soir-dillendapp',
+]
+
+/**
+ * La bascule du campus pour toute la feuille du foyer, en une ligne.
+ *
+ * Le détail enfant par enfant (avant/après, trajets, jours) mesurait 250 mm pour trois
+ * enfants : la feuille passait sur deux pages A4 pendant toute la fenêtre d'avis. La
+ * feuille ne garde que ce qui fait agir — la date et qui est concerné — et renvoie à
+ * l'application pour le reste.
+ */
+export function avisDuFoyer(
+  contextes: ContexteEnfant[],
+): { du: string; prenoms: string[] } | undefined {
+  const concernes = contextes.flatMap((ctx) => {
+    const avis = changementDeLaSemaine(semaineEnfant(ctx))
+    return avis ? [{ du: avis.du, prenom: ctx.enfant.prenom }] : []
+  })
+  if (!concernes.length) return undefined
+  return { du: concernes[0].du, prenoms: concernes.map((c) => c.prenom) }
+}
+
+/**
+ * L'avis de bascule d'un enfant pour la semaine, en un seul exemplaire : les cinq jours
+ * disent presque toujours la même chose, et un avis par jour ferait déborder la feuille.
+ * Un trajet identique d'un jour à l'autre ne se lit qu'une fois.
+ */
+export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBascule | undefined {
+  const avis = journees.flatMap((j) => (j.changement ? [j.changement] : []))
+  if (!avis.length) return undefined
+  // Un jour d'école se lit sur le plan du campus, pas sur la semaine consultée : les
+  // navettes internes de l'ancien plan ajouteraient des jours et le texte de l'avis
+  // changerait d'une date de consultation à l'autre. Le moteur ne vide pas les fériés
+  // (`journeeBrute`) : un jour férié de la semaine compte donc comme un jour d'école.
+  const joursDEcole = journees.filter((j) => j.jourDEcoleDuCampus || j.changement).map((j) => j.jour)
+  const completes = (jours: Jour[]) => joursDEcole.every((j) => jours.includes(j))
+
+  const variantes = new Map<string, TrajetAvantApres>()
+  for (const j of journees) {
+    for (const t of j.changement?.trajets ?? []) {
+      const cle = JSON.stringify(t)
+      const connu = variantes.get(cle)
+      if (connu) connu.jours!.push(j.jour)
+      else variantes.set(cle, { ...t, jours: [j.jour] })
+    }
+  }
+  // L'ordre de la journée, et non celui où les types apparaissent dans la semaine ; le tri
+  // est stable, donc les variantes d'un même type restent côte à côte.
+  const trajets = [...variantes.values()]
+    .sort((x, y) => ORDRE_DES_TRAJETS.indexOf(x.type) - ORDRE_DES_TRAJETS.indexOf(y.type))
+    .map(({ jours, ...t }) => (completes(jours!) ? t : { ...t, jours }))
+
+  const joursDesManquants = new Map<TypeTrajet, Jour[]>()
+  for (const j of journees) {
+    for (const m of j.changement?.manquants ?? []) {
+      joursDesManquants.set(m.type, [...(joursDesManquants.get(m.type) ?? []), j.jour])
+    }
+  }
+  const manquants = [...joursDesManquants]
+    .sort(([x], [y]) => ORDRE_DES_TRAJETS.indexOf(x) - ORDRE_DES_TRAJETS.indexOf(y))
+    .map(([type, jours]) => (completes(jours) ? { type } : { type, jours }))
+
+  return {
+    ...avis[0],
+    mode: avis.find((a) => a.mode)?.mode ?? null,
+    ecole: avis.find((a) => a.ecole)?.ecole ?? null,
+    trajets,
+    manquants,
+  }
+}
+
+/** « 4 janvier 2027 », dans la langue de l'écran. */
+export function dateLisible(iso: string, langue: string): string {
+  const [a, m, j] = iso.split('-').map(Number)
+  return new Date(a, m - 1, j).toLocaleDateString(langue, { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+/** Le texte qui dit pourquoi une heure de présence ne tient pas ce jour-là. */
+export function cleHorsLimites(h: PresenceHorsLimites): string {
+  if (h.limite === null) return 'dillendapp.horsLimitesAucune'
+  return h.moment === 'matin' ? 'dillendapp.horsLimitesMatin' : 'dillendapp.horsLimitesSoir'
+}
 
 /** Vers quoi va ce trajet. */
 export function destinationTrajet(type: TypeTrajet): 'ecole' | 'maison' | 'dillendapp' {
@@ -133,7 +237,22 @@ export function planPerime(aujourdhui = new Date()): boolean {
   // `toISOString()` rend une date UTC : à Luxembourg, le lendemain de l'échéance, le
   // plan se serait dit valable jusqu'à 01:00 ou 02:00 du matin. `isoDate` existe
   // précisément pour ce piège, et `valideAu` est une date locale. R66.
-  return isoDate(aujourdhui) > plan.valideAu
+  const jour = isoDate(aujourdhui)
+  if (jour <= planAu(jour).valideAu) return false
+  const suivant = plansConnus().find((p) => p.valideDu > jour)
+  if (!suivant) return true
+  // Entre deux plans, l'avis ne vaut que si un jour d'école tombe dans le trou : les
+  // vacances de Noël 2026 séparent l'ancien plan de celui du campus sans qu'un seul bus
+  // manque (#98). Un jour que le calendrier ne connaît pas compte comme un trou.
+  for (let d = depuisIso(jour); isoDate(d) < suivant.valideDu; d = lendemain(d)) {
+    const etat = etatDuJour(d)
+    if (etat.ecole || etat.raison === 'annee-inconnue') return true
+  }
+  return false
+}
+
+function lendemain(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
 }
 
 /** Liste lisible : « 2025/2026 et 2026/2027 ». */

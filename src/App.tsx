@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useT } from './i18n'
-import { plan } from './lib/donnees'
+import { usePlanDuJour } from './horloge'
 import { lienContact } from './lib/contact'
 import { PileBandeaux } from './composants/Bandeaux'
+import { AvisAjustement } from './composants/AvisAjustement'
 import { BarriereErreur } from './composants/BarriereErreur'
 import { InvitationInstallation } from './composants/InvitationInstallation'
 import { NavigationBasse, NavigationHaute } from './composants/Navigation'
@@ -35,6 +36,23 @@ const Reinitialiser = lazy(() =>
   import('./pages/Reinitialiser').then((m) => ({ default: m.Reinitialiser })),
 )
 
+/** Isolée pour que le tic de l'horloge ne refasse pas le rendu de toute l'application. */
+function ValiditeDuPlan() {
+  const { t } = useT()
+  const plan = usePlanDuJour()
+  return (
+    <p>
+      {/* La borne réelle, et non les années couvertes : le plan s'arrête au
+          2026-12-18 pour cause de nouveau campus, alors que 2026/2027 court
+          jusqu'en juillet. Afficher les années annonçait 209 jours de trop, et
+          `valideAu` n'apparaissait qu'une fois dépassée. R67. */}
+      {t('validite.jusquau', { date: plan.valideAu })} —{' '}
+      {t('validite.releve', { date: plan.source.dateReleve })} —{' '}
+      {t('maj.version', { version: __VERSION__ })}
+    </p>
+  )
+}
+
 export default function App() {
   const { t, langue } = useT()
   const { pathname } = useLocation()
@@ -57,6 +75,8 @@ export default function App() {
       <PileBandeaux />
 
       <main className="page" id="contenu">
+        <AvisAjustement />
+
         {/*
             Une seconde barrière, autour du contenu seul : l'écran d'un enfant peut
             tomber sans emporter l'en-tête ni la navigation, et le parent s'en va vers
@@ -111,15 +131,7 @@ export default function App() {
             {comptesConfigures() && <Link to="/connexion">{t('comptes.titre')}</Link>}
           </nav>
           <p>{t('avertissement.independance')}</p>
-          <p>
-            {/* La borne réelle, et non les années couvertes : le plan s'arrête au
-                2026-12-18 pour cause de nouveau campus, alors que 2026/2027 court
-                jusqu'en juillet. Afficher les années annonçait 209 jours de trop, et
-                `valideAu` n'apparaissait qu'une fois dépassée. R67. */}
-            {t('validite.jusquau', { date: plan.valideAu })} —{' '}
-            {t('validite.releve', { date: plan.source.dateReleve })} —{' '}
-            {t('maj.version', { version: __VERSION__ })}
-          </p>
+          <ValiditeDuPlan />
         </footer>
       </main>
 

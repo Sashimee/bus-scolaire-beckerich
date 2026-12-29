@@ -10,7 +10,8 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import fr from '../i18n/fr.json'
-import { plan } from '../lib/donnees'
+import { planAu } from '../lib/donnees'
+import { isoDate } from '../lib/calendrier'
 
 Object.defineProperty(navigator, 'languages', { value: ['fr'], configurable: true })
 Object.defineProperty(navigator, 'language', { value: 'fr', configurable: true })
@@ -50,6 +51,7 @@ describe('horaires de cours affichés cycle par cycle', () => {
   it('nomme les jours de cours au lieu de les laisser deviner', async () => {
     await afficher()
 
+    const plan = planAu(isoDate(new Date()))
     const attendu = fr.plan.horairesEcoleJours
       .replace('{matin}', plan.horairesEcole.jours.matin.map((j) => fr.jours[j]).join(' · '))
       .replace(
@@ -64,6 +66,7 @@ describe('points non tranchés par le plan officiel', () => {
   it('les affiche tous, question et hypothèse', async () => {
     await afficher()
 
+    const plan = planAu(isoDate(new Date()))
     for (const incertitude of plan.incertitudes) {
       expect(screen.getByText(incertitude.question)).toBeDefined()
       expect(screen.getByText(incertitude.hypothese)).toBeDefined()

@@ -28,7 +28,7 @@
   },
   "avertissement": {
     "titre": "Antes de começar",
-    "independance": "Este site não tem qualquer ligação com o município de Beckerich nem com a escola. Foi criado por um pai, a título privado.",
+    "independance": "Este site não tem qualquer ligação com o município de Beckerich nem com a escola. Foi criado por um dos pais, a título privado.",
     "modification": "O plano oficial pode ser alterado a qualquer momento, sem aviso prévio por parte do município.",
     "effort": "Serão feitos todos os esforços para manter este site atualizado, sem garantia de resultado.",
     "priorite": "Em caso de dúvida, prevalece o documento oficial do município.",
@@ -71,7 +71,7 @@
     "matin": "De manhã",
     "midi": "Ao meio-dia",
     "soir": "Depois das aulas",
-    "aPiedAide": "A paragem mais próxima de sua casa é a da escola: não está prevista nenhuma viagem de autocarro, não há portanto nada a definir aqui.",
+    "aPiedAide": "A escola fica ao alcance a pé de sua casa: não está prevista nenhuma viagem de autocarro, não há portanto nada a definir aqui.",
     "sansTransportAide": "Não há transporte escolar para {cycle}: não está prevista nenhuma viagem de autocarro, não há portanto nada a definir aqui."
   },
   "matin": {
@@ -83,8 +83,8 @@
     "voiture": "Levo-a eu próprio à escola",
     "voitureCourt": "Carro",
     "voitureAide": "Nesse dia não será mostrada nenhuma viagem de autocarro para a escola — nem de manhã, nem depois do almoço.",
-    "relais": "Levo-a primeiro à casa de acolhimento",
-    "relaisCourt": "Casa de acolhimento",
+    "relais": "Levo-a primeiro à maison relais",
+    "relaisCourt": "Maison relais",
     "relaisAide": "Deixa-a lá antes das aulas ({relais}); depois é o autocarro que a leva à escola."
   },
   "midi": {
@@ -92,8 +92,8 @@
     "maison": "Em casa",
     "maisonCourt": "Casa",
     "maisonAide": "Regresso a casa de autocarro ao meio-dia e volta às aulas para as {heure}.",
-    "relais": "Na casa de acolhimento",
-    "relaisCourt": "Casa de acolhimento",
+    "relais": "Na maison relais",
+    "relaisCourt": "Maison relais",
     "relaisAide": "Refeição no local ({relais}): sem regresso a casa ao meio-dia.",
     "sansApresMidi": "{jours}: as aulas terminam às {heure} e não há almoço a definir. Esses dias definem-se na etapa seguinte."
   },
@@ -105,8 +105,8 @@
     "voiture": "Vou esperá-la à saída da escola",
     "voitureCourt": "Carro",
     "voitureAide": "Nesse dia não será mostrado nenhum autocarro de regresso.",
-    "relais": "Fica na casa de acolhimento até eu chegar",
-    "relaisCourt": "Casa de acolhimento",
+    "relais": "Fica na maison relais até eu chegar",
+    "relaisCourt": "Maison relais",
     "relaisAide": "O autocarro leva-a para lá depois das aulas ({relais}) e você vai buscá-la."
   },
   "semaine": {
@@ -114,7 +114,7 @@
     "touteLaSemaine": "Toda a semana"
   },
   "heure": {
-    "matin": "Hora de chegada à casa de acolhimento",
+    "matin": "Hora de chegada à maison relais",
     "soir": "Hora a que a vai buscar",
     "detailler": "Não é à mesma hora todos os dias",
     "pourJour": "Hora de {jour}"
@@ -143,7 +143,7 @@
     "choisirArret": "Indicar a paragem utilizada",
     "arretLabel": "Paragem utilizada",
     "arretPlaceholder": "Escolher uma paragem",
-    "arretAide": "Endereço fora da comuna: indique a paragem onde a criança entra ou sai. O tempo a pé não poderá ser estimado.",
+    "arretAide": "Endereço fora do município: indique a paragem onde a criança entra ou sai. O tempo a pé não poderá ser estimado.",
     "partageeFratrie": "É a morada do agregado: alterá-la aqui alterá-la-ia também para os seus outros filhos.",
     "modifierPourTous": "Alterar a morada do agregado"
   },
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "Ver a semana",
     "aucunArret": "A partir da sua morada, nenhuma paragem serve a escola desta criança. Consulte o plano oficial.",
-    "aPied": "Sem autocarro: a escola fica mesmo ao lado",
-    "aPiedDetail": "A sua morada fica a cerca de {minutes} min a pé de {site}. Não está prevista nenhuma viagem de autocarro para {prenom}: a paragem mais próxima é a da própria escola.",
+    "aPied": "Sem autocarro: a escola fica ao alcance a pé",
+    "aPiedDetail": "A sua morada fica a cerca de {minutes} min a pé de {site}, e nenhuma paragem que a sirva está mais próxima. Não está prevista nenhuma viagem de autocarro para {prenom}. Tempo de marcha estimado, a confirmar.",
     "sansTransport": "Sem autocarro: não há transporte escolar para {cycle}",
     "sansTransportDetail": "O transporte escolar não serve {cycle}. {prenom} estuda em {site}, mas nenhum autocarro lá vai: tem de o levar e ir buscá-lo.",
     "sansPrenom": "Criança sem nome",
@@ -206,7 +206,18 @@
     "midiObligatoire": "Nesse dia não há aulas à tarde: ficar no Dillendapp implica almoçar lá. O almoço foi configurado em conformidade.",
     "transportTitre": "Não pode ir buscá-lo?",
     "transportDetail": "{nom} é um serviço de transporte a pedido que serve a região. Tem de ser reservado com antecedência — muitas vezes bem antes do próprio dia: confirme o prazo e as condições diretamente com eles.",
-    "transportLien": "Ver {nom}"
+    "transportLien": "Ver {nom}",
+    "horsLimites": "Hora a corrigir",
+    "horsLimitesMatin": "Chegar às {heure} não é possível nesse dia: para apanhar o último autocarro, é preciso estar no Dillendapp o mais tardar às {limite}. Enquanto a hora não for corrigida, a viagem da manhã não é calculada.",
+    "horsLimitesSoir": "Ir buscar às {heure} não é possível nesse dia: o mais cedo permitido é às {limite}. Enquanto a hora não for corrigida, a viagem do fim do dia não é calculada.",
+    "horsLimitesAucune": "Uma presença no Dillendapp às {heure} não é possível nesse dia. Enquanto a hora não for corrigida, as viagens do Dillendapp não são calculadas.",
+    "avisTitre": "Hora do Dillendapp ajustada para {prenom}",
+    "avisExplication": "O novo ciclo já não permite as horas indicadas: foram colocadas dentro dos limites. Verifique-as.",
+    "avisArrivee": "Chegada",
+    "avisRecuperation": "Recolha",
+    "avisLigne": "{sens} ({jours}): {avant} → {apres}",
+    "avisRetiree": "{sens} ({jours}): {avant} retirada, nenhuma hora é possível neste ciclo",
+    "corrigerHeure": "Corrigir esta hora"
   },
   "bus": {
     "aller-retourCourt": "Ida/volta",
@@ -258,7 +269,8 @@
     "concerneParent": "As suas deslocações",
     "aucun": "Nenhuma deslocação nesse dia.",
     "retour-soir-dillendapp": "Regresso ao Dillendapp, ao fim do dia",
-    "navette-dillendapp-matin": "Dillendapp → escola, manhã"
+    "navette-dillendapp-matin": "Dillendapp → escola, manhã",
+    "ecoleTropLoin": "A escola fica a {minutes} min a pé, mais do que os {max} min até onde a aplicação conclui «a pé»: a criança mantém o autocarro."
   },
   "trajetAdresse": {
     "matin": "Partida de outro endereço",
@@ -302,6 +314,7 @@
     "ecole": "Escola",
     "gare": "Estação",
     "pont": "Ponte",
+    "campus": "Campus escolar",
     "village": "Aldeia",
     "precisionApproximative": "Posição aproximada",
     "precisionApproximativeAide": "Não foi possível verificar a localização exata desta paragem. O tempo a pé é, por isso, ainda mais indicativo do que o habitual.",
@@ -321,7 +334,17 @@
   },
   "incertitudes": {
     "titre": "Ponto não esclarecido pelo plano oficial",
-    "depart-midi-vendredi-hall-sportif": "O plano anterior indicava uma partida do pavilhão desportivo à sexta-feira; o de 2026/2027 já não o diz. A aplicação segue o plano em vigor: partida da escola de Noerdange. A confirmar junto do município."
+    "nouveau-campus-janvier-2027": "A brochura 2026/2027 anuncia novos horários e itinerários com a abertura do campus, em janeiro de 2027. A aplicação aplica este plano até 18 de dezembro de 2026 e, a partir de 4 de janeiro de 2027, o plano do campus. A confirmar junto do município.",
+    "depart-midi-vendredi-hall-sportif": "O plano anterior indicava uma partida do pavilhão desportivo à sexta-feira; o de 2026/2027 já não o diz. A aplicação segue o plano em vigor: partida da escola de Noerdange. A confirmar junto do município.",
+    "aller-3-horaires-non-publies": "O plano oficial só publica a hora de partida do «Aller Bus 3» em Huttange, não as horas de passagem no campus, em Elvange e em Noerdange. A aplicação não as adivinha. A confirmar junto do município.",
+    "huttange-aller-1-tous-cycles": "O plano anterior reservava a paragem de Huttange do «Aller Bus 1» às crianças do ciclo 3; o plano do campus já não o diz. A aplicação abre-a portanto a todos os ciclos. A confirmar junto do município.",
+    "fin-de-validite-non-publiee": "A brochura anuncia uma segunda fase do campus sem indicar a data. A aplicação considera este plano válido até ao fim do ano letivo, a 15 de julho de 2027. A confirmar junto do município.",
+    "reglement-transport-non-publie-en-ligne": "O plano oficial remete para o novo regulamento do transporte escolar (brochura 2026/2027), mas, tanto quanto sabemos, o município não o publica num endereço estável na Internet. A aplicação não o copia nem o resume: só o texto oficial faz fé. A confirmar junto do município.",
+    "sea-horaires-non-publies": "A brochura não publica o horário de funcionamento do SEA Dillendapp no campus. A aplicação não o adivinha: limita apenas as chegadas à maison relais entre as 07:00 e as 18:30. A confirmar junto do município.",
+    "sea-adresse-deduite": "A brochura situa o SEA Dillendapp «no mesmo local» que o campus (p. 3), sem indicar morada. A aplicação atribui-lhe a morada do campus; não é uma morada publicada. A confirmar junto do município.",
+    "campus-ouverture-sous-reserve": "A abertura do campus a 4 de janeiro de 2027 é uma data anunciada, não garantida: um atraso nas obras adiá-la-ia. A aplicação muda nessa data sem o poder saber. A confirmar junto do município.",
+    "plan-hors-validite": "Nenhum plano de autocarros conhecido cobre este dia: a aplicação mostra o mais próximo, que pode já não estar certo. A confirmar junto do município.",
+    "marche-a-pied-limite": "O plano oficial não diz até onde a escola se alcança a pé. A partir do plano do campus, a aplicação conclui «a pé» quando a escola não está mais longe do que a paragem mais próxima que a serve e a no máximo {max} min de marcha estimados; além disso, a criança mantém o autocarro. A confirmar junto do município."
   },
   "calendrier": {
     "titre": "Adicionar a um calendário",
@@ -339,7 +362,7 @@
     "atoutVacances": "As férias escolares e os feriados já estão excluídos: nenhum autocarro anunciado em fevereiro.",
     "atoutRappel": "Um lembrete toca alguns minutos antes de ser preciso sair de casa.",
     "atoutSupprimer": "Está tudo num calendário à parte, que pode ocultar ou apagar num gesto.",
-    "remarqueMiseAJour": "A agenda não se atualiza sozinha: após uma mudança de ciclo ou de horários, volte a descarregar o ficheiro e a importá-lo.",
+    "remarqueMiseAJour": "A agenda não se atualiza sozinha. Após uma mudança de ciclo ou de horários: para um ficheiro, apague a importação antiga (ou o calendário criado) e importe o novo ficheiro; para o Google, apague no Google Agenda o calendário «Bus scolaire — nome» (com as notas que lá acrescentou) e prima «Atualizar a agenda».",
     "nomCalendrier": "Autocarro escolar",
     "exempleTrajet": "partida",
     "ios": "iPhone ou iPad",
@@ -368,11 +391,13 @@
     ],
     "googleTitre": "Escrever diretamente no Google Agenda",
     "googleAide": "Sem ficheiro a importar: a aplicação cria uma agenda por criança e escreve lá os trajetos.",
-    "googlePortee": "A autorização pedida só dá acesso às agendas criadas por esta aplicação. A sua agenda pessoal continua fora de alcance, mesmo para leitura. O que vai para o Google: o nome próprio da criança, a designação do percurso, o nome da paragem e os horários, bem como o nome da agenda criada, que leva também o nome próprio.",
+    "googlePortee": "A autorização pedida só dá acesso às agendas criadas por esta aplicação. A sua agenda pessoal continua fora de alcance, mesmo para leitura. O que vai para o Google: o nome próprio da criança, a designação do percurso, o nome da paragem, os horários, o tempo estimado a pé até à paragem e um identificador interno da criança (sem nome nem morada), bem como o nome da agenda criada, que leva também o nome próprio.",
     "googleConnexion": "Ligar a minha conta Google",
     "googleDeconnexion": "Desligar a minha conta Google",
     "googleSynchroniser": "Atualizar a agenda",
     "googleFait": "{nombre} compromissos escritos para {enfants} criança(s).",
+    "googleSupprimes": "{nombre} compromissos desatualizados removidos.",
+    "googleNettoyageEchec": "A agenda está atualizada, mas os compromissos antigos não puderam ser removidos para: {prenoms}. Volte a atualizar.",
     "googleErreur": "A sincronização falhou. Volte a ligar a conta e tente de novo.",
     "googleConnexionEchec": "A ligação ao Google falhou. O detalhe abaixo vem do Google; comunique-o se não souber o que fazer com ele.",
     "icsTitre": "Ou importar o ficheiro uma vez",
@@ -432,7 +457,7 @@
     "themeAuto": "Automático",
     "donnees": "Os meus dados",
     "effacer": "Apagar todos os meus dados",
-    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste dispositivo?",
+    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste dispositivo? As notificações, incluindo os alertas de emergência, serão desativadas neste dispositivo.",
     "efface": "Dados apagados.",
     "mesEnfants": "A minha morada e os meus filhos"
   },
@@ -465,8 +490,9 @@
   "limites": {
     "titre": "O que este site sabe fazer, e o que não sabe",
     "intro": "Este site é uma ferramenta de conveniência. Não substitui o plano oficial e não garante nada. Eis os seus limites, em concreto.",
+    "reglementLien": "Novo regulamento do transporte escolar: páginas {debut} a {fin} da brochura 2026/2027 (texto oficial, não copiado)",
     "marcheTitre": "Os tempos a pé são estimativas",
-    "marcheCorps": "A distância é calculada em linha reta e depois aumentada em um terço para ter em conta o traçado das ruas, a 4,5 km/h. O site não conhece os passeios, os declives nem as travessias. Preveja uma margem.",
+    "marcheCorps": "A distância é calculada em linha reta e depois aumentada em um terço para ter em conta o traçado das ruas, a 4,5 km/h. O site não conhece os passeios, os declives nem as travessias. Preveja uma margem. A partir do plano do campus, a escola só se alcança a pé, sem autocarro, se não estiver mais longe do que a paragem mais próxima que a serve e a no máximo {max} min de marcha estimados; além disso, o autocarro continua proposto.",
     "arretsTitre": "Algumas posições de paragens são aproximadas",
     "arretsCorps": "Nem todas as paragens do plano municipal constam das bases de dados públicas. Aquelas cuja posição não pôde ser verificada são assinaladas como tal na aplicação.",
     "tempsReelTitre": "Nenhuma informação em tempo real",
@@ -475,10 +501,10 @@
     "planCorps": "O município pode alterar os horários a qualquer momento. O site é atualizado manualmente, com o melhor esforço, mas é possível um desfasamento.",
     "incertitudesTitre": "Algumas regras do plano permanecem ambíguas",
     "incertitudesCorps": "Onde o documento oficial não decide, o site mostra a sua hipótese e assinala-a, em vez de apresentar uma resposta como certa.",
-    "dillendappTitre": "De manhã, a casa de acolhimento não é servida da mesma forma em todo o lado",
-    "dillendappCorps": "Se levar você mesmo a criança ao Dillendapp antes das aulas, o site deixa de propor autocarro a partir de sua casa — mas procura efetivamente o trajeto Dillendapp → escola, que o plano publica. Consoante o ciclo, esse trajeto chega antes ou depois do início das aulas: uma criança em Oberpallen chega às 07:45, uma criança em Noerdange às 08:00, ou seja, depois da campainha das 07:55. O site mostra a hora publicada pela comuna, não a corrige nem inventa qualquer carreira.",
-    "adressesTitre": "Os endereços por dia só funcionam dentro da comuna",
-    "adressesCorps": "Pode indicar, para um determinado dia, um endereço de partida ou de chegada diferente da sua morada. A pesquisa de endereços conhece, no entanto, apenas a comuna de Beckerich: para um local fora dela, indique diretamente a paragem utilizada, em vez de deixar o site adivinhar.",
+    "dillendappTitre": "De manhã, a maison relais não é servida da mesma forma em todo o lado",
+    "dillendappCorps": "Se levar você mesmo a criança ao Dillendapp antes das aulas, o site deixa de propor autocarro a partir de sua casa — mas procura efetivamente o trajeto Dillendapp → escola, que o plano publica. Consoante o ciclo, esse trajeto chega antes ou depois do início das aulas: uma criança em Oberpallen chega às 07:45, uma criança em Noerdange às 08:00, ou seja, depois da campainha das 07:55. O site mostra a hora publicada pelo município, não a corrige nem inventa qualquer carreira.",
+    "adressesTitre": "Os endereços por dia só funcionam dentro do município",
+    "adressesCorps": "Pode indicar, para um determinado dia, um endereço de partida ou de chegada diferente da sua morada. A pesquisa de endereços conhece, no entanto, apenas o município de Beckerich: para um local fora dela, indique diretamente a paragem utilizada, em vez de deixar o site adivinhar.",
     "donneesTitre": "Os seus dados ficam consigo",
     "donneesCorps": "A morada e os nomes são guardados apenas no seu aparelho: sem conta, sem servidor que os receba. Um contador de visitas, alojado no nosso próprio servidor (sem serviço externo), recebe a página consultada e mais nada — nem cookie, nem qualquer dos dados que introduziu. Um link de partilha transporta os dados no seu fragmento, que o servidor nunca recebe. Se ativar as notificações, um identificador anónimo do aparelho é guardado num servidor enquanto durar a subscrição, e apagado assim que a desativar. Já o mapa do percurso só é carregado se o pedir: os seus mosaicos vêm então do OpenStreetMap, que vê a zona apresentada — ou seja, os arredores da sua casa — mas nem a sua morada nem os nomes lhe são enviados. Por fim, se ligar a sua conta do Google Agenda, a aplicação escreve no Google o nome próprio da criança, a designação do percurso, o nome da paragem e os horários; a agenda que cria leva também o nome próprio. Isto só acontece se fizer essa ligação, e nada a desencadeia por si. O ficheiro .ics, esse, é gerado no seu aparelho e não é enviado a lado nenhum.",
     "notificationsTitre": "Notificações",
@@ -487,7 +513,7 @@
   "independance": {
     "titre": "Site independente",
     "corps1": "Este site não tem qualquer ligação com o município de Beckerich, com a escola fundamental nem com a maison relais Dillendapp. Não foi encomendado, validado nem revisto por eles.",
-    "corps2": "Foi criado por um pai, a título privado e gratuito, para evitar ter de reler o PDF todas as manhãs.",
+    "corps2": "Foi criado por um dos pais, a título privado e gratuito, para evitar ter de reler o PDF todas as manhãs.",
     "corps3": "O plano de autocarros continua a ser propriedade do município. Pode ser alterado a qualquer momento, sem aviso prévio e sem que este site seja informado.",
     "corps4": "Serão feitos todos os esforços para atualizar o site rapidamente após cada alteração conhecida, mas não é assumido qualquer compromisso de resultado.",
     "corps5": "Em caso de dúvida ou divergência, prevalece o documento oficial do município.",
@@ -561,7 +587,7 @@
     "horaires": "Ver os horários oficiais",
     "detail": "Detalhe técnico",
     "effacer": "Se a falha voltar sempre que abre a aplicação",
-    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste aparelho? Será preciso preencher tudo de novo.",
+    "effacerConfirmation": "Apagar a morada, as crianças e as preferências guardadas neste aparelho? Será preciso preencher tudo de novo. As notificações, incluindo os alertas de emergência, serão desativadas neste aparelho.",
     "effacerConfirmer": "Apagar e recomeçar"
   },
   "commun": {
@@ -705,9 +731,9 @@
     "ongletCredits": "Créditos"
   },
   "commune": {
-    "titre": "Área da comuna",
-    "intro": "Reservado aos funcionários da comuna. Introduza o código pessoal que lhe foi entregue.",
-    "nonConfiguree": "A área da comuna não está ativada nesta instalação.",
+    "titre": "Área do município",
+    "intro": "Reservado aos funcionários do município. Introduza o código pessoal que lhe foi entregue.",
+    "nonConfiguree": "A área do município não está ativada nesta instalação.",
     "code": "Código de acesso",
     "codeAide": "Formato xxxx-xxxx. As maiúsculas e os espaços não têm importância.",
     "connexion": "Iniciar sessão",
@@ -718,7 +744,7 @@
     "allerAlertesAide": "Um autocarro cancelado, um atraso, uma paragem deslocada, uma informação.",
     "allerHoraires": "Alterar um horário",
     "allerHorairesAide": "Corrigir de forma duradoura uma hora de passagem no plano oficial.",
-    "retourAccueil": "Voltar à área da comuna",
+    "retourAccueil": "Voltar à área do município",
     "alertesTitre": "Anunciar uma perturbação",
     "responsabilite": "O que os pais veem",
     "responsabiliteDetail": "O que publicar aqui aparece imediatamente em todas as famílias e pode desencadear uma notificação. Um anúncio falso deixa crianças na rua.",
@@ -731,7 +757,7 @@
     "tousArrets": "Todas as paragens",
     "remplacement": "Paragem de substituição",
     "minutes": "Atraso, em minutos",
-    "porteeLarge": "Sem linha nem paragem, este anúncio aparecerá em todas as famílias da comuna.",
+    "porteeLarge": "Sem linha nem paragem, este anúncio aparecerá em todas as famílias do município.",
     "du": "De",
     "au": "Até",
     "periodeRetenue": "Período escolhido: de {du} a {au}.",
@@ -783,6 +809,10 @@
       "alerte": "Urgente, avisar toda a gente",
       "alerteAide": "Desencadeia uma notificação nas famílias inscritas."
     },
+    "autrePeriodeTitre": "Este plano não é o que está publicado",
+    "autrePeriode": "O plano atualmente publicado começa em {publie}. O que está a editar começa em {edite}. Publicá-lo VAI SUBSTITUIR o plano publicado: os seus horários deixam de ser servidos.",
+    "autrePeriodeRemplacer": "Sim, substituir o plano de {publie}",
+    "autrePeriodeRenoncer": "Não, não publicar nada",
     "erreur": {
       "codeInconnu": "Este código não é reconhecido. Verifique-o ou peça um novo.",
       "tropDeTentatives": "Demasiadas tentativas. Tente novamente dentro de {minutes} minutos.",
@@ -895,7 +925,7 @@
   },
   "credits": {
     "titre": "Créditos",
-    "intro": "Esta aplicação foi feita por um pai, no seu tempo livre, e traduzida com a ajuda de pessoas que nada ganham com isso. Aqui estão elas.",
+    "intro": "Esta aplicação foi feita por um dos pais, no seu tempo livre, e traduzida com a ajuda de pessoas que nada ganham com isso. Aqui estão elas.",
     "developpement": "Desenvolvimento",
     "developpementAide": "Conceção, código e dados da aplicação.",
     "traductions": "Traduções",
@@ -1032,5 +1062,31 @@
     "periode": "Primeira subscrição a {premier}, última a {dernier}.",
     "pasDesPersonnes": "Uma subscrição é um navegador, não uma pessoa: o mesmo pai com o telemóvel e o computador conta duas vezes.",
     "ayantRecu": "{ayantRecu} já receberam uma notificação. As restantes nunca receberam nada — uma subscrição fica registada enquanto o serviço de push não a declarar terminada."
+  },
+  "changement": {
+    "ficheFoyer": "Os horários mudam em {date} para {prenoms}. Detalhes na aplicação.",
+    "titre": "Alteração em {date}",
+    "mode": "Forma de ir para a escola",
+    "modePied": "a pé",
+    "modeBus": "de autocarro",
+    "modeSans": "sem transporte",
+    "ecole": "Escola",
+    "manquants": "A partir de {date}, fica a seu cargo:",
+    "fenetre": "Este aviso fica visível até {date}.",
+    "avant": "Até {date}: {texte}",
+    "apres": "A partir de {date}: {texte}",
+    "depuis": "{heure} de {arret}",
+    "arrivee": "{heure}, chegada a {arret}",
+    "pasDeBus": "sem autocarro",
+    "trajetJours": "{trajet} ({jours})",
+    "agendaGoogle": "A sua agenda Google tem compromissos antigos, que a aplicação não retira. Apague no Google Agenda o calendário «Bus scolaire — nome» (com as notas que lá acrescentou) e prima «Atualizar a agenda» (página Agenda).",
+    "agendaIcs": "Se importou o ficheiro da agenda: apague a importação antiga (ou o seu calendário) e importe o novo ficheiro."
+  },
+  "joursEnLigne": {
+    "lundi": "segunda-feira",
+    "mardi": "terça-feira",
+    "mercredi": "quarta-feira",
+    "jeudi": "quinta-feira",
+    "vendredi": "sexta-feira"
   }
 }

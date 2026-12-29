@@ -1,10 +1,12 @@
 import { useT } from '../i18n'
-import { plan, vacances } from '../lib/donnees'
+import { ecoleAPiedMaxMinutesDeclaree, vacances } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { sourceAdresses } from '../lib/adresses'
 import { ADRESSE_CONTACT, lienContact } from '../lib/contact'
 
 /** Ce que le site sait faire, et surtout ce qu'il ne sait pas faire. */
 export function Limites() {
+  const plan = usePlanDuJour()
   const { t } = useT()
 
   const sections = [
@@ -36,7 +38,7 @@ export function Limites() {
       {sections.map((cle) => (
         <section className="carte pile pile--serre" key={cle}>
           <h3 className="titre-carte">{t(`limites.${cle}Titre`)}</h3>
-          <p>{t(`limites.${cle}Corps`)}</p>
+          <p>{t(`limites.${cle}Corps`, { max: ecoleAPiedMaxMinutesDeclaree() ?? '' })}</p>
         </section>
       ))}
 
@@ -53,6 +55,13 @@ export function Limites() {
           <li>
             {vacances.source.intitule} — <a href={vacances.source.url}>men.public.lu</a>
           </li>
+          {plan.source.reglement && (
+            <li>
+              <a href={`${import.meta.env.BASE_URL}${plan.source.pdf}`}>
+                {t('limites.reglementLien', plan.source.reglement)}
+              </a>
+            </li>
+          )}
           <li>OpenStreetMap (ODbL)</li>
         </ul>
       </section>
@@ -62,6 +71,7 @@ export function Limites() {
 
 /** Mentions d'indépendance. Rendues à partir des données, jamais écrites en dur. */
 export function Independance() {
+  const plan = usePlanDuJour()
   const { t, langue } = useT()
 
   return (
@@ -93,7 +103,7 @@ export function Independance() {
         </a>
         <a
           className="bouton"
-          href={`${import.meta.env.BASE_URL}plan-bus-2025-2026.pdf`}
+          href={`${import.meta.env.BASE_URL}${plan.source.pdf}`}
           download
         >
           {t('independance.lienPdf')}

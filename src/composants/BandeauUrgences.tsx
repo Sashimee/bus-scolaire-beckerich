@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { useT } from '../i18n'
 import { useUrgences } from '../urgences-contexte'
 import { perturbationsDuJour, messagePerturbation, type Perturbation } from '../lib/urgences'
-import { arret as trouverArret, plan } from '../lib/donnees'
+import { arretSiConnu } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { nomArret } from '../lib/affichage'
 
 const CLASSE_GRAVITE = {
@@ -13,12 +14,18 @@ const CLASSE_GRAVITE = {
 
 /** Décrit en une ligne ce que la perturbation change concrètement. */
 export function ResumePerturbation({ p }: { p: Perturbation }) {
+  const plan = usePlanDuJour()
   const { t, langue } = useT()
   const ligne = plan.lignes.find((l) => l.id === p.ligne)
 
+  // Un identifiant d'arrêt inconnu n'est qu'un code interne : le montrer à un parent ne
+  // lui apprend rien, le message de l'auteur dit déjà de quel arrêt il s'agit.
+  const arret = p.arret ? arretSiConnu(p.arret) : undefined
+  const remplacement = p.arretRemplacement ? arretSiConnu(p.arretRemplacement) : undefined
+
   const portee = [
     ligne?.nom,
-    p.arret ? nomArret(trouverArret(p.arret), t) : null,
+    arret ? nomArret(arret, t) : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -33,12 +40,8 @@ export function ResumePerturbation({ p }: { p: Perturbation }) {
       {p.type === 'retard' && p.minutes ? (
         <p className="champ__aide">{t('urgences.retardDe', { minutes: p.minutes })}</p>
       ) : null}
-      {p.type === 'arret-deplace' && p.arretRemplacement ? (
-        <p className="champ__aide">
-          {t('urgences.remplacePar', {
-            arret: nomArret(trouverArret(p.arretRemplacement), t),
-          })}
-        </p>
+      {p.type === 'arret-deplace' && remplacement ? (
+        <p className="champ__aide">{t('urgences.remplacePar', { arret: nomArret(remplacement, t) })}</p>
       ) : null}
       <p className="champ__aide">
         {t('urgences.publiePar', {

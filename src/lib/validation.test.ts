@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { planPubliable, validerPlan } from './validation'
 import planReel from '../data/plan-2025-2026.json'
+import planCampus from '../data/plan-2026-2027-campus.json'
+import type { Plan } from './types'
 
 const erreurs = (brut: unknown) =>
   validerPlan(brut).filter((p) => p.gravite === 'erreur')
@@ -12,7 +14,7 @@ function planValide() {
   return {
     anneeScolaire: '2026/2027',
     valideDu: '2026-09-15',
-    valideAu: '2027-07-15',
+    valideAu: '2026-12-18',
     horairesEcole: {
       jours: {
         matin: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'],
@@ -57,6 +59,44 @@ describe('le plan réellement publié', () => {
 
   it('est publiable', () => {
     expect(planPubliable(validerPlan(planReel))).toBe(true)
+  })
+})
+
+describe('le plan du campus, valable dès le 2027-01-04', () => {
+  // `validerPlan` contrôle les écoles en vigueur PENDANT la validité du plan : celle du
+  // 2027-01-04 (cycle 1 au campus) est celle que ce plan dessert.
+  it('passe la validation sans la moindre erreur', () => {
+    expect(erreurs(planCampus)).toEqual([])
+  })
+
+  it('refuse un plan d\u2019avant le campus dont la validité enjambe le 2027-01-04', () => {
+    // Le moteur enverrait le cycle 1 à l'arrêt du campus, que ce plan ne dessert pas.
+    const q = { ...planValide(), valideAu: '2027-07-15' }
+    expect(erreurs(q)).toEqual([
+      expect.objectContaining({ ou: 'cohérence', message: expect.stringContaining('« beckerich-campus »') }),
+      expect.objectContaining({ ou: 'cohérence', message: expect.stringContaining('« beckerich-campus »') }),
+    ])
+  })
+
+  it('refuse le plan du campus sans le campus, pour un cycle 1 qui y va', () => {
+    const q = { ...planValide(), valideDu: '2027-01-04', valideAu: '2027-07-15' }
+    expect(erreurs(q).map((e) => e.message).join('|')).toContain('« beckerich-campus »')
+  })
+
+  it('n’invente aucune heure au bus 3, dont la brochure ne publie que le départ', () => {
+    const aller3 = (planCampus as unknown as Plan).lignes.find((l) => l.id === 'aller-3')!
+    for (const service of aller3.services) {
+      expect(service.incertitude).toBe('aller-3-horaires-non-publies')
+      expect(service.arrets.slice(1).map((a) => a.heure)).toEqual([null, null, null])
+    }
+  })
+
+  it('renvoie au règlement du transport par ses pages, sans en porter le texte', () => {
+    const plan = planCampus as unknown as Plan
+    const { debut, fin } = plan.source.reglement!
+    expect(Number.isInteger(debut) && Number.isInteger(fin) && debut <= fin).toBe(true)
+    expect(JSON.stringify(plan)).not.toMatch(/système de points|sanction/i)
+    expect(plan.incertitudes.map((i) => i.id)).toContain('reglement-transport-non-publie-en-ligne')
   })
 })
 
@@ -277,5 +317,18 @@ describe('cohérence des courses (R70)', () => {
       true,
     )
     expect(problemes.some((x) => x.gravite === 'erreur' && x.message.includes('km/h'))).toBe(false)
+  })
+})
+
+describe('marche à pied vers l’école', () => {
+  const avec = (minutes: unknown) => ({ ...planValide(), marche: { ecoleAPiedMaxMinutes: minutes } })
+
+  it('accepte un maximum entier raisonnable, et l’absence de règle', () => {
+    expect(erreurs(avec(10))).toEqual([])
+    expect(erreurs(planValide())).toEqual([])
+  })
+
+  it.each([0, 31, 7.5, '10', null])('refuse %j', (minutes) => {
+    expect(erreurs(avec(minutes)).some((x) => x.ou.includes('ecoleAPiedMaxMinutes'))).toBe(true)
   })
 })

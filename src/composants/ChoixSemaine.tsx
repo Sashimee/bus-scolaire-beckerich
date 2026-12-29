@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useT } from '../i18n'
-import { coursApresMidi } from '../lib/plan'
+import { useFoyer } from '../etat'
+import { coursApresMidiAffiche } from '../lib/plan'
 import type { BorneHeure } from '../lib/plan'
 import { reponseUniforme } from '../lib/moments'
 import type { Jour } from '../lib/types'
@@ -22,10 +23,11 @@ import type { Jour } from '../lib/types'
 /** Un jour de la grille, avec la mention des jours sans cours l'après-midi. */
 export function NomDuJour({ jour, id }: { jour: Jour; id?: string }) {
   const { t } = useT()
+  const { date } = useFoyer()
   return (
     <span className="grille-semaine__nom" id={id}>
       {t(`jours.${jour}`)}
-      {!coursApresMidi(jour) && <small>{t('repas.sansCoursApresMidi')}</small>}
+      {!coursApresMidiAffiche(jour, date) && <small>{t('repas.sansCoursApresMidi')}</small>}
     </span>
   )
 }

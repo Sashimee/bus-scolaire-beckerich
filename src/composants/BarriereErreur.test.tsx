@@ -8,9 +8,10 @@
  * un geste possible.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BarriereErreur } from './BarriereErreur'
 import { chargerDictionnaire } from '../i18n/dictionnaires'
+import { DELAI_RESILIATION_TOTAL_MS } from '../lib/notifications'
 import fr from '../i18n/fr.json'
 import de from '../i18n/de.json'
 
@@ -111,5 +112,49 @@ describe('barrière d’erreur', () => {
 
     const confirmer = screen.getByRole('button', { name: fr.panne.effacerConfirmer })
     expect(confirmer.closest('details')?.open).toBe(false)
+  })
+
+  it('recharge la page une fois l’effacement confirmé, même sans réseau ni service worker', async () => {
+    const recharger = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload: recharger })
+    memoire.set('bus-beckerich.foyer', '{}')
+
+    render(
+      <BarriereErreur page>
+        <Casse />
+      </BarriereErreur>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: fr.panne.effacerConfirmer }))
+
+    await waitFor(() => expect(recharger).toHaveBeenCalledTimes(1))
+    expect(memoire.has('bus-beckerich.foyer')).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
+  it('recharge quand même si le service worker ne répond jamais', async () => {
+    vi.useFakeTimers()
+    try {
+      const recharger = vi.fn()
+      vi.stubGlobal('location', { ...window.location, reload: recharger })
+      vi.stubGlobal('navigator', {
+        languages: ['fr'],
+        language: 'fr',
+        serviceWorker: { getRegistration: () => new Promise<never>(() => undefined) },
+      })
+
+      render(
+        <BarriereErreur page>
+          <Casse />
+        </BarriereErreur>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: fr.panne.effacerConfirmer }))
+      expect(recharger).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(DELAI_RESILIATION_TOTAL_MS + 1)
+      expect(recharger).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
   })
 })

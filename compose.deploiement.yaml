@@ -41,6 +41,47 @@ services:
       timeout: 3s
       retries: 10
 
+  bus-sauvegarde:
+    # T03 (#23) : un `pg_dump` au démarrage puis chaque jour, dans un volume à part. Même
+    # version majeure que `bus-postgres` : un `pg_dump` plus ancien que le serveur refuse
+    # de tourner.
+    # Image Debian et non alpine : les scripts sont en bash (`pipefail`, tableaux) et
+    # alpine n'en a pas — en installer un au démarrage ferait dépendre la sauvegarde du
+    # réseau, au pire moment.
+    image: postgres:17
+    restart: unless-stopped
+    # Pas de secret nouveau : les MÊMES variables que `bus-api` et `bus-postgres`, que
+    # libpq lit sous ses noms habituels. Aucun mot de passe sur la ligne de commande.
+    environment:
+      PGHOST: bus-postgres
+      PGUSER: ${POSTGRES_USER:-bus}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:-bus}
+      DIR_SAUVEGARDES: /sauvegardes
+      SAUVEGARDES_JOURNALIERES: ${SAUVEGARDES_JOURNALIERES:-7}
+      SAUVEGARDES_HEBDOMADAIRES: ${SAUVEGARDES_HEBDOMADAIRES:-2}
+      SAUVEGARDES_AVANT_DEPLOIEMENT: ${SAUVEGARDES_AVANT_DEPLOIEMENT:-5}
+    volumes:
+      - sauvegardes:/sauvegardes
+      # Les scripts viennent du dépôt monté par Dokploy, pas d'une image à construire :
+      # un correctif de script ne demande aucune publication d'image.
+      - ./scripts:/scripts:ro
+    entrypoint: ['/scripts/sauvegarde-planifiee.sh']
+    networks:
+      - interne
+    depends_on:
+      bus-postgres:
+        condition: service_healthy
+    healthcheck:
+      # Rouge dans Dokploy si la dernière sauvegarde quotidienne a plus de 30 h : c'est la
+      # seule alarme qu'on ait, un sidecar qui échoue sans bruit étant pire que pas de
+      # sidecar.
+      test: ['CMD', '/scripts/sauvegarde-planifiee.sh', '--sante']
+      interval: 30m
+      timeout: 10s
+      retries: 1
+      start_period: 5m
+
   bus-api:
     # L'image poussée par la CI. Épinglée par défaut sur `:latest`, mais Dokploy peut
     # imposer un condensat précis (`@sha256:…`) pour qu'un redéploiement rejoue la même
@@ -151,3 +192,6 @@ networks:
 
 volumes:
   postgres:
+  # Les dumps. À copier HORS de la VPS (docs/deploiement.md § Sauvegarde et restauration) :
+  # un volume sur le même disque que la base ne protège pas d'une perte du disque.
+  sauvegardes:

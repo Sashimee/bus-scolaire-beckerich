@@ -175,17 +175,52 @@ async function publierHoraires(c: Context) {
   const r = await exigerCapacite(c, 'horaires')
   if ('refus' in r) return r.refus
 
-  const charge = await corpsJson<{ plan?: unknown; resume?: string }>(c, TAILLE_PLAN_MAX)
+  const charge = await corpsJson<{ plan?: unknown; resume?: string; remplacerPlanDu?: unknown }>(
+    c,
+    TAILLE_PLAN_MAX,
+  )
   const problemes = validerPlan(charge?.plan as never)
   const erreurs = problemes.filter((x) => x.gravite === 'erreur')
   if (erreurs.length) {
     return c.json({ erreur: 'plan-invalide', problemes: erreurs.slice(0, 30) }, 400)
   }
 
-  // Écrit en base, versionné par horodatage : le client compare la version pour décider
-  // d'adopter le nouveau plan au prochain démarrage. Plus de reconstruction du site, plus
-  // d'écriture dans le dépôt.
-  await ecrireDocument('horaires', charge.plan, new Date().toISOString())
+  // Le document `horaires` ne porte qu'UN plan. Écrire un plan de dates différentes
+  // effacerait en silence celui qui est publié (un plan 2025/26 édité par-dessus celui du
+  // campus lui rendrait les horaires d'usine). On refuse, sauf si l'agent a confirmé
+  // CE plan-là : `remplacerPlanDu` porte la date qu'il a vue, pas un blanc-seing. Sans
+  // cela, un second agent qui publie entre le refus et la confirmation serait écrasé.
+  // Lecture, contrôle et écriture partagent un verrou : deux publications simultanées ne
+  // peuvent plus se croiser entre la lecture et l'écriture.
+  const confirme = charge.remplacerPlanDu
+  if (confirme !== undefined && typeof confirme !== 'string') {
+    return c.json({ erreur: 'charge-invalide', motifs: ['remplacerPlanDu'] }, 400)
+  }
+  const nouveauDu = (charge.plan as { valideDu: string }).valideDu
+  const refus = await base().begin(async (tx) => {
+    const sousTx = tx as unknown as Sql
+    await tx`select pg_advisory_xact_lock(hashtext('document:horaires'))`
+    const publie = (await lireDocument('horaires', sousTx))?.contenu as { valideDu?: string } | undefined
+    if (publie?.valideDu && publie.valideDu !== nouveauDu && confirme !== publie.valideDu) {
+      return publie.valideDu
+    }
+    await ecrireDocument('horaires', charge.plan, new Date().toISOString(), sousTx)
+    return null
+  })
+  if (refus) {
+    return c.json(
+      {
+        erreur: 'plan-different-publie',
+        publieDepuis: refus,
+        recu: nouveauDu,
+        quoiFaire:
+          `Le plan publié commence le ${refus}, celui reçu le ${nouveauDu} : l'écrire ` +
+          'remplacerait le premier. Éditez le plan publié, ou renvoyez avec ' +
+          `« remplacerPlanDu »: "${refus}" si ce remplacement est voulu.`,
+      },
+      409,
+    )
+  }
   await journaliser(r.compte, 'horaires', charge?.resume ?? '')
   return c.json({
     ok: true,

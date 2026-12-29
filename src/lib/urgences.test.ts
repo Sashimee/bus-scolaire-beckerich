@@ -15,6 +15,7 @@ import { datesDeLaSemaine, depuisIso, isoDate } from './calendrier'
 import { contexteEnfant, trajetsDuJour } from './plan'
 import { repasParDefaut } from './stockage'
 import type { Enfant } from './types'
+import { AVANT_CAMPUS } from './dates-test'
 
 const perturbation = (p: Partial<Perturbation>): Perturbation => ({
   id: 'test',
@@ -45,7 +46,7 @@ const ctx = contexteEnfant(enfantTest(), {
   libelle: 'Hovelange',
   localite: 'Hovelange',
   coord: [49.7228, 5.9049],
-})!
+}, AVANT_CAMPUS)!
 
 const allerLundi = trajetsDuJour(ctx, 'lundi').trajets.find((t) => t.type === 'aller-matin')!
 

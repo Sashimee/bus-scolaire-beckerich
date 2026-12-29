@@ -3,7 +3,7 @@ import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { ChampAdresse } from './ChampAdresse'
 import { ChoixSemaine, HeureSemaine, type OptionChoix } from './ChoixSemaine'
-import { aucunBus, coursApresMidi, trajetsDuJour } from '../lib/plan'
+import { aucunBus, coursApresMidiAffiche, semaineEnfant } from '../lib/plan'
 import { nomArret, sensTrajet } from '../lib/affichage'
 import { horairesDuCycle, maisonRelais } from '../lib/donnees'
 import {
@@ -67,11 +67,10 @@ function ApercuMoment({ enfant, moment }: { enfant: Enfant; moment: Moment }) {
   const ctx = contextes.get(enfant.id) ?? null
   if (!ctx || aucunBus(ctx)) return null
 
-  const lignes = JOURS.map((jour) => {
-    const journee = trajetsDuJour(ctx, jour)
+  const lignes = semaineEnfant(ctx).map((journee) => {
     const types = TRAJETS_DU_MOMENT[moment]
     return {
-      jour,
+      jour: journee.jour,
       trajets: journee.trajets.filter((tr) => types.includes(tr.type)),
       manquants: journee.manquants.filter((m) => types.includes(m)),
       depose: moment === 'matin' ? (journee.depose?.heure ?? null) : null,
@@ -129,10 +128,10 @@ function ApercuMoment({ enfant, moment }: { enfant: Enfant; moment: Moment }) {
  */
 function AdressesMoment({ enfant, sens }: { enfant: Enfant; sens: SensAdresse }) {
   const { t } = useT()
-  const { definirAdresseJour } = useFoyer()
+  const { definirAdresseJour, date } = useFoyer()
   const [ouvert, setOuvert] = useState(false)
 
-  const jours = JOURS.filter((j) => adresseProposable(enfant, j, sens))
+  const jours = JOURS.filter((j) => adresseProposable(enfant, j, sens, date))
   const declarees = JOURS.filter((j) => enfant.adresses?.[j]?.[sens])
   if (!jours.length && !declarees.length) return null
 
@@ -256,7 +255,7 @@ export function SectionMatin({ enfant }: { enfant: Enfant }) {
 
 export function SectionMidi({ enfant }: { enfant: Enfant }) {
   const { t } = useT()
-  const { contextes, definirMidi } = useFoyer()
+  const { contextes, definirMidi, date } = useFoyer()
   const ctx = contextes.get(enfant.id) ?? null
   const prenom = enfant.prenom.trim() || t('enfant.sansPrenom')
 
@@ -267,7 +266,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
       valeur: 'maison',
       libelle: t('midi.maison'),
       court: t('midi.maisonCourt'),
-      aide: t('midi.maisonAide', { heure: horairesDuCycle(enfant.cycle).apresMidi.debut }),
+      aide: t('midi.maisonAide', { heure: horairesDuCycle(enfant.cycle, date).apresMidi.debut }),
     },
     {
       valeur: 'relais',
@@ -280,14 +279,14 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
   // Les jours sans cours l'après-midi ne sont pas dans la grille : la classe s'y
   // arrête à midi et c'est la question suivante qui décide du repas. Le dire, plutôt
   // que de laisser croire à un oubli.
-  const sansApresMidi = JOURS.filter((j) => !coursApresMidi(j))
+  const sansApresMidi = JOURS.filter((j) => !coursApresMidiAffiche(j, date))
 
   return (
     <section className="pile">
       <ChoixSemaine
         id={`${enfant.id}-midi`}
         legende={t('midi.question', { prenom })}
-        jours={joursMidi()}
+        jours={joursMidi(date)}
         options={options}
         valeurDuJour={(jour) => midiDuJour(enfant, jour)}
         onRepondre={(jours, choix) => definirMidi(enfant.id, jours, choix)}
@@ -296,7 +295,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
       <p className="champ__aide">
         {t('midi.sansApresMidi', {
           jours: sansApresMidi.map((j) => t(`jours.${j}`)).join(' · '),
-          heure: horairesDuCycle(enfant.cycle).matin.fin,
+          heure: horairesDuCycle(enfant.cycle, date).matin.fin,
         })}
       </p>
 
@@ -310,7 +309,7 @@ export function SectionMidi({ enfant }: { enfant: Enfant }) {
 
 export function SectionSoir({ enfant }: { enfant: Enfant }) {
   const { t } = useT()
-  const { contextes, definirSoir, definirHeureSoir } = useFoyer()
+  const { contextes, definirSoir, definirHeureSoir, date } = useFoyer()
   const ctx = contextes.get(enfant.id) ?? null
   const prenom = enfant.prenom.trim() || t('enfant.sansPrenom')
 
@@ -332,7 +331,7 @@ export function SectionSoir({ enfant }: { enfant: Enfant }) {
     },
   ]
 
-  const recuperes = JOURS.filter((j) => heureSoir(enfant, j))
+  const recuperes = JOURS.filter((j) => heureSoir(enfant, j, date))
 
   return (
     <section className="pile">
@@ -342,12 +341,12 @@ export function SectionSoir({ enfant }: { enfant: Enfant }) {
         jours={JOURS}
         options={options}
         optionsDuJour={(jour) => optionsSoir(ctx, jour)}
-        valeurDuJour={(jour) => soirDuJour(enfant, jour)}
+        valeurDuJour={(jour) => soirDuJour(enfant, jour, date)}
         onRepondre={(jours, choix) => definirSoir(enfant.id, jours, choix)}
         // La règle a déjà été appliquée : reste à dire pourquoi le repas de midi a
         // changé tout seul ce jour-là.
         noteDuJour={(jour) =>
-          !coursApresMidi(jour) && soirDuJour(enfant, jour) === 'relais'
+          !coursApresMidiAffiche(jour, date) && soirDuJour(enfant, jour, date) === 'relais'
             ? t('dillendapp.midiObligatoire')
             : null
         }
@@ -357,7 +356,7 @@ export function SectionSoir({ enfant }: { enfant: Enfant }) {
         id={`${enfant.id}-heure-soir`}
         legende={t('heure.soir')}
         jours={recuperes}
-        heureDuJour={(jour) => heureSoir(enfant, jour)}
+        heureDuJour={(jour) => heureSoir(enfant, jour, date)}
         borneDuJour={(jour) => borneSoir(ctx, jour)}
         onHeure={(jours, heure) => definirHeureSoir(enfant.id, jours, heure)}
       />

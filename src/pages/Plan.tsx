@@ -1,5 +1,6 @@
 import { useT } from '../i18n'
-import { cycles, plan } from '../lib/donnees'
+import { cycles } from '../lib/donnees'
+import { usePlanDuJour } from '../horloge'
 import { alignerServices, nomArretParId } from '../lib/affichage'
 import type { Ligne } from '../lib/types'
 
@@ -68,6 +69,7 @@ function TableauLigne({ ligne }: { ligne: Ligne }) {
 }
 
 export function PagePlan() {
+  const plan = usePlanDuJour()
   const { t } = useT()
   const { jours, parCycle } = plan.horairesEcole
 
@@ -94,7 +96,7 @@ export function PagePlan() {
         <div className="rangee">
           <a
             className="bouton bouton--primaire"
-            href={`${import.meta.env.BASE_URL}plan-bus-2025-2026.pdf`}
+            href={`${import.meta.env.BASE_URL}${plan.source.pdf}`}
             download
           >
             {t('plan.telecharger')}

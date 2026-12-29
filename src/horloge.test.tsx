@@ -6,9 +6,11 @@
  * disparaître de la liste des départs à venir. Une horloge figée dit sereinement qu'il
  * reste vingt minutes alors que le bus est parti.
  */
+import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
-import { useMaintenant } from './horloge'
+import { useDateDuJour, useMaintenant } from './horloge'
+import { definirSimulationActive, definirValeurSimulee } from './lib/simulation'
 
 function Afficheur() {
   const maintenant = useMaintenant()
@@ -63,5 +65,45 @@ describe('useMaintenant', () => {
 
     unmount()
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('useDateDuJour', () => {
+  const rendus = vi.fn()
+
+  function Jour() {
+    const date = useDateDuJour()
+    useEffect(() => rendus(date))
+    return <span data-testid="jour">{date}</span>
+  }
+  const jour = () => screen.getByTestId('jour').textContent
+
+  beforeEach(() => {
+    rendus.mockClear()
+    localStorage.clear()
+  })
+  afterEach(() => localStorage.clear())
+
+  it('ne redessine ses lecteurs qu’au changement de jour, pas à chaque minute', async () => {
+    render(<Jour />)
+    expect(rendus).toHaveBeenCalledTimes(1)
+
+    await act(async () => void vi.advanceTimersByTime(5 * 60_000))
+    expect(rendus).toHaveBeenCalledTimes(1)
+
+    await act(async () => void vi.advanceTimersByTime(17 * 3_600_000))
+    expect(jour()).toBe('2026-09-09')
+    expect(rendus).toHaveBeenCalledTimes(2)
+  })
+
+  it('suit la date simulée, comme les trajets, et revient à l’heure réelle quand elle s’arrête', async () => {
+    definirSimulationActive(true)
+    definirValeurSimulee('2027-01-04T08:00')
+    render(<Jour />)
+    expect(jour()).toBe('2027-01-04')
+
+    definirSimulationActive(false)
+    await act(async () => void vi.advanceTimersByTime(60_000))
+    expect(jour()).toBe('2026-09-08')
   })
 })

@@ -14,10 +14,10 @@ import type { Trajet } from './types'
 
 export interface EtapeDuJour {
   trajet: Trajet
-  /** L'heure telle qu'elle est publiée au plan. */
-  heure: string
+  /** L'heure telle qu'elle est publiée au plan ; `null` quand le plan ne la publie pas. */
+  heure: string | null
   /** La même, décalée par un retard éventuel. Identique à `heure` en temps normal. */
-  effective: string
+  effective: string | null
 }
 
 /** Les minutes écoulées depuis minuit. L'unité dans laquelle se comparent les horaires. */
@@ -50,6 +50,9 @@ export function heureUtileEffective(trajet: Trajet, perturbations: Perturbation[
  * Un trajet annulé disparaît de la liste : afficher l'heure d'un bus qui ne passera pas
  * est pire que ne rien afficher, et le bandeau de perturbation en tête de page dit déjà
  * ce qui se passe.
+ *
+ * Un trajet sans heure publiée reste dans la liste : le parent doit voir qu'il existe et
+ * que son heure est inconnue, pas croire qu'il n'y a pas de bus.
  */
 export function etapesDuJour(trajets: Trajet[], perturbations: Perturbation[]): EtapeDuJour[] {
   return trajets
@@ -60,19 +63,23 @@ export function etapesDuJour(trajets: Trajet[], perturbations: Perturbation[]): 
 
       const heure = heureUtile(trajet)
       const effective = heureUtileEffective(trajet, concernees) ?? heure
-      if (heure === null || effective === null) return []
       return [{ trajet, heure, effective }]
     })
 }
 
-/** Ce qui reste à venir : tout ce dont l'heure n'est pas encore passée. */
+/**
+ * Ce qui reste à venir : tout ce dont l'heure n'est pas encore passée. Un trajet sans
+ * heure n'est jamais « le prochain départ » : on ne peut pas annoncer un compte à rebours
+ * sur une heure qu'on ne connaît pas.
+ */
 export function restantes(etapes: EtapeDuJour[], maintenant: Date): EtapeDuJour[] {
   const minutes = minutesDuJour(maintenant)
-  return etapes.filter((e) => (enMinutes(e.effective) ?? 0) >= minutes)
+  return etapes.filter((e) => e.effective !== null && (enMinutes(e.effective) ?? 0) >= minutes)
 }
 
 /** Une étape dont l'heure est derrière nous : elle s'affiche en grisé, pas en attente. */
 export function estPassee(etape: EtapeDuJour, maintenant: Date): boolean {
+  if (etape.effective === null) return false
   return (enMinutes(etape.effective) ?? 0) < minutesDuJour(maintenant)
 }
 

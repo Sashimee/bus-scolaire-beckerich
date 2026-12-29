@@ -11,9 +11,9 @@
  * il n'existait aucun moyen de VOIR ce qui était parti à 06:45. Il se lit avec le reste
  * du journal, à l'onglet « Journal » de `/edition`.
  */
-import { rappelsDus } from './rappels.js'
+import { momentLocal, rappelsDus } from './rappels.js'
 import { etatDuJour } from '../../src/lib/calendrier.ts'
-import { plan as planEmbarque } from '../../src/lib/donnees.ts'
+import { planAu } from '../../src/lib/donnees.ts'
 import { envoyerATous } from './envois.ts'
 import { ecrireEphemere, lireEphemere } from './stockage/ephemeres.ts'
 import { lireDocument, listerPerturbations } from './stockage/publications.ts'
@@ -52,18 +52,25 @@ async function lireUrgencesPubliees(): Promise<any[]> {
 }
 
 /**
- * Le plan en vigueur : celui publié en base, à défaut celui embarqué dans l'image.
+ * Le plan qui vaut à une date (AAAA-MM-JJ) : celui publié en base s'il couvre cette date,
+ * à défaut celui embarqué dans l'image.
  *
  * Les créneaux d'un rappel se déduisent des heures de la course concernée. Lire le plan
- * embarqué revenait à les calculer sur des horaires que plus personne ne voit : après
- * une publication, un rappel serait parti au mauvais moment — ou pas du tout, si la
- * course visée n'existait que dans le plan publié. `/horaires` sert déjà le document
- * publié aux parents ; c'est la même source. R66.
+ * embarqué revenait à les calculer sur des horaires que plus personne ne voit (R66).
+ * Le plan se choisit par DATE, jamais une fois pour toutes au démarrage : un processus
+ * lancé avant le 2027-01-04 doit calculer le rappel du 2027-01-04 avec le plan du campus.
+ *
+ * Le document publié est un seul plan. Même règle que `remplacerPlan` côté client : il
+ * remplace celui qui a la même date de début, et ne vaut qu'à partir de cette date. Un
+ * ancien plan republié ne doit pas masquer le plan du campus.
  */
-async function planEnVigueur(): Promise<typeof planEmbarque> {
-  if (!baseConfiguree()) return planEmbarque
+export async function planEnVigueur(date: string) {
+  const embarque = planAu(date)
+  if (!baseConfiguree()) return embarque
   const doc = await lireDocument('horaires')
-  return (doc?.contenu as typeof planEmbarque | undefined) ?? planEmbarque
+  const publie = doc?.contenu as typeof embarque | undefined
+  if (publie && publie.valideDu <= date && publie.valideDu >= embarque.valideDu) return publie
+  return embarque
 }
 
 interface EtatRappel {
@@ -92,7 +99,7 @@ export async function envoyerRappels(maintenant = new Date()): Promise<{ rappels
     perturbations,
     maintenant,
     etats,
-    plan: await planEnVigueur(),
+    plan: await planEnVigueur(momentLocal(maintenant).iso),
     // `etatDuJour` connaît vacances et fériés : un rappel un jour de congé n'aurait
     // aucun sens, et c'est la même table que celle affichée aux parents.
     jourEcole: etatDuJour(maintenant).ecole,

@@ -5,11 +5,11 @@
  * dans un agenda, `ics.ts` le met en forme. Un second producteur — l'API Google, au
  * lot 13 — se branche sur le premier sans toucher au calcul.
  */
-import { evenementsEnfant, type EvenementRecurrent, type OptionsAgenda } from './evenements'
+import { evenementsEnfant, periodesDePlan, type EvenementRecurrent, type OptionsAgenda } from './evenements'
 import { versIcs } from './ics'
 import type { ContexteEnfant } from '../plan'
 
-export { evenementsEnfant, versIcs }
+export { evenementsEnfant, periodesDePlan, versIcs }
 export type { EvenementRecurrent, OptionsAgenda }
 
 /** Le calendrier d'un seul enfant. */

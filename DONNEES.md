@@ -112,6 +112,25 @@ d'eux-mêmes.
 
 Pensez à mettre à jour `dateReleve` juste au-dessus.
 
+### Si le changement est annoncé à l'avance
+
+Une répartition qui ne vaut qu'à partir d'une date s'écrit dans `repartitionsDatees`,
+sans toucher à `cycles` : seuls les cycles qui changent y figurent, et la maison relais
+si elle déménage aussi.
+
+```json
+{
+  "du": "2027-01-04",
+  "cycles": [{ "id": "c1", "site": "beckerich-campus", "arretEcole": "beckerich-campus" }],
+  "maisonRelais": { "arret": "beckerich-campus" }
+}
+```
+
+`repartitionAu(date)` (dans `src/lib/donnees.ts`) en déduit la répartition d'un jour
+donné. Le site nouveau s'ajoute à `sites`, l'arrêt nouveau à `arrets.json`.
+**Le moteur ne lit pas encore cette liste** : il calcule avec `cycles`. La répartition
+du campus ne prend effet que lorsqu'il passe au plan du campus.
+
 ---
 
 ## Cas 3 — Nouvelle année de vacances scolaires

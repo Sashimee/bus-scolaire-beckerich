@@ -71,7 +71,7 @@
     "matin": "Le matin",
     "midi": "Le midi",
     "soir": "Après la classe",
-    "aPiedAide": "L'arrêt le plus proche de chez vous est celui de l'école : aucun trajet en bus n'est prévu, il n'y a donc rien à régler ici.",
+    "aPiedAide": "L'école est à portée de marche de chez vous : aucun trajet en bus n'est prévu, il n'y a donc rien à régler ici.",
     "sansTransportAide": "Le {cycle} n'est pas desservi par le transport scolaire : aucun trajet en bus n'est prévu, il n'y a donc rien à régler ici."
   },
   "matin": {
@@ -177,8 +177,8 @@
     "distance": "{metres} m",
     "voirSemaine": "Voir la semaine",
     "aucunArret": "Aucun arrêt ne dessert l'école de cet enfant depuis votre adresse. Vérifiez le plan officiel.",
-    "aPied": "Pas de bus : l’école est juste à côté",
-    "aPiedDetail": "Votre adresse se trouve à environ {minutes} min à pied de {site}. Aucun trajet en bus n’est prévu pour {prenom} : l’arrêt le plus proche est celui de l’école elle-même.",
+    "aPied": "Pas de bus : l'école est à portée de marche",
+    "aPiedDetail": "Votre adresse se trouve à environ {minutes} min à pied de {site}, et aucun arrêt qui la dessert n'est plus proche. Aucun trajet en bus n'est prévu pour {prenom}. Temps de marche estimé, à vérifier.",
     "sansTransport": "Pas de bus : le {cycle} n’est pas desservi",
     "sansTransportDetail": "Le transport scolaire ne dessert pas le {cycle}. {prenom} est scolarisé à {site}, mais aucun bus n’y conduit : c’est à vous de l’y amener et de venir le rechercher.",
     "sansPrenom": "Enfant sans prénom",
@@ -206,7 +206,18 @@
     "midiObligatoire": "Ce jour-là, il n'y a pas cours l'après-midi : rester au Dillendapp suppose d'y déjeuner. Le repas de midi a été réglé en conséquence.",
     "transportTitre": "Vous ne pouvez pas venir le chercher ?",
     "transportDetail": "{nom} est un service de transport à la demande qui dessert la région. Il faut le réserver à l'avance — souvent bien avant le jour même : vérifiez le délai et les conditions directement auprès d'eux.",
-    "transportLien": "Voir {nom}"
+    "transportLien": "Voir {nom}",
+    "horsLimites": "Heure à corriger",
+    "horsLimitesMatin": "Une arrivée à {heure} n'est pas possible ce jour-là : pour prendre le dernier bus, il faut être au Dillendapp à {limite} au plus tard. Tant que l'heure n'est pas corrigée, la navette du matin n'est pas calculée.",
+    "horsLimitesSoir": "Une récupération à {heure} n'est pas possible ce jour-là : l'heure la plus tôt permise est {limite}. Tant que l'heure n'est pas corrigée, le retour du soir n'est pas calculé.",
+    "horsLimitesAucune": "Une présence au Dillendapp à {heure} n'est pas possible ce jour-là. Tant que l'heure n'est pas corrigée, les trajets du Dillendapp ne sont pas calculés.",
+    "avisTitre": "Heure du Dillendapp ajustée pour {prenom}",
+    "avisExplication": "Le nouveau cycle ne permet plus les heures saisies : elles ont été ramenées dans les limites. Vérifiez-les.",
+    "avisArrivee": "Arrivée",
+    "avisRecuperation": "Récupération",
+    "avisLigne": "{sens} ({jours}) : {avant} → {apres}",
+    "avisRetiree": "{sens} ({jours}) : {avant} retirée, aucune heure n'est possible dans ce cycle",
+    "corrigerHeure": "Corriger cette heure"
   },
   "bus": {
     "aller-retourCourt": "Aller-retour",
@@ -258,7 +269,8 @@
     "concerneParent": "Vos trajets",
     "aucun": "Aucun trajet ce jour-là.",
     "retour-soir-dillendapp": "Retour au Dillendapp, soir",
-    "navette-dillendapp-matin": "Dillendapp → école, matin"
+    "navette-dillendapp-matin": "Dillendapp → école, matin",
+    "ecoleTropLoin": "L'école est à {minutes} min à pied, au-delà des {max} min jusqu'où l'application conclut « à pied » : l'enfant garde son bus."
   },
   "trajetAdresse": {
     "matin": "Départ d'une autre adresse",
@@ -302,6 +314,7 @@
     "ecole": "École",
     "gare": "Gare",
     "pont": "Pont",
+    "campus": "Campus scolaire",
     "village": "Village",
     "precisionApproximative": "Position approximative",
     "precisionApproximativeAide": "L'emplacement exact de cet arrêt n'a pas pu être vérifié. Le temps de marche est donc encore plus indicatif que d'ordinaire.",
@@ -321,7 +334,17 @@
   },
   "incertitudes": {
     "titre": "Point non tranché par le plan officiel",
-    "depart-midi-vendredi-hall-sportif": "Le plan précédent indiquait un départ depuis le hall sportif le vendredi ; celui de 2026/2027 ne le dit plus. L'application suit le plan en vigueur : départ de l'école de Noerdange. À vérifier auprès de la commune."
+    "nouveau-campus-janvier-2027": "La brochure 2026/2027 annonce de nouveaux horaires et itinéraires à l'ouverture du campus, en janvier 2027. L'application applique ce plan jusqu'au 18 décembre 2026, puis le plan du campus à partir du 4 janvier 2027. À vérifier auprès de la commune.",
+    "depart-midi-vendredi-hall-sportif": "Le plan précédent indiquait un départ depuis le hall sportif le vendredi ; celui de 2026/2027 ne le dit plus. L'application suit le plan en vigueur : départ de l'école de Noerdange. À vérifier auprès de la commune.",
+    "aller-3-horaires-non-publies": "Le plan officiel ne publie que l'heure de départ de l'« Aller Bus 3 » à Huttange, pas ses heures de passage au campus, à Elvange ni à Noerdange. L'application ne les devine pas. À vérifier auprès de la commune.",
+    "huttange-aller-1-tous-cycles": "Le plan précédent réservait l'arrêt de Huttange de l'« Aller Bus 1 » aux enfants du cycle 3 ; le plan du campus ne le dit plus. L'application l'ouvre donc à tous les cycles. À vérifier auprès de la commune.",
+    "fin-de-validite-non-publiee": "La brochure annonce une seconde phase du campus sans en donner la date. L'application suppose ce plan valable jusqu'à la fin de l'année scolaire, le 15 juillet 2027. À vérifier auprès de la commune.",
+    "reglement-transport-non-publie-en-ligne": "Le plan officiel renvoie au nouveau règlement du transport scolaire (brochure 2026/2027), mais la commune n'en publie pas, à notre connaissance, d'adresse stable en ligne. L'application ne le recopie ni ne le résume : seul le texte officiel fait foi. À vérifier auprès de la commune.",
+    "sea-horaires-non-publies": "La brochure ne publie pas les heures d'ouverture du SEA Dillendapp au campus. L'application ne les devine pas : elle borne seulement les entrées de la maison relais entre 07:00 et 18:30. À vérifier auprès de la commune.",
+    "sea-adresse-deduite": "La brochure place le SEA Dillendapp « sur le même site » que le campus (p. 3), sans donner d'adresse. L'application lui attribue celle du campus ; ce n'est pas une adresse publiée. À vérifier auprès de la commune.",
+    "campus-ouverture-sous-reserve": "L'ouverture du campus le 4 janvier 2027 est une date annoncée, pas garantie : un retard de chantier la repousserait. L'application bascule à cette date sans pouvoir le savoir. À vérifier auprès de la commune.",
+    "plan-hors-validite": "Aucun plan de bus connu ne couvre ce jour : l'application affiche le plus proche, qui peut ne plus être exact. À vérifier auprès de la commune.",
+    "marche-a-pied-limite": "Le plan officiel ne dit pas jusqu'où l'école se rejoint à pied. À partir du plan du campus, l'application conclut « à pied » quand l'école n'est pas plus loin que l'arrêt le plus proche qui la dessert et à au plus {max} min de marche estimées ; au-delà, l'enfant garde son bus. À vérifier auprès de la commune."
   },
   "calendrier": {
     "titre": "Ajouter à un agenda",
@@ -339,7 +362,7 @@
     "atoutVacances": "Les vacances scolaires et les jours fériés sont déjà exclus : aucun bus annoncé en février.",
     "atoutRappel": "Un rappel se déclenche quelques minutes avant qu'il faille partir de la maison.",
     "atoutSupprimer": "Tout est dans un calendrier à part, que vous pouvez masquer ou supprimer d'un geste.",
-    "remarqueMiseAJour": "L'agenda ne se met pas à jour tout seul : après un changement de cycle ou d'horaires, retéléchargez le fichier et réimportez-le.",
+    "remarqueMiseAJour": "L'agenda ne se met pas à jour tout seul. Après un changement de cycle ou d'horaires : pour un fichier, supprimez l'ancien import (ou le calendrier créé) puis importez le nouveau fichier ; pour Google, supprimez dans Google Agenda le calendrier « Bus scolaire — prénom » (avec les notes que vous y avez ajoutées), puis appuyez sur « Mettre à jour l'agenda ».",
     "nomCalendrier": "Bus scolaire",
     "exempleTrajet": "départ",
     "ios": "iPhone ou iPad",
@@ -368,11 +391,13 @@
     ],
     "googleTitre": "Écrire directement dans Google Agenda",
     "googleAide": "Sans fichier à importer : l'application crée un agenda par enfant et y écrit les trajets.",
-    "googlePortee": "L'autorisation demandée ne donne accès qu'aux agendas créés par cette application. Votre agenda personnel reste hors de portée, même en lecture. Ce qui part chez Google : le prénom de l'enfant, le libellé du trajet, le nom de l'arrêt et les horaires, ainsi que le nom de l'agenda créé, qui porte lui aussi le prénom.",
+    "googlePortee": "L'autorisation demandée ne donne accès qu'aux agendas créés par cette application. Votre agenda personnel reste hors de portée, même en lecture. Ce qui part chez Google : le prénom de l'enfant, le libellé du trajet, le nom de l'arrêt, les horaires, le temps de marche estimé jusqu'à l'arrêt et un identifiant interne de l'enfant (sans nom ni adresse), ainsi que le nom de l'agenda créé, qui porte lui aussi le prénom.",
     "googleConnexion": "Connecter mon compte Google",
     "googleDeconnexion": "Déconnecter mon compte Google",
     "googleSynchroniser": "Mettre à jour l'agenda",
     "googleFait": "{nombre} rendez-vous écrits pour {enfants} enfant(s).",
+    "googleSupprimes": "{nombre} rendez-vous périmés retirés.",
+    "googleNettoyageEchec": "L'agenda est à jour, mais les anciens rendez-vous n'ont pas pu être retirés pour : {prenoms}. Relancez la mise à jour.",
     "googleErreur": "La synchronisation a échoué. Reconnectez votre compte et réessayez.",
     "googleConnexionEchec": "La connexion à Google a échoué. Le détail ci-dessous vient de Google ; signalez-le si vous ne savez pas quoi en faire.",
     "icsTitre": "Ou importer le fichier une fois",
@@ -432,7 +457,7 @@
     "themeAuto": "Automatique",
     "donnees": "Mes données",
     "effacer": "Effacer toutes mes données",
-    "effacerConfirmation": "Effacer l'adresse, les enfants et les préférences enregistrés sur cet appareil ?",
+    "effacerConfirmation": "Effacer l'adresse, les enfants et les préférences enregistrés sur cet appareil ? Les notifications, alertes d'urgence comprises, seront désactivées sur cet appareil.",
     "efface": "Données effacées.",
     "mesEnfants": "Mon adresse et mes enfants"
   },
@@ -465,8 +490,9 @@
   "limites": {
     "titre": "Ce que ce site sait faire, et ce qu'il ne sait pas faire",
     "intro": "Ce site est un outil de confort. Il ne remplace pas le plan officiel et ne garantit rien. Voici précisément ses limites.",
+    "reglementLien": "Nouveau règlement du transport scolaire : pages {debut} à {fin} de la brochure 2026/2027 (texte officiel, non recopié)",
     "marcheTitre": "Les temps de marche sont des estimations",
-    "marcheCorps": "La distance est calculée à vol d'oiseau puis majorée d'un tiers pour tenir compte du tracé des rues, à une vitesse de 4,5 km/h. Le site ne connaît ni les trottoirs, ni les dénivelés, ni les traversées de route. Prévoyez une marge.",
+    "marcheCorps": "La distance est calculée à vol d'oiseau puis majorée d'un tiers pour tenir compte du tracé des rues, à une vitesse de 4,5 km/h. Le site ne connaît ni les trottoirs, ni les dénivelés, ni les traversées de route. Prévoyez une marge. À partir du plan du campus, l'école est jointe à pied, sans bus, seulement si elle n'est pas plus loin que l'arrêt le plus proche qui la dessert et à au plus {max} min de marche estimées ; au-delà, le bus reste proposé.",
     "arretsTitre": "Certaines positions d'arrêts sont approximatives",
     "arretsCorps": "Les arrêts du plan communal ne figurent pas tous dans les bases publiques. Ceux dont la position n'a pas pu être vérifiée sont signalés comme tels dans l'application.",
     "tempsReelTitre": "Aucune information en temps réel",
@@ -561,7 +587,7 @@
     "horaires": "Voir les horaires officiels",
     "detail": "Détail technique",
     "effacer": "Si la panne revient à chaque ouverture",
-    "effacerConfirmation": "Effacer l'adresse, les enfants et les préférences enregistrés sur cet appareil ? La saisie sera à refaire.",
+    "effacerConfirmation": "Effacer l'adresse, les enfants et les préférences enregistrés sur cet appareil ? La saisie sera à refaire. Les notifications, alertes d'urgence comprises, seront désactivées sur cet appareil.",
     "effacerConfirmer": "Effacer et repartir de zéro"
   },
   "commun": {
@@ -783,6 +809,10 @@
       "alerte": "Urgent, prévenir tout le monde",
       "alerteAide": "Déclenche une notification chez les familles abonnées."
     },
+    "autrePeriodeTitre": "Ce plan n’est pas celui qui est publié",
+    "autrePeriode": "Le plan actuellement publié commence le {publie}. Celui que vous modifiez commence le {edite}. Le publier REMPLACERA le plan publié : ses horaires ne seront plus servis.",
+    "autrePeriodeRemplacer": "Oui, remplacer le plan du {publie}",
+    "autrePeriodeRenoncer": "Non, ne rien publier",
     "erreur": {
       "codeInconnu": "Ce code n'est pas reconnu. Vérifiez-le, ou demandez-en un nouveau.",
       "tropDeTentatives": "Trop de tentatives. Réessayez dans {minutes} minutes.",
@@ -1032,5 +1062,31 @@
     "periode": "Premier abonnement le {premier}, dernier le {dernier}.",
     "pasDesPersonnes": "Un abonnement est un navigateur, pas une personne : le même parent avec son téléphone et son ordinateur compte deux fois.",
     "ayantRecu": "{ayantRecu} ont déjà reçu une notification. Les autres n'ont jamais rien reçu — un abonnement reste enregistré tant que le service de push ne l'a pas déclaré parti."
+  },
+  "changement": {
+    "ficheFoyer": "Les horaires changent le {date} pour {prenoms}. Détails dans l'application.",
+    "titre": "Changement au {date}",
+    "mode": "Façon d'aller à l'école",
+    "modePied": "à pied",
+    "modeBus": "en bus",
+    "modeSans": "sans transport",
+    "ecole": "École",
+    "manquants": "Dès le {date}, à votre charge :",
+    "fenetre": "Cet avis reste affiché jusqu'au {date}.",
+    "avant": "Jusqu'au {date} : {texte}",
+    "apres": "Dès le {date} : {texte}",
+    "depuis": "{heure} depuis {arret}",
+    "arrivee": "{heure}, arrivée à {arret}",
+    "pasDeBus": "pas de bus",
+    "trajetJours": "{trajet} ({jours})",
+    "agendaGoogle": "Votre agenda Google contient d'anciens rendez-vous, que l'application ne retire pas. Supprimez dans Google Agenda le calendrier « Bus scolaire — prénom » (avec les notes que vous y avez ajoutées), puis appuyez sur « Mettre à jour l'agenda » (page Agenda).",
+    "agendaIcs": "Si vous avez importé le fichier d'agenda : supprimez l'ancien import (ou son calendrier), puis importez le nouveau fichier."
+  },
+  "joursEnLigne": {
+    "lundi": "lundi",
+    "mardi": "mardi",
+    "mercredi": "mercredi",
+    "jeudi": "jeudi",
+    "vendredi": "vendredi"
   }
 }

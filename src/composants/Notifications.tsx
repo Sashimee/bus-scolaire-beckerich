@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../i18n'
 import { URL_API, notificationsConfigurees } from '../config'
+import { CLE_PREFERENCE, resilier } from '../lib/notifications'
 
 type Etat = 'indisponible' | 'non-configure' | 'proposable' | 'active' | 'refusee' | 'erreur'
 
@@ -8,7 +9,6 @@ type Etat = 'indisponible' | 'non-configure' | 'proposable' | 'active' | 'refuse
 type Preference = 'urgences' | 'urgences-rappels' | 'tout'
 
 const PREFERENCES: Preference[] = ['urgences', 'urgences-rappels', 'tout']
-const CLE_PREFERENCE = 'bus-beckerich.notifications-preference'
 
 function preferenceInitiale(): Preference {
   try {
@@ -59,16 +59,6 @@ async function lireCleServeur(): Promise<string> {
   } catch {
     return ''
   }
-}
-
-/** Résilie côté serveur PUIS côté navigateur : l'ordre inverse perdrait l'identifiant à supprimer. */
-async function resilier(abonnement: PushSubscription): Promise<void> {
-  await fetch(`${URL_API}/desabonner`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ endpoint: abonnement.endpoint }),
-  }).catch(() => undefined)
-  await abonnement.unsubscribe()
 }
 
 async function abonner(

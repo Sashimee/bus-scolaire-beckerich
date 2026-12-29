@@ -42,6 +42,16 @@ export const URL_API: string = (
 export const ID_CLIENT_GOOGLE: string = import.meta.env.VITE_ID_CLIENT_GOOGLE ?? ''
 
 /**
+ * La synchronisation retire-t-elle de Google Agenda les rendez-vous périmés ?
+ *
+ * Coupé tant que le retrait n'a pas été éprouvé contre un vrai Google Agenda (réserve
+ * R82) : un rendez-vous en trop se voit et s'enlève à la main, un rendez-vous effacé à
+ * tort dans l'agenda d'une famille ne revient pas. Les textes `agenda.remarqueMiseAJour`
+ * et `changement.agendaGoogle` disent quoi faire en attendant : à changer ensemble.
+ */
+export const RETRAIT_GOOGLE_ACTIF = false
+
+/**
  * La clé publique VAPID n'est PLUS figée à la construction.
  *
  * Elle l'a été, et c'est ce qui a rendu les notifications muettes pendant des semaines :

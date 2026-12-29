@@ -14,7 +14,7 @@ import {
   URGENCES_VIDES,
   type Urgences,
 } from './lib/urgences'
-import { appliquerCorrectionsArrets } from './lib/donnees'
+import { appliquerCorrectionsArrets, versionCorrectionsArrets } from './lib/donnees'
 
 const INTERVALLE_MS = 10 * 60 * 1000
 const CLE_CACHE = 'bus-beckerich.urgences'
@@ -69,8 +69,11 @@ export function FournisseurUrgences({ children }: { children: ReactNode }) {
       if (!recu || ctrl.signal.aborted) return
       setUrgences(recu)
       ecrireCache(CLE_CACHE, recu)
-      const deplaces = appliquerCorrectionsArrets(correctionsActives(recu, new Date()))
-      if (deplaces) setVersionArrets((v) => v + 1)
+      // La version et non le nombre d'arrêts déplacés : une correction qui confirme la
+      // position d'origine ne déplace rien mais fait passer l'arrêt à « vérifiée », et
+      // son retrait le rend approximatif — l'écran doit le redire (#80).
+      appliquerCorrectionsArrets(correctionsActives(recu, new Date()))
+      setVersionArrets(versionCorrectionsArrets())
     })
   }, [])
 

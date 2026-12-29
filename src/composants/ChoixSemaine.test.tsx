@@ -10,9 +10,16 @@
  * La classe étant désormais posée par le composant, elle s'assère. C'est le premier
  * test du dépôt sur cet état : ni `checked`, ni classe, n'étaient vérifiés nulle part.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
-import { ChoixSimple, type OptionChoix } from './ChoixSemaine'
+import { ChoixSimple, NomDuJour, type OptionChoix } from './ChoixSemaine'
+import { FournisseurFoyer } from '../etat'
+import { FournisseurTraduction } from '../i18n'
+import { FournisseurRechargement } from '../rechargement-contexte'
+import { FournisseurUrgences } from '../urgences-contexte'
+import { FournisseurInstallation } from '../installation-contexte'
+import { planAu, remplacerPlan, restaurerPlansEmbarques } from '../lib/donnees'
+import fr from '../i18n/fr.json'
 
 type Reponse = 'bus' | 'ecole' | 'relais'
 
@@ -75,5 +82,39 @@ describe('cartes-réponses', () => {
     // fond, d'un padding et d'un `:hover` qui le teintait comme s'il était cliquable.
     monter('bus')
     expect(carte('En bus').parentElement!.className).toBe('reponses')
+  })
+})
+
+describe('nom du jour, le samedi avant la bascule', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    restaurerPlansEmbarques()
+  })
+
+  it('mentionne l’absence de cours selon le plan de la semaine montrée', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
+    })
+    const campus = structuredClone(planAu('2027-01-04'))
+    campus.horairesEcole.jours.apresMidi = ['lundi']
+    remplacerPlan(campus)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 0, 2, 9, 0))
+    render(
+      <FournisseurTraduction>
+        <FournisseurRechargement>
+          <FournisseurUrgences>
+            <FournisseurFoyer>
+              <FournisseurInstallation>
+                <NomDuJour jour="lundi" />
+                <NomDuJour jour="mercredi" />
+              </FournisseurInstallation>
+            </FournisseurFoyer>
+          </FournisseurUrgences>
+        </FournisseurRechargement>
+      </FournisseurTraduction>,
+    )
+    expect(screen.getAllByText(fr.repas.sansCoursApresMidi)).toHaveLength(1)
   })
 })

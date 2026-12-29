@@ -3,6 +3,7 @@ import { contexteEnfant } from '../plan'
 import { icsEnfant, icsFoyer, evenementsEnfant } from './index'
 import { JOURS } from '../types'
 import type { Adresse, Enfant, Jour, RepasMidi, Trajet } from '../types'
+import { AVANT_CAMPUS } from '../dates-test'
 
 const HOVELANGE: Adresse = { libelle: 'Hovelange', localite: 'Hovelange', coord: [49.7228, 5.9049] }
 
@@ -28,7 +29,7 @@ const options = {
 }
 
 describe('export iCalendar', () => {
-  const ctx = contexteEnfant(enfantTest(), HOVELANGE)!
+  const ctx = contexteEnfant(enfantTest(), HOVELANGE, AVANT_CAMPUS)!
   const ics = icsEnfant(ctx, {
     libelleTrajet: (t: Trajet) => t.type,
     nomArret: (id: string) => id,
@@ -80,7 +81,7 @@ describe('export iCalendar', () => {
       jeudi: null,
       vendredi: null,
     }
-    const avecRecuperation = icsEnfant(contexteEnfant(e, HOVELANGE)!, {
+    const avecRecuperation = icsEnfant(contexteEnfant(e, HOVELANGE, AVANT_CAMPUS)!, {
       libelleTrajet: (t: Trajet) => t.type,
       nomArret: (id: string) => id,
         libelleRecuperation: 'À récupérer au Dillendapp',
@@ -105,7 +106,7 @@ describe('export iCalendar', () => {
       jeudi: null,
       vendredi: null,
     }
-    const avecDepose = icsEnfant(contexteEnfant(e, HOVELANGE)!, {
+    const avecDepose = icsEnfant(contexteEnfant(e, HOVELANGE, AVANT_CAMPUS)!, {
       libelleTrajet: (t: Trajet) => t.type,
       nomArret: (id: string) => id,
         libelleRecuperation: 'À récupérer au Dillendapp',
@@ -124,8 +125,8 @@ describe('export iCalendar', () => {
 
 describe('export du foyer entier', () => {
   it('rassemble plusieurs enfants dans un seul calendrier', () => {
-    const lea = contexteEnfant(enfantTest(), HOVELANGE)!
-    const noe = contexteEnfant({ ...enfantTest(), id: 'e2', prenom: 'Noé', cycle: 'c4' }, HOVELANGE)!
+    const lea = contexteEnfant(enfantTest(), HOVELANGE, AVANT_CAMPUS)!
+    const noe = contexteEnfant({ ...enfantTest(), id: 'e2', prenom: 'Noé', cycle: 'c4' }, HOVELANGE, AVANT_CAMPUS)!
     const ics = icsFoyer([lea, noe], options, 'Bus scolaire — la famille')
 
     expect(ics).toContain('X-WR-CALNAME:Bus scolaire — la famille')
@@ -136,8 +137,8 @@ describe('export du foyer entier', () => {
   })
 
   it('donne des identifiants distincts à chaque enfant, pour une resynchronisation propre', () => {
-    const lea = contexteEnfant(enfantTest(), HOVELANGE)!
-    const noe = contexteEnfant({ ...enfantTest(), id: 'e2', prenom: 'Noé' }, HOVELANGE)!
+    const lea = contexteEnfant(enfantTest(), HOVELANGE, AVANT_CAMPUS)!
+    const noe = contexteEnfant({ ...enfantTest(), id: 'e2', prenom: 'Noé' }, HOVELANGE, AVANT_CAMPUS)!
     const uids = [...icsFoyer([lea, noe], options, 'Famille').matchAll(/UID:([^\r\n]+)/g)].map(
       (m) => m[1],
     )
@@ -153,7 +154,7 @@ describe('export du foyer entier', () => {
 
 describe('représentation intermédiaire', () => {
   it('décrit chaque rendez-vous sans rien savoir du format de sortie', () => {
-    const evenements = evenementsEnfant(contexteEnfant(enfantTest(), HOVELANGE)!, options)
+    const evenements = evenementsEnfant(contexteEnfant(enfantTest(), HOVELANGE, AVANT_CAMPUS)!, options)
     expect(evenements.length).toBeGreaterThan(0)
     const e = evenements[0]
     expect(e.heure).toMatch(/^\d{2}:\d{2}$/)
@@ -169,7 +170,7 @@ describe('représentation intermédiaire', () => {
       mardi: { soir: { libelle: 'Schweich', localite: 'Schweich', coord: [49.7209, 5.9214] } },
     }
     const lieux = new Set(
-      evenementsEnfant(contexteEnfant(e, HOVELANGE)!, options).map((x) => x.lieu),
+      evenementsEnfant(contexteEnfant(e, HOVELANGE, AVANT_CAMPUS)!, options).map((x) => x.lieu),
     )
     // Deux lieux distincts : l'arrêt du domicile, et celui du mardi soir.
     expect(lieux.size).toBeGreaterThan(1)
