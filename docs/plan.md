@@ -3581,6 +3581,11 @@ la semaine** *(révisé)* :
   - le total existant des abonnements push reste, puisqu'il compte aussi ceux qui n'ont
     rien coché, et qu'un abonnement peut porter plusieurs bus.
 
+  *(révisé, portes de T21)* Seuls comptent les abonnements qui ont déjà reçu un envoi
+  (`dernier_succes`), pour qu'on ne remplisse pas une tranche avec des endpoints inventés.
+  Un foyer qui n'a encore reçu ni urgence, ni rappel, ni essai n'y figure donc pas : T23 ne
+  présente pas ces tranches comme le nombre d'inscrits.
+
   Reste visible, et accepté : un changement de tranche d'un jour à l'autre.
 - **`journal`** (90 jours, existant) : seulement les **annulations** par un compte (`qui`
   = le compte, `action` = `retard-annule`, `detail` = service et jour). Les signalements
@@ -3795,7 +3800,9 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - (c) *(révisé, portes de T21)* la réponse est `{ ok, preference }`, plus `bus`, la
     liste retenue de l'envoi, **seulement si le corps portait une liste**. Rendre la liste
     enregistrée à un corps sans `bus` la donnerait à quiconque détient le endpoint, ce que
-    le § 1 interdit. Le client compare la réponse à son envoi et le renvoie s'ils diffèrent ;
+    le § 1 interdit. Le client compare la réponse à son envoi et le renvoie s'ils diffèrent,
+    **une fois par ouverture au plus** : une liste entièrement écartée répond `[]` à
+    chaque fois, et une boucle ne finirait pas ;
   - (d) interrupteur allumé, le réabonnement après rotation de clé envoie la liste dans
     le même appel.
 - `signale_le` et `mis_a_jour_le` restent en base pour l'onglet de la commune ;
@@ -3955,6 +3962,17 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
 12. **Le plan publié en production** *(portes de T21)* : à vérifier avant T25, s'il y en a
     un, qu'il porte `bus`. La recette de retour arrière de 006 reste à écrire dans
     `docs/deploiement.md` (T25).
+13. **IP et endpoint rapprochables un moment** *(portes de T21)* : le compteur par IP
+    (hachée, sel du jour) et la voix naissent au même instant dans la même base. Qui la lit
+    pendant la fenêtre peut les rapprocher. Accepté : tables hors sauvegarde, purgées par
+    le balayeur.
+14. **Une voix peut se perdre après un 202** *(portes de T21)* : elle est comptée après la
+    réponse, pour que sa durée ne dise rien. Si la base tombe entre les deux, le parent a
+    lu « reçu » et il ne reste qu'une ligne de journal.
+15. **Ce que T21 n'a pas éprouvé** : la réception sur un vrai téléphone, l'image Docker, et
+    l'attente des envois à l'arrêt, constatée à la main mais sans test (#110). Les
+    notifications de, lb, pt et en sont à relire. La relecture de l'inscription sous verrou
+    (cb9b1f2) est venue après le PASS des deux portes et n'a pas été relue par elles.
 
 ### Règle de mise en production pour toute cette série
 
