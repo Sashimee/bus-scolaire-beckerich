@@ -46,6 +46,7 @@ export interface Voix {
   jour: string
   minutes: number
   hash: string
+  bus: string
   abonneDepuis: Date
   maintenant: Date
   expireLe: Date
@@ -64,6 +65,14 @@ export async function enregistrerVoix(v: Voix, db: Sql = base()): Promise<boolea
   return db.begin(async (tx) => {
     const sql = tx as unknown as Sql
     await verrouiller(sql, v.service, v.jour)
+    // Relu ligne verrouillée : un désabonnement simultané passe avant et la voix ne s'écrit
+    // pas, ou passe après et l'efface.
+    const [inscrit] = await sql`
+      select 1 from abonnement
+      where endpoint_hash = ${v.hash} and bus @> ${sql.json([v.bus])}
+      for share
+    `
+    if (!inscrit) return false
     const [connu] = await sql`
       select annule_le, notifications, minutes_notifiees from signalement_retard
       where service = ${v.service} and jour = ${v.jour}

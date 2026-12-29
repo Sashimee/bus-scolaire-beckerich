@@ -643,6 +643,25 @@ describe.skipIf(!avecBase)('écritures concurrentes', () => {
     expect((await retrait).status).toBe(200)
   })
 
+  it.each<[string, () => Promise<unknown>]>([
+    ['se désabonne', () => stock.supprimerParEndpoint(url('a'))],
+    ['vide sa liste', () => stock.enregistrer(url('a'), {}, 'tout', undefined, [])],
+    ['ne suit plus ce bus', () => stock.enregistrer(url('a'), {}, 'tout', undefined, ['bus-2'])],
+  ])('la voix en cours ne s’écrit pas si le parent %s entre-temps', async (_cas, retirer) => {
+    await inscrire('a')
+    await inscrire('b')
+    const appels = espionnerPush()
+    const verrou = await tenirVerrou('aller-1-matin')
+    await poster('a')
+    await verrou.attendu()
+    await retirer()
+    await verrou.lacher()
+    await attendreEnvois()
+    expect(await db`select cle from ephemere where cle like 'retard:%'`).toHaveLength(0)
+    expect(await signalements()).toHaveLength(0)
+    expect(appels).toHaveLength(0)
+  })
+
   it('une annonce encore en file au retrait ne part pas', async () => {
     await inscrire('neuf', ['bus-1'], { jeune: true })
     await inscrire('b')

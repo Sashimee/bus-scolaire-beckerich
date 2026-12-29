@@ -97,6 +97,7 @@ async function compter(v: {
     jour,
     minutes,
     hash,
+    bus: ouvert.bus,
     abonneDepuis: inscrit.creeLe,
     maintenant,
     expireLe: ouvert.expireLe,

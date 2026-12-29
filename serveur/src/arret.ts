@@ -26,6 +26,6 @@ export async function arreterProprement(
     return true
   })()
   if (!(await Promise.race([fini, echeance.then(() => false)]))) {
-    console.log('arrêt : délai dépassé, envois non terminés.')
+    console.log('arrêt : délai dépassé.')
   }
 }

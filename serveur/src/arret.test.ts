@@ -45,7 +45,7 @@ describe('arrêt', () => {
     serveur.lacher()
     echeance.lacher()
     await fin
-    expect(journal.mock.calls).toEqual([['arrêt : délai dépassé, envois non terminés.']])
+    expect(journal.mock.calls).toEqual([['arrêt : délai dépassé.']])
   })
 
   it('tient sous les dix secondes de Docker', async () => {
