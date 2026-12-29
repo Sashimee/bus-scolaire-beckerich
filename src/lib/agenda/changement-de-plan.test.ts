@@ -4,6 +4,7 @@
  * ni orphelin ni identifiant qui change de trajet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { plansConnus, remplacerPlan, restaurerPlansEmbarques } from '../donnees'
 import { contexteEnfant } from '../plan'
 import type { Plan } from '../types'
 import { AVANT_CAMPUS } from '../dates-test'
@@ -514,5 +515,26 @@ describe('ce que la synchronisation ne doit jamais retirer, ou doit retirer en p
     expect(premier.ecrits).toBeGreaterThan(0)
     expect(second.nettoyageEchoue).toBeUndefined()
     expect(second.supprimes).toBe(1)
+  })
+})
+
+describe('champ `bus` du plan', () => {
+  it('ne change ni les identifiants de service ni les UID de l’agenda', () => {
+    const exporter = () => {
+      const ics = icsEnfant(contexte(enfant(), HOVELANGE), options)
+      return ics.split('\r\n').filter((l) => l.startsWith('UID:'))
+    }
+    const avecBus = exporter()
+    const originaux = plansConnus()
+    try {
+      for (const plan of originaux) {
+        remplacerPlan({ ...plan, lignes: plan.lignes.map(({ bus: _, ...ligne }) => ligne) })
+      }
+      expect(plansConnus().flatMap((p) => p.lignes).some((l) => l.bus)).toBe(false)
+      expect(exporter()).toEqual(avecBus)
+    } finally {
+      restaurerPlansEmbarques()
+    }
+    expect(avecBus.length).toBeGreaterThan(0)
   })
 })

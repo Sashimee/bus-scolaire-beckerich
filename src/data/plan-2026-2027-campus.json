@@ -146,6 +146,7 @@
   "lignes": [
     {
       "id": "aller-1",
+      "bus": "bus-1",
       "nom": "Aller — Bus 1",
       "direction": "vers-ecole",
       "dessert": ["noerdange-ecole", "elvange-ecole", "beckerich-campus", "beckerich-ecole"],
@@ -192,6 +193,7 @@
 
     {
       "id": "aller-2",
+      "bus": "bus-2",
       "nom": "Aller — Bus 2",
       "direction": "vers-ecole",
       "dessert": ["beckerich-ecole", "beckerich-campus", "elvange-ecole", "noerdange-ecole"],
@@ -239,6 +241,7 @@
 
     {
       "id": "aller-3",
+      "bus": "bus-3",
       "nom": "Aller — Bus 3",
       "$commentaire": "La brochure ne donne pas de tableau pour ce bus, seulement un texte (p. 10). La réserve est posée sur les arrêts d'Elvange et de Noerdange et non sur la ligne : jusqu'au campus, le bus prend « les écoliers » sans distinction.",
       "direction": "vers-ecole",
@@ -301,6 +304,7 @@
 
     {
       "id": "retour-1",
+      "bus": "bus-1",
       "nom": "Retour — Bus 1",
       "direction": "vers-domicile",
       "services": [
@@ -355,6 +359,7 @@
 
     {
       "id": "retour-2",
+      "bus": "bus-2",
       "nom": "Retour — Bus 2",
       "direction": "vers-domicile",
       "services": [
@@ -401,6 +406,7 @@
 
     {
       "id": "retour-3",
+      "bus": "bus-3",
       "nom": "Retour — Bus 3",
       "$commentaire": "Le tableau imprime les deux colonnes comme si les deux courses roulaient chaque jour ; le texte au-dessus restreint les jours (p. 12), et c'est lui qui fait foi. Les lundis, mercredis et vendredis à midi, Levelange et Oberpallen restent desservis par le retour 1.",
       "direction": "vers-domicile",

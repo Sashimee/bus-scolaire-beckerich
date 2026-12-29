@@ -28,6 +28,7 @@ export interface Probleme {
 
 const PERIODES = ['matin', 'midi', 'apres-midi', 'soir']
 const DIRECTIONS = ['vers-ecole', 'vers-domicile', 'vers-dillendapp']
+const BUS = /^bus-[1-9]\d*$/
 
 const estObjet = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -259,6 +260,15 @@ export function validerPlan(brut: unknown): Probleme[] {
     }
     if (!DIRECTIONS.includes(ligneBrute.direction as string)) {
       erreur(ou1, `Direction inconnue : « ${String(ligneBrute.direction)} ».`)
+    }
+
+    // Absent n'est jamais une erreur : un plan publié ou mis en cache avant ce champ
+    // serait rejeté en silence, et la commune ne pourrait plus publier.
+    if (
+      ligneBrute.bus !== undefined &&
+      !(typeof ligneBrute.bus === 'string' && BUS.test(ligneBrute.bus))
+    ) {
+      erreur(ou1, `Bus mal formé : « ${String(ligneBrute.bus)} ». Attendu bus-1, bus-2… ou rien.`)
     }
 
     if (estObjet(ligneBrute.reserve) && Array.isArray(ligneBrute.reserve.cycles)) {

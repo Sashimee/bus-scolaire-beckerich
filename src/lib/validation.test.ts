@@ -332,3 +332,25 @@ describe('marche à pied vers l’école', () => {
     expect(erreurs(avec(minutes)).some((x) => x.ou.includes('ecoleAPiedMaxMinutes'))).toBe(true)
   })
 })
+
+describe('champ `bus` des lignes', () => {
+  const sansBus = (plan: Plan): Plan => ({
+    ...plan,
+    lignes: plan.lignes.map(({ bus: _, ...ligne }) => ligne),
+  })
+
+  it.each([planReel, planCampus] as unknown as Plan[])(
+    'un plan sans aucun `bus` reste publiable (%#)',
+    (plan) => {
+      expect(erreurs(sansBus(plan))).toEqual([])
+    },
+  )
+
+  it.each(['bus1', 'bus-0', 'Bus-1', '', 1, null])('refuse un `bus` mal formé : %s', (bus) => {
+    const plan = planCampus as unknown as Plan
+    const lignes = plan.lignes.map((l, i) => (i ? l : { ...l, bus }))
+    expect(erreurs({ ...plan, lignes }).map((e) => e.message)).toEqual([
+      expect.stringContaining('Bus mal formé'),
+    ])
+  })
+})
