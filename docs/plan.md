@@ -3788,9 +3788,14 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     préférence ou des clés : il est écarté de la liste, et la réponse le dit.
     *(révisé, familles R1)* `bus_vus_le` vaut `current_date` si la liste **retenue** est
     non vide, `null` sinon : un envoi dont tous les bus sont inconnus ne doit pas buter
-    sur l'invariant `abonnement_bus_vus_le` et faire échouer la préférence avec lui ;
-  - (c) la réponse est `{ ok, preference, bus }`, `bus` étant la liste retenue. Le client
-    la compare à la sienne et la renvoie si elle diffère ;
+    sur l'invariant `abonnement_bus_vus_le` et faire échouer la préférence avec lui.
+    *(révisé, portes de T21)* Une liste non vide dont **aucun** bus n'est connu laisse la
+    liste enregistrée inchangée : c'est le signe d'un plan publié sans `bus`, pas d'un
+    retrait ;
+  - (c) *(révisé, portes de T21)* la réponse est `{ ok, preference }`, plus `bus`, la
+    liste retenue de l'envoi, **seulement si le corps portait une liste**. Rendre la liste
+    enregistrée à un corps sans `bus` la donnerait à quiconque détient le endpoint, ce que
+    le § 1 interdit. Le client compare la réponse à son envoi et le renvoie s'ils diffèrent ;
   - (d) interrupteur allumé, le réabonnement après rotation de clé envoie la liste dans
     le même appel.
 - `signale_le` et `mis_a_jour_le` restent en base pour l'onglet de la commune ;
@@ -3869,7 +3874,12 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - le réabonnement après rotation de clé, interrupteur allumé, renvoie `bus` : un test
     le constate ;
   - `changerPreference` n'envoie pas `bus` (a) ; le client renvoie sa liste quand la
-    réponse en diffère (c) ;
+    réponse à un envoi qui la portait en diffère (c) ;
+  - *(révisé, portes de T21)* un envoi de liste ou un retrait n'est tenu pour accepté que
+    si la réponse contient un tableau `bus` : une image d'avant 006 répond `ok` sans ce
+    champ et n'a rien retiré. Sinon `retards-retrait` reste posée ;
+  - *(révisé, portes de T21)* un service sans heure au terminus n'offre pas de
+    signalement : le serveur n'en accepte pas ;
   - la liste repart à la première ouverture sous un nouveau plan (§ 7).
 - **T23**, page Limites et texte de confidentialité. Ils disent :
   - le responsable du traitement et un contact ;
@@ -3879,6 +3889,8 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - que l'IP est vue à l'abonnement et au signalement ;
   - les durées : 14 jours pour les signalements, 60 jours pour une liste sans nouvelles,
     les journaux de Traefik et les sauvegardes (§ 5) ;
+  - *(révisé, portes de T21)* que ces 60 jours sont plus courts que les vacances d'été :
+    il faut rouvrir l'application à la rentrée pour retrouver les alertes de retard ;
   - ce que la liste de bus laisse deviner : le secteur d'habitation (les villages de
     chaque bus), et parfois le nombre d'enfants et des cycles *(révisé, A)* ;
   - ce que les services de push apprennent ;
@@ -3897,7 +3909,8 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
 
    *(révisé)* **La liste de bus laisse deviner le secteur d'habitation** (A), et parfois
    le nombre d'enfants et leurs cycles. Ce point seul justifie l'accord explicite d'Alex
-   **avant que T21 commence**.
+   ~~avant que T21 commence~~ **avant T25** *(décidé par l'agent, #32)* : rien n'est
+   collecté tant que la série n'est pas en production.
 2. **lb et pt** du libellé et des notifications : à relire par un locuteur.
 3. **Numéros de bus réutilisés d'un plan à l'autre** : `bus-1` du plan 2025/2026 et
    `bus-1` du campus ne passent pas par les mêmes arrêts. Une liste envoyée sous l'ancien
@@ -3922,7 +3935,7 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
    touchent aucun code, elles ne le présupposent pas.
 9. **Journal d'accès de Traefik sur la VPS** *(révisé)* : non constaté. Il faut savoir
    s'il est actif, quels champs il garde et combien de temps. **Alex le vérifie dans la
-   configuration Traefik de Dokploy avant T21**. Sans cela, la décision du § 5 n'est
+   configuration Traefik de Dokploy ~~avant T21~~ avant T25** *(décidé par l'agent, #32)*. Sans cela, la décision du § 5 n'est
    qu'écrite. *(révisé, H)* Au même moment, Alex vérifie aussi :
    - que PostgreSQL a `log_statement = none`. Sinon, l'`insert` d'une voix ou d'un
      compteur écrirait `endpoint_hash` et le service dans le journal de la base ;
@@ -3934,6 +3947,14 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     `debit`, et ce qu'une restauration perd (les états des rappels : un rappel peut
     repartir) *(révisé, D)* sont des exigences pour T03. T03 n'en a encore rien écrit, et rien n'a été
     vérifié.
+
+11. **Un signalement compté se voit** *(portes de T21)* : la réponse 202 ne dit rien, mais
+    `GET /retards` change après une voix acceptée. Qui détient un endpoint peut donc
+    éprouver un service pendant sa fenêtre, au prix d'un signalement public et des plafonds
+    du § 1. « Sans effet visible » ne vaut que pour les signalements qui ne comptent pas.
+12. **Le plan publié en production** *(portes de T21)* : à vérifier avant T25, s'il y en a
+    un, qu'il porte `bus`. La recette de retour arrière de 006 reste à écrire dans
+    `docs/deploiement.md` (T25).
 
 ### Règle de mise en production pour toute cette série
 

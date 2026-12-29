@@ -77,10 +77,11 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   serveur 17. Non éprouvé : saut du dump au démarrage, purge dans le conteneur, montage
   Dokploy, couple 17/17 en prod. #93 → #95 (4385ab0), close au passage vers `main`. #23 reste
   ouverte pour les étapes de prod.
-- **En cours (2026-12-29)** : T21 (#32), agent `developpeur-serveur` sur
-  `feat/32-serveur-retards` ; ensuite les trois portes (auditeur-serveur,
-  gardien-donnees-familles, gardien-vie-privee), puis PR vers `dev`. La réserve 9 conditionne
-  désormais T25, pas T21 (décision de l'agent, #32). #97 fait (#106), #30 close.
+- **En cours (2026-12-29)** : T21 (#32) sur `feat/32-serveur-retards` (38f6d5c). Portes :
+  auditeur-serveur FAIL, gardien-vie-privee FAIL, gardien-donnees-familles PASS ;
+  `developpeur-serveur` corrige sur la même branche (liste dans le commentaire de #32).
+  Ensuite : contre-visite des deux portes en FAIL, PR, fusion dans `dev`. Réserves 1 et 9
+  conditionnent T25 (décision de l'agent). #97 fait (#106), #30 close.
 - **Next** : #65 m3 (après T21, mêmes fichiers serveur), T22 (#33), #69 point 2 (avec R82).
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
@@ -113,7 +114,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - Waiting on Alex (avant T25) : réserve 9 de `docs/plan.md` — constater sur la VPS que
   ni Traefik, ni PostgreSQL (`log_statement = none`), ni la rotation des journaux Docker
   du conteneur API ne gardent les corps ou adresses des requêtes `/retards`.
-- Waiting on Alex (avant T23) : accepter que la liste de bus d'un abonnement laisse
+- Waiting on Alex (avant T25) : accepter que la liste de bus d'un abonnement laisse
   deviner qu'un foyer a des enfants scolarisés et, pour certains bus, son village
   (décidé par l'agent, R84).
 - Les heures intermédiaires de l'aller bus 3 ne sont pas publiées : incertitude déclarée,
