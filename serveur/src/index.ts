@@ -26,6 +26,7 @@ import { monterEdition } from './routes/edition.ts'
 import { monterMesure } from './routes/mesure.ts'
 import { monterRetards } from './routes/retards.ts'
 import { attendreEnvoisRetards } from './envois-retards.ts'
+import { arreterProprement } from './arret.ts'
 import { demarrerPlanificateur } from './planificateur.ts'
 import { baseConfiguree, fermerBase, migrer } from './stockage/client.ts'
 
@@ -130,9 +131,11 @@ async function demarrer(): Promise<void> {
   const arreter = (signal: string) => async () => {
     console.log(`${signal} reçu : arrêt.`)
     arreterPlanificateur()
-    serveur.close()
-    await attendreEnvoisRetards()
-    await fermerBase()
+    await arreterProprement({
+      fermerServeur: () => new Promise((resolve) => serveur.close(() => resolve())),
+      viderEnvois: attendreEnvoisRetards,
+      fermerBase,
+    })
     process.exit(0)
   }
   process.on('SIGTERM', arreter('SIGTERM'))

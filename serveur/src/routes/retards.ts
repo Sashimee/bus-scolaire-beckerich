@@ -6,10 +6,10 @@
  * lire la liste de bus d'un foyer, service par service.
  */
 import type { Context, Hono } from 'hono'
-import { corpsJson, ipDeLaRequete } from '../http.ts'
+import { corpsJson, ipDeLaRequete, reseauDeLIp } from '../http.ts'
 import { empreinte, empreinteSecrete } from '../crypto.ts'
 import { momentLocal } from '../rappels.js'
-import { envoyerRetard, heureLocale } from '../envois-retards.ts'
+import { enArrierePlan, envoyerRetard, heureLocale } from '../envois-retards.ts'
 import { serviceSignalable } from '../service-retard.ts'
 import { baseConfiguree } from '../stockage/client.ts'
 import { debitDepasse } from '../stockage/debit.ts'
@@ -31,6 +31,8 @@ const PAR_IP_FENETRE_S = 3600
 const PAR_JOUR_MAX = 6
 const PAR_SERVICE_MAX = 3
 
+const aLaMinute = (d: Date) => new Date(Math.floor(d.getTime() / 60_000) * 60_000)
+
 const tropDeSignalements = (c: Context) => c.json({ erreur: 'trop-de-signalements' }, 429)
 
 async function signaler(c: Context, maintenant: Date) {
@@ -40,7 +42,7 @@ async function signaler(c: Context, maintenant: Date) {
   const { iso: jour, minutes: depuisMinuit } = momentLocal(maintenant)
 
   // L'adresse d'abord : des endpoints inventés rempliraient sinon `debit` sans borne.
-  const ip = ipDeLaRequete(c.req.raw.headers)
+  const ip = reseauDeLIp(ipDeLaRequete(c.req.raw.headers))
   const cleIp = await empreinteSecrete(secret, `retard:${ip}${jour}`)
   if (await debitDepasse(cleIp, PAR_IP_MAX, PAR_IP_FENETRE_S)) return tropDeSignalements(c)
 
@@ -71,30 +73,43 @@ async function signaler(c: Context, maintenant: Date) {
     return tropDeSignalements(c)
   }
 
+  enArrierePlan(service, () =>
+    compter({ hash, service, minutes: minutes as number, jour, maintenant }),
+  )
+  return c.json({ recu: true }, 202)
+}
+
+/** La voix compte si l'abonnement est inscrit sur le bus d'un service signalable. */
+async function compter(v: {
+  hash: string
+  service: string
+  minutes: number
+  jour: string
+  maintenant: Date
+}): Promise<void> {
+  const { hash, service, minutes, jour, maintenant } = v
   const inscrit = await lireInscrit(hash)
   const ouvert = await serviceSignalable(service, maintenant)
-  if (inscrit && ouvert && inscrit.bus.includes(ouvert.bus)) {
-    const aNotifier = await enregistrerVoix({
-      service,
-      jour,
-      minutes: minutes as number,
-      hash,
-      abonneDepuis: inscrit.creeLe,
-      maintenant,
-      expireLe: ouvert.expireLe,
-    })
-    if (aNotifier) {
-      envoyerRetard({
-        service,
-        jour,
-        minutes: minutes as number,
-        a: maintenant,
-        ttlS: Math.floor((ouvert.expireLe.getTime() - maintenant.getTime()) / 1000),
-        retrait: false,
-      })
-    }
-  }
-  return c.json({ recu: true }, 202)
+  if (!inscrit || !ouvert || !inscrit.bus.includes(ouvert.bus)) return
+
+  const aNotifier = await enregistrerVoix({
+    service,
+    jour,
+    minutes,
+    hash,
+    abonneDepuis: inscrit.creeLe,
+    maintenant,
+    expireLe: ouvert.expireLe,
+  })
+  if (!aNotifier) return
+  envoyerRetard({
+    service,
+    jour,
+    minutes,
+    a: maintenant,
+    ttlS: Math.floor((ouvert.expireLe.getTime() - maintenant.getTime()) / 1000),
+    retrait: false,
+  })
 }
 
 /**
@@ -124,6 +139,9 @@ async function listerPourLaCommune(c: Context, maintenant: Date) {
   return c.json({
     retards: gardes.map((s) => ({
       ...s,
+      // À la minute, comme pour le public : la seconde désignerait un parent.
+      signale_le: aLaMinute(s.signale_le),
+      mis_a_jour_le: aLaMinute(s.mis_a_jour_le),
       statut: s.annule_le ? 'annule' : s.expire_le > maintenant ? 'actif' : 'termine',
     })),
   })
@@ -142,7 +160,6 @@ async function retirer(c: Context, maintenant: Date) {
   const jour = momentLocal(maintenant).iso
   const retire = await annulerSignalement(service, jour, maintenant, r.compte.nom)
   if (!retire) return c.json({ erreur: 'retard-inconnu-ou-termine' }, 404)
-  await journaliser(r.compte, 'retard-annule', `${service} ${jour}`)
 
   if (retire.notifications > 0) {
     envoyerRetard({
@@ -154,6 +171,8 @@ async function retirer(c: Context, maintenant: Date) {
       retrait: true,
     })
   }
+  // Après la mise en file : un journal en panne ne doit pas faire perdre la correction.
+  await journaliser(r.compte, 'retard-annule', `${service} ${jour}`)
   return c.json({ ok: true })
 }
 

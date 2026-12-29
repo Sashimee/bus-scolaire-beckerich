@@ -15,6 +15,19 @@ const ANCIENNETE_QUI_NOTIFIE_MS = 24 * 3_600_000
 
 const prefixeVoix = (service: string, jour: string) => `retard:${service}:${jour}:`
 
+/** Voix et retrait passent l'un après l'autre : sans cela une voix modifie et annonce un retrait. */
+async function verrouiller(tx: Sql, service: string, jour: string): Promise<void> {
+  await tx`select pg_advisory_xact_lock(hashtext(${prefixeVoix(service, jour)}))`
+}
+
+export async function estAnnule(service: string, jour: string, db: Sql = base()): Promise<boolean> {
+  const [l] = await db`
+    select 1 from signalement_retard
+    where service = ${service} and jour = ${jour} and annule_le is not null
+  `
+  return Boolean(l)
+}
+
 export async function effacerTraces(hash: string, db: Sql = base()): Promise<void> {
   await db`delete from ephemere where cle like ${'retard:%:' + hash}`
   await db`delete from debit where ip_hash like ${'retard-service:%:' + hash}`
@@ -50,7 +63,7 @@ export interface Voix {
 export async function enregistrerVoix(v: Voix, db: Sql = base()): Promise<boolean> {
   return db.begin(async (tx) => {
     const sql = tx as unknown as Sql
-    await sql`select pg_advisory_xact_lock(hashtext(${prefixeVoix(v.service, v.jour)}))`
+    await verrouiller(sql, v.service, v.jour)
     const [connu] = await sql`
       select annule_le, notifications, minutes_notifiees from signalement_retard
       where service = ${v.service} and jour = ${v.jour}
@@ -164,13 +177,17 @@ export async function annulerSignalement(
   par: string,
   db: Sql = base(),
 ): Promise<Signalement | null> {
-  const [retire] = await db<Signalement[]>`
-    update signalement_retard set annule_le = ${maintenant}, annule_par = ${par}
-     where service = ${service} and jour = ${jour}
-       and expire_le > ${maintenant} and annule_le is null
-    returning ${colonnes(db)}
-  `
-  return retire ?? null
+  return db.begin(async (tx) => {
+    const sql = tx as unknown as Sql
+    await verrouiller(sql, service, jour)
+    const [retire] = await sql<Signalement[]>`
+      update signalement_retard set annule_le = ${maintenant}, annule_par = ${par}
+       where service = ${service} and jour = ${jour}
+         and expire_le > ${maintenant} and annule_le is null
+      returning ${colonnes(sql)}
+    `
+    return retire ?? null
+  }) as Promise<Signalement | null>
 }
 
 export async function purgerSignalements(db: Sql = base()): Promise<number> {

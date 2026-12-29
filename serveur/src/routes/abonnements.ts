@@ -38,12 +38,15 @@ export function monterAbonnements(app: Hono, horloge: () => Date): void {
 
     // Un identifiant inconnu est écarté, jamais refusé : la préférence et les clés doivent
     // passer quoi qu'il arrive. La réponse dit ce qui est retenu.
+    // Seul un `[]` explicite retire : une liste dont rien n'est reconnu ne touche à rien.
+    const demandes = Array.isArray(abonnement.bus) ? (abonnement.bus as unknown[]) : undefined
     let bus: string[] | undefined
-    if (Array.isArray(abonnement.bus)) {
+    if (demandes) {
       const connus = await busConnus(momentLocal(horloge()).iso)
-      bus = [...new Set(abonnement.bus as unknown[])]
+      const reconnus = [...new Set(demandes)]
         .filter((b): b is string => connus.includes(b as string))
         .sort()
+      if (reconnus.length || !demandes.length) bus = reconnus
     }
 
     const retenus = await stock.enregistrer(
@@ -53,7 +56,9 @@ export function monterAbonnements(app: Hono, horloge: () => Date): void {
       undefined,
       bus,
     )
-    return c.json({ ok: true, preference, bus: retenus })
+    // La liste ne se lit pas : sans `bus` dans la demande, la réponse n'en porte aucun.
+    if (!demandes) return c.json({ ok: true, preference })
+    return c.json({ ok: true, preference, bus: bus ? retenus : [] })
   })
 
   app.post('/desabonner', async (c) => {

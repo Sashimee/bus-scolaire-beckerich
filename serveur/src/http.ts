@@ -1,6 +1,7 @@
 /**
  * Outils HTTP partagés : CORS, lecture de corps JSON, adresse du client.
  */
+import { isIPv6 } from 'node:net'
 import type { Context } from 'hono'
 
 export const originesPermises = (): string[] =>
@@ -60,6 +61,30 @@ export function ipDeLaRequete(entetes: Headers, pair?: string): string {
     if (adresse) return adresse
   }
   return pair || 'inconnue'
+}
+
+/**
+ * L'unité qu'un plafond par adresse doit compter : un foyer dispose d'un /64 IPv6 entier et
+ * changerait d'adresse à volonté. Une IPv4 mappée (`::ffff:`) reste son IPv4, sans quoi
+ * toutes partageraient le même /64.
+ */
+export function reseauDeLIp(ip: string): string {
+  const nue = ip.split('%')[0]
+  if (!isIPv6(nue)) return ip
+  // `URL` rend la forme canonique : hexadécimale, avec au plus un « :: ».
+  const [tete, queue] = new URL(`http://[${nue}]`).hostname.slice(1, -1).split('::')
+  const groupes = tete ? tete.split(':') : []
+  if (queue !== undefined) {
+    const fin = queue ? queue.split(':') : []
+    groupes.push(...Array(8 - groupes.length - fin.length).fill('0'), ...fin)
+  }
+  if (groupes.slice(0, 5).every((g) => g === '0') && groupes[5] === 'ffff') {
+    return groupes
+      .slice(6)
+      .flatMap((g) => [parseInt(g, 16) >> 8, parseInt(g, 16) & 255])
+      .join('.')
+  }
+  return `${groupes.slice(0, 4).join(':')}::/64`
 }
 
 /**

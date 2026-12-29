@@ -3,7 +3,7 @@
  *
  * Le bus se lit dans le champ `bus` de la ligne, jamais dans un identifiant.
  */
-import { plansConnus } from '../../src/lib/donnees.ts'
+import { planAu, plansConnus } from '../../src/lib/donnees.ts'
 import { depuisIso, etatDuJour, jourDeSemaine } from '../../src/lib/calendrier.ts'
 import type { Ligne, Plan, Service } from '../../src/lib/types.ts'
 import { planEnVigueur } from './rappels-envoi.ts'
@@ -17,11 +17,14 @@ const SUITE_MIN = 45
 /** Les perturbations de la commune qui ferment un service : son information prime. */
 const TYPES_QUI_FERMENT = ['annulation', 'arret-deplace']
 
-/** Les bus des plans en vigueur ou à venir : les seuls auxquels on puisse s'inscrire. */
+/**
+ * Les bus des plans en vigueur ou à venir : les seuls auxquels on puisse s'inscrire. Celui du
+ * paquet compte aussi : un plan publié sans `bus` refuserait sinon toute inscription.
+ */
 export async function busConnus(jour: string): Promise<string[]> {
   const publie = (await lireDocument('horaires'))?.contenu as Plan | undefined
   const aVenir = [...plansConnus(), ...(publie ? [publie] : [])].filter((p) => p.valideDu > jour)
-  const plans = [await planEnVigueur(jour), ...aVenir]
+  const plans = [await planEnVigueur(jour), planAu(jour), ...aVenir]
   return [...new Set(plans.flatMap((p) => p.lignes.flatMap((l) => (l.bus ? [l.bus] : []))))].sort()
 }
 

@@ -210,6 +210,19 @@ describe.skipIf(!avecBase)('migration 006 et inscription aux retards', () => {
       await expect(vieille`update abonnement set bus = '["bus-1"]'`).rejects.toThrow(
         /abonnement_bus_vus_le/,
       )
+
+      // Les requêtes de l'ancienne image sur une ligne à liste pleine, après un retour arrière.
+      await vieille`update abonnement set bus = '["bus-1"]', bus_vus_le = current_date`
+      await vieille`
+        insert into abonnement (endpoint_hash, endpoint, cles, preference)
+        values ('ancien', 'ancien', '{}', 'urgences')
+        on conflict (endpoint_hash) do update
+          set endpoint = excluded.endpoint, cles = excluded.cles, preference = excluded.preference
+      `
+      expect(
+        await vieille`select preference, bus from abonnement where endpoint_hash = 'ancien'`,
+      ).toEqual([{ preference: 'urgences', bus: ['bus-1'] }])
+      expect((await vieille`delete from abonnement where endpoint_hash = 'ancien'`).count).toBe(1)
     } finally {
       await vieille.unsafe(`drop schema if exists ${nom} cascade`)
       await vieille.end({ timeout: 5 })

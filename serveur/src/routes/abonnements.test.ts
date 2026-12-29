@@ -96,7 +96,7 @@ describe.skipIf(!avecBase)('inscription aux retards', () => {
       body: JSON.stringify({ endpoint: ENDPOINT, keys: {}, ...corps }),
     })
     expect(rep.status).toBe(200)
-    return (await rep.json()) as { preference: string; bus: string[] }
+    return (await rep.json()) as { preference: string; bus?: string[] }
   }
   const ligne = async () =>
     (await db`select preference, bus, bus_vus_le = current_date as vu, bus_vus_le from abonnement`)[0]
@@ -105,7 +105,7 @@ describe.skipIf(!avecBase)('inscription aux retards', () => {
     await envoyer({ bus: ['bus-1'] })
     await db`update abonnement set bus_vus_le = current_date - 12`
     const avant = await ligne()
-    expect(await envoyer({ preference: 'urgences' })).toMatchObject({ bus: ['bus-1'] })
+    expect(await envoyer({ preference: 'urgences' })).toEqual({ ok: true, preference: 'urgences' })
     expect(await ligne()).toEqual({ ...avant, preference: 'urgences' })
   })
 
@@ -113,6 +113,13 @@ describe.skipIf(!avecBase)('inscription aux retards', () => {
     const rep = await envoyer({ preference: 'urgences', bus: ['bus-9', 'bus-2', 'bus-2', 7] })
     expect(rep).toEqual({ ok: true, preference: 'urgences', bus: ['bus-2'] })
     expect(await ligne()).toMatchObject({ preference: 'urgences', bus: ['bus-2'], vu: true })
+  })
+
+  it('ne rend aucune liste à qui n’en envoie pas, même avec des clés valides', async () => {
+    await envoyer({ bus: ['bus-1'] })
+    const keys = { p256dh: 'BCl0'.repeat(20), auth: 'aaaaaaaaaaaaaaaaaaaaaa' }
+    expect(await envoyer({ keys })).not.toHaveProperty('bus')
+    expect(await envoyer({ keys, bus: 'bus-1' })).not.toHaveProperty('bus')
   })
 
   it('`bus: []` vide la liste et efface la date', async () => {

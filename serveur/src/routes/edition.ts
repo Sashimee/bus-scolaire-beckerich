@@ -314,12 +314,16 @@ async function mesures(c: Context) {
  * Le compte des abonnements aux notifications. Lisible par toute session connectée,
  * comme le journal et la fréquentation : savoir combien de téléphones sont abonnés n'est
  * pas un droit d'édition, et aucun point de terminaison ne sort d'ici — que des agrégats.
+ * Seules les tranches par bus exigent `perturbations`.
  */
 async function abonnes(c: Context) {
   const r = await exigerSession(c)
   if ('refus' in r) return r.refus
+  const resume = await resumeAbonnements()
+  // Le détail par bus n'intéresse que qui traite les retards.
+  if (!r.compte.capacites.includes('perturbations')) return c.json(resume)
   const bus = await busConnus(momentLocal(new Date()).iso)
-  return c.json({ ...(await resumeAbonnements()), parBus: await tranchesParBus(bus) })
+  return c.json({ ...resume, parBus: await tranchesParBus(bus) })
 }
 
 export function monterEdition(app: Hono): void {

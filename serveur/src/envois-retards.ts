@@ -10,7 +10,7 @@ import { envoyer } from './envois.ts'
 import { momentLocal } from './rappels.js'
 import { textesRetard } from './textes-retards.ts'
 import { trouverService } from './service-retard.ts'
-import { destinataires } from './stockage/retards.ts'
+import { destinataires, estAnnule } from './stockage/retards.ts'
 
 const TTL_MIN_S = 5 * 60
 
@@ -36,6 +36,8 @@ async function partir(e: EnvoiRetard): Promise<void> {
     console.log(`retard ${e.service} ${e.jour} : service absent du plan, aucun envoi`)
     return
   }
+  // Une annonce encore en file quand la commune retire remplacerait la correction.
+  if (!e.retrait && (await estAnnule(e.service, e.jour))) return
   const textes = textesRetard({
     nom: trouve.ligne.nom,
     bus: trouve.bus,
@@ -87,6 +89,22 @@ export function envoyerRetard(e: EnvoiRetard): void {
   files.set(cle, suite)
 }
 
+const travaux = new Set<Promise<void>>()
+
+/**
+ * Ce qui suit la réponse d'un signalement. La durée de la réponse ne dit ainsi pas si la voix
+ * a compté. Suivi ici pour que l'arrêt du serveur l'attende.
+ */
+export function enArrierePlan(service: string, travail: () => Promise<void>): void {
+  const suivi: Promise<void> = travail()
+    .catch((erreur) =>
+      console.log(`retard ${service} : signalement non traité (${(erreur as Error).name})`),
+    )
+    .finally(() => travaux.delete(suivi))
+  travaux.add(suivi)
+}
+
 export async function attendreEnvoisRetards(): Promise<void> {
-  await Promise.all(files.values())
+  // En boucle : un travail terminé peut avoir mis un envoi en file.
+  while (travaux.size || files.size) await Promise.all([...travaux, ...files.values()])
 }

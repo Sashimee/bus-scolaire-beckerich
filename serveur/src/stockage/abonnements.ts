@@ -127,7 +127,9 @@ export async function perimerListes(db: Sql = base()): Promise<number> {
 
 /**
  * Les inscrits aux retards par bus, par tranches de 5 : un compte exact dirait à la commune
- * quel bus prennent un ou deux foyers qu'elle connaît.
+ * quel bus prennent un ou deux foyers qu'elle connaît. Seuls comptent les abonnements qui ont
+ * déjà reçu quelque chose : des endpoints inventés feraient sinon bouger une tranche à volonté.
+ * Le sous-comptage est assumé.
  */
 export async function tranchesParBus(
   bus: string[],
@@ -136,6 +138,7 @@ export async function tranchesParBus(
   const lignes = await db`
     select b, count(*)::int as n
     from abonnement, jsonb_array_elements_text(bus) as b
+    where dernier_succes is not null
     group by b
   `
   const comptes = new Map(lignes.map((l) => [l.b as string, l.n as number]))

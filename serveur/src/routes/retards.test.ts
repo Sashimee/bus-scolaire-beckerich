@@ -2,7 +2,7 @@
  * Les retards signalés, contre la vraie application Hono et une vraie base, sur le plan
  * campus 2027. L'horloge est injectée : aucune fenêtre n'est attendue.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import postgres from 'postgres'
 import planCampus from '../../../src/data/plan-2026-2027-campus.json'
 
@@ -96,13 +96,20 @@ const requete = (
   })
 
 let adresse = 0
-const signaler = (nom: string, service = 'aller-1-matin', minutes = 10, ip?: string) =>
+const poster = (nom: string, service = 'aller-1-matin', minutes = 10, ip?: string) =>
   requete(
     'POST',
     '/retards',
     { endpoint: url(nom), service, minutes },
     { 'X-Forwarded-For': ip ?? `198.51.${Math.floor(++adresse / 250)}.${adresse % 250}` },
   )
+
+/** Signale puis attend ce qui suit la réponse : la voix et ses envois. */
+const signaler = async (...args: Parameters<typeof poster>) => {
+  const rep = await poster(...args)
+  await attendreEnvois()
+  return rep
+}
 
 const lireRetards = async (requeteur = '') =>
   ((await (await requete('GET', `/retards${requeteur}`)).json()) as any).retards
@@ -417,6 +424,7 @@ describe.skipIf(!avecBase)('retrait de l’inscription', () => {
   ])('efface les voix et les compteurs par service (%s)', async (_, retirer) => {
     await stock.enregistrer(WNS, await clesAbonne(), 'tout', undefined, ['bus-1'])
     await requete('POST', '/retards', { endpoint: WNS, service: 'aller-1-matin', minutes: 10 })
+    await attendreEnvois()
     expect(await db`select 1 from ephemere`).toHaveLength(1)
 
     expect((await retirer()).status).toBe(200)
@@ -512,6 +520,9 @@ describe.skipIf(!avecBase)('la commune', () => {
   it('voit les retards sans aucune empreinte, et les inscrits par tranches de cinq', async () => {
     for (let i = 0; i < 6; i++) await inscrire(`p${i}`)
     await inscrire('seul', ['bus-2'])
+    await db`update abonnement set dernier_succes = now()`
+    // Jamais rien reçu : des endpoints inventés ne doivent pas faire bouger la tranche.
+    for (let i = 0; i < 5; i++) await inscrire(`muet${i}`)
     espionnerPush()
     await signaler('p0')
     const jeton = await agent(['perturbations'])
@@ -552,5 +563,292 @@ describe.skipIf(!avecBase)('balayage', () => {
     `
     await balayer()
     expect((await signalements()).map((s) => s.service)).toEqual(['recent'])
+  })
+})
+
+/** Tient le verrou d'un service, pour placer une écriture concurrente sans compter sur le temps. */
+async function tenirVerrou(service: string) {
+  const cle = `retard:${service}:2027-01-11:`
+  const tenu = await db.reserve()
+  await tenu`begin`
+  await tenu`select pg_advisory_xact_lock(hashtext(${cle}))`
+  let pris = true
+  const lacher = async () => {
+    if (!pris) return
+    pris = false
+    await tenu`commit`
+    tenu.release()
+  }
+  // Un test qui échoue avant de lâcher bloquerait tous les suivants.
+  onTestFinished(lacher)
+  return {
+    attendu: () =>
+      vi.waitFor(async () => {
+        const [l] = await db`
+          select 1 from pg_locks
+          where locktype = 'advisory' and not granted
+            and objid = (hashtext(${cle})::bigint & 4294967295)::oid
+        `
+        expect(l).toBeDefined()
+      }),
+    lacher,
+  }
+}
+
+/** Un service de push qui ne répond que quand on le lui dit. */
+function retenirPush(retenu: string) {
+  const appels: string[] = []
+  const finis: string[] = []
+  let lacher!: () => void
+  const porte = new Promise<void>((r) => (lacher = r))
+  // Un test qui échoue avant de lâcher laisserait un envoi en file pour tous les suivants.
+  onTestFinished(() => lacher())
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (entree: any) => {
+    const cible = String(entree)
+    appels.push(cible)
+    if (cible === retenu && appels.filter((a) => a === retenu).length === 1) await porte
+    finis.push(cible)
+    return new Response('', { status: 201 })
+  })
+  return { appels, finis, lacher }
+}
+
+describe.skipIf(!avecBase)('écritures concurrentes', () => {
+  it('huit voix à la fois font huit voix et une seule notification', async () => {
+    const noms = Array.from({ length: 8 }, (_, i) => `v${i}`)
+    for (const n of [...noms, 'temoin']) await inscrire(n)
+    espionnerPush()
+    const envoyer = vi.spyOn(await import('../envois.ts'), 'envoyer')
+    await Promise.all(noms.map((n) => poster(n)))
+    await attendreEnvois()
+    expect((await signalements())[0]).toMatchObject({ voix: 8, notifications: 1 })
+    expect(envoyer).toHaveBeenCalledTimes(1)
+  })
+
+  it('le retrait attend la voix en cours', async () => {
+    await inscrire('a')
+    await signaler('a')
+    const jeton = await agent(['perturbations'])
+    const verrou = await tenirVerrou('aller-1-matin')
+    const retrait = requete('DELETE', '/edition/retards/aller-1-matin', undefined, jeton)
+    const issue = await Promise.race([
+      retrait.then(() => 'passé sans attendre'),
+      verrou.attendu().then(
+        () => 'attend',
+        () => 'jamais mis en attente',
+      ),
+    ])
+    await verrou.lacher()
+    expect(issue).toBe('attend')
+    expect((await retrait).status).toBe(200)
+  })
+
+  it('une annonce encore en file au retrait ne part pas', async () => {
+    await inscrire('neuf', ['bus-1'], { jeune: true })
+    await inscrire('b')
+    const appels = espionnerPush()
+    await signaler('neuf')
+    const jeton = await agent(['perturbations'])
+    await requete('DELETE', '/edition/retards/aller-1-matin', undefined, jeton)
+    const { envoyerRetard } = await import('../envois-retards.ts')
+    envoyerRetard({
+      service: 'aller-1-matin',
+      jour: '2027-01-11',
+      minutes: 10,
+      a: maintenant,
+      ttlS: 600,
+      retrait: false,
+    })
+    await attendreEnvois()
+    expect(appels).toHaveLength(0)
+  })
+
+  it('la correction attend que l’annonce soit partie', async () => {
+    await inscrire('a')
+    await inscrire('temoin')
+    await inscrire('canari', ['bus-2'])
+    await inscrire('canari2', ['bus-2'])
+    const push = retenirPush(url('temoin'))
+    await poster('a')
+    await vi.waitFor(() => expect(push.appels).toEqual([url('temoin')]))
+    const jeton = await agent(['perturbations'])
+    await requete('DELETE', '/edition/retards/aller-1-matin', undefined, jeton)
+    // Un autre service passe par la même base et le même push, hors de cette file : quand il
+    // est parti, une correction qui n'attendrait pas le serait aussi.
+    await poster('canari', 'aller-2-matin')
+    await vi.waitFor(() => expect(push.finis).toContain(url('canari2')))
+    expect(push.appels).toEqual([url('temoin'), url('canari2')])
+    push.lacher()
+    await attendreEnvois()
+    expect(push.appels.slice(2).sort()).toEqual([url('a'), url('temoin')])
+  })
+
+  it('répond avant de compter la voix', async () => {
+    await inscrire('a')
+    const verrou = await tenirVerrou('aller-1-matin')
+    const reponse = poster('a')
+    const issue = await Promise.race([
+      reponse.then(() => 'répondu'),
+      verrou.attendu().then(
+        async () => {
+          for (let i = 0; i < 20; i++) await db`select 1`
+          return 'la réponse attend la voix'
+        },
+        () => 'voix jamais tentée',
+      ),
+    ])
+    await verrou.lacher()
+    expect(issue).toBe('répondu')
+    await attendreEnvois()
+    expect(await signalements()).toHaveLength(1)
+  })
+
+  it('l’arrêt attend la voix et l’envoi en cours avant de fermer la base', async () => {
+    const { arreterProprement } = await import('../arret.ts')
+    await inscrire('a')
+    await inscrire('temoin')
+    const push = retenirPush(url('temoin'))
+    await poster('a')
+    const fermerBase = vi.fn(async () => {})
+    const arret = arreterProprement(
+      { fermerServeur: async () => {}, viderEnvois: attendreEnvois, fermerBase },
+      new Promise<void>(() => {}),
+    )
+    await vi.waitFor(() => expect(push.appels).toHaveLength(1))
+    expect(fermerBase).not.toHaveBeenCalled()
+    push.lacher()
+    await arret
+    expect(fermerBase).toHaveBeenCalled()
+    expect(push.finis).toEqual([url('temoin')])
+  })
+})
+
+describe.skipIf(!avecBase)('après les audits', () => {
+  it('accepte une inscription quand le plan publié n’a aucun `bus`', async () => {
+    const sansBus = { ...planCampus, lignes: planCampus.lignes.map(({ bus: _, ...l }) => l) }
+    const { ecrireDocument } = await import('../stockage/publications.ts')
+    await ecrireDocument('horaires', sansBus, new Date().toISOString())
+    const rep = await requete('POST', '/abonner', { endpoint: WNS, bus: ['bus-1'] })
+    expect(await rep.json()).toMatchObject({ bus: ['bus-1'] })
+  })
+
+  it('une liste dont rien n’est reconnu ne retire rien et ne dit rien', async () => {
+    await stock.enregistrer(WNS, await clesAbonne(), 'tout', undefined, ['bus-1'])
+    await db`update abonnement set bus_vus_le = current_date - 12`
+    await signaler('x')
+    await requete('POST', '/retards', { endpoint: WNS, service: 'aller-1-matin', minutes: 10 })
+    await attendreEnvois()
+    const etat = async () => [
+      await db`select bus, bus_vus_le from abonnement`,
+      await db`select cle from ephemere order by cle`,
+      await db`select ip_hash, compte from debit order by ip_hash`,
+    ]
+    const avant = await etat()
+    expect(avant[1]).toHaveLength(1)
+
+    const rep = await requete('POST', '/abonner', { endpoint: WNS, preference: 'tout', bus: ['bus-9'] })
+    expect(await rep.json()).toEqual({ ok: true, preference: 'tout', bus: [] })
+    expect(await etat()).toEqual(avant)
+  })
+
+  it('ne montre les tranches par bus qu’avec la capacité « perturbations »', async () => {
+    const jeton = await agent(['horaires'])
+    const rep = await requete('GET', '/edition/abonnes', undefined, jeton)
+    expect(rep.status).toBe(200)
+    expect(await rep.json()).not.toHaveProperty('parBus')
+  })
+
+  it('rend à la commune des heures à la minute', async () => {
+    await inscrire('a')
+    maintenant = new Date('2027-01-11T07:41:37+01:00')
+    await signaler('a')
+    const jeton = await agent(['perturbations'])
+    const rep = await requete('GET', '/edition/retards', undefined, jeton)
+    expect(((await rep.json()) as any).retards[0]).toMatchObject({
+      signale_le: lundi('07:41').toISOString(),
+      mis_a_jour_le: lundi('07:41').toISOString(),
+    })
+  })
+
+  it('met la correction en file même si le journal échoue', async () => {
+    await inscrire('a')
+    await inscrire('b')
+    const appels = espionnerPush()
+    await signaler('a')
+    const jeton = await agent(['perturbations'])
+    vi.spyOn(await import('../stockage/journal.ts'), 'journaliser').mockRejectedValue(
+      new Error('journal en panne'),
+    )
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    appels.length = 0
+    const rep = await requete('DELETE', '/edition/retards/aller-1-matin', undefined, jeton)
+    expect(rep.status).toBe(500)
+    await attendreEnvois()
+    expect(appels.map((x) => x.url).sort()).toEqual([url('a'), url('b')])
+  })
+
+  it('compte un /64 IPv6 comme une seule adresse, et les IPv4 mappées une à une', async () => {
+    for (let i = 0; i < 20; i++) await poster(`e${i}`, 'aller-1-matin', 10, `2001:db8:1:2::${i + 1}`)
+    expect((await poster('f', 'aller-1-matin', 10, '2001:db8:1:2:ffff::1')).status).toBe(429)
+    expect((await poster('g', 'aller-1-matin', 10, '2001:db8:1:3::1')).status).toBe(202)
+
+    for (let i = 0; i < 20; i++) await poster(`m${i}`, 'aller-1-matin', 10, '::ffff:203.0.113.7')
+    expect((await poster('n', 'aller-1-matin', 10, '203.0.113.7')).status).toBe(429)
+    expect((await poster('o', 'aller-1-matin', 10, '::ffff:203.0.113.8')).status).toBe(202)
+  })
+
+  it('borne chaque envoi, et journalise un dépassement sans endpoint ni hôte', async () => {
+    const { envoyer, DELAI_PUSH_MS } = await import('../envois.ts')
+    await inscrire('a')
+    const abonne = (await stock.lireParEndpoint(url('a')))!
+    const coupure = new AbortController()
+    const delai = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(coupure.signal)
+    const appel = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      (_: any, init: any) =>
+        new Promise((_ok, echec) => {
+          init.signal?.addEventListener('abort', () => echec(init.signal.reason))
+        }),
+    )
+    const journal = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const envoi = envoyer({ titre: 't', gravite: 'alerte' }, [abonne])
+    await vi.waitFor(() => expect(appel).toHaveBeenCalled())
+    expect(delai).toHaveBeenCalledWith(DELAI_PUSH_MS)
+    coupure.abort(new DOMException('https://push.example/a', 'TimeoutError'))
+    expect(await envoi).toMatchObject({ envoyees: 0, echecs: 1 })
+    expect(journal.mock.calls).toEqual([['push : délai dépassé']])
+  })
+
+  it('périme les listes au balayage', async () => {
+    const { balayer } = await import('../planificateur.ts')
+    await inscrire('a')
+    await db`update abonnement set bus_vus_le = current_date - 61`
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await balayer()
+    expect(await db`select bus, bus_vus_le from abonnement`).toEqual([
+      { bus: [], bus_vus_le: null },
+    ])
+  })
+
+  it.each([
+    ['périmée', { du: '2027-01-04', au: '2027-01-08' }],
+    ['à venir', { du: '2027-01-12', au: '2027-01-15' }],
+    ['d’une autre ligne', { ligne: 'aller-2' }],
+    ['d’un autre arrêt', { arret: 'oberpallen-pont' }],
+  ])('une annulation %s ne ferme pas le service', async (_, portee) => {
+    await inscrire('a')
+    const donnees = { type: 'annulation', du: '2027-01-11', au: '2027-01-11', ...portee }
+    await db`insert into perturbation (id, donnees) values ('p', ${db.json(donnees)})`
+    await signaler('a')
+    expect(await signalements()).toHaveLength(1)
+  })
+
+  it('n’est pas mis en cache, et un retard envoyé ne date aucun succès', async () => {
+    await inscrire('a')
+    await inscrire('b')
+    const appels = espionnerPush()
+    await signaler('a')
+    expect(appels).toHaveLength(1)
+    expect(await db`select 1 from abonnement where dernier_succes is not null`).toHaveLength(0)
+    expect((await requete('GET', '/retards')).headers.get('cache-control')).toBe('no-store')
   })
 })
