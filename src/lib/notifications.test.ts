@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CLE_PREFERENCE, DELAI_RESILIATION_TOTAL_MS } from './notifications'
 import { toutEffacer } from './stockage'
+import { CLES_STOCKAGE } from './fixtures-etat/reglages'
 
 const memoire = new Map<string, string>()
 const fetchSimule = vi.fn()
@@ -39,6 +40,14 @@ describe('toutEffacer et les notifications', () => {
     await toutEffacer()
     expect(memoire.has(CLE_PREFERENCE)).toBe(false)
     expect(memoire.has('bus-beckerich.foyer')).toBe(false)
+  })
+
+  it('ne laisse aucune clé marquée comme donnée de famille', async () => {
+    const familiales = CLES_STOCKAGE.filter((c) => c.famille && c.stockage === 'local')
+    for (const { cle, formes } of familiales) memoire.set(cle, formes[0].brut)
+    navigateurAvecAbonnement(null)
+    await toutEffacer()
+    expect(familiales.map((c) => c.cle).filter((cle) => memoire.has(cle))).toEqual([])
   })
 
   it("appelle /desabonner avec le endpoint puis résilie l'abonnement du navigateur", async () => {

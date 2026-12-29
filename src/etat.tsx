@@ -8,7 +8,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { chargerFoyer, enfantCalqueSur, enfantVierge, enregistrerFoyer } from './lib/stockage'
+import { CLE_THEME, chargerFoyer, enfantCalqueSur, enfantVierge, enregistrerFoyer } from './lib/stockage'
 import { useDateDuJour } from './horloge'
 import {
   ajusterDillendapp,
@@ -76,8 +76,6 @@ interface EtatFoyer {
 }
 
 const Contexte = createContext<EtatFoyer | null>(null)
-
-const CLE_THEME = 'bus-beckerich.theme'
 
 function themeInitial(): Theme {
   try {
