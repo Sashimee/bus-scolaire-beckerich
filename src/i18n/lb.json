@@ -1109,7 +1109,7 @@
     "nombre": "Umeldungen",
     "periode": "Éischt Umeldung den {premier}, lescht den {dernier}.",
     "pasDesPersonnes": "Eng Umeldung ass e Browser, keng Persoun: deeselwechten Elterendeel mat sengem Telefon an sengem Computer zielt zweemol.",
-    "ayantRecu": "{ayantRecu} hu scho eng Notifikatioun kritt. Déi aner hunn nach ni eppes kritt — eng Umeldung bleift gespäichert, bis den Notifikatiounsdéngscht se fir fort erkläert."
+    "ayantRecu": "{ayantRecu} hu scho eng Notifikatioun kritt. Déi aner hunn nach keng Notifikatioun kritt (Verspéidungsmeldungen net matgezielt) — eng Umeldung bleift gespäichert, bis den Notifikatiounsdéngscht se fir fort erkläert."
   },
   "changement": {
     "ficheFoyer": "D'Zäite ännere sech den {date} fir {prenoms}. Detailer an der App.",
@@ -1177,7 +1177,7 @@
     "envoiSansAbonnement": "D'Lëscht ass net fortgaang: dësen Apparat huet keen Abonnement fir Notifikatioune méi. Schalt d'Notifikatiounen nei an, a probéiert nach eng Kéier.",
     "public": "Är Meldung ka vu jidderengem gesi ginn: d'Faart, d'Minutten an d'Auerzäit, ouni Ären Numm. Dir kënnt se net zeréckzéien.",
     "desabonnementEnAttente": "D'Ewechhuele vun engem Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
-    "ancienAbonnementEnAttente": "D'Notifikatioune bleiwen aktiv. Nëmmen d'Ewechhuele vun engem alen Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
+    "ancienAbonnementEnAttente": "D'Notifikatioune bleiwen aktiv. D'Ewechhuele vun engem alen Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
     "retraitImpossible": "Eng Lëscht vu Bussen, déi mat engem fréieren Abonnement vun dësem Apparat geschéckt gouf, ass vläicht um Server bliwwen: de Browser huet dësen Abonnement verluer, an d'Ewechhuele kann net méi ugefrot ginn. Si gëtt do spéitstens no 60 Deeg ouni Liewenszeeche geläscht.",
     "effacementListePerdue": "Eng Lëscht vu Bussen, déi mat engem fréieren Abonnement vun dësem Apparat geschéckt gouf, ass vläicht um Server bliwwen. Dëst Läsche hëlt se do net ewech: si kann do bis zu 60 Deeg bleiwen."
   },

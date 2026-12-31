@@ -1109,7 +1109,7 @@
     "nombre": "Subscriptions",
     "periode": "First subscription on {premier}, latest on {dernier}.",
     "pasDesPersonnes": "A subscription is a browser, not a person: the same parent with a phone and a computer counts twice.",
-    "ayantRecu": "{ayantRecu} have already received a notification. The others never received anything — a subscription stays on file until the delivery service declares it gone."
+    "ayantRecu": "{ayantRecu} have already received a notification. The others have not received any notification yet (delay notices not counted) — a subscription stays on file until the delivery service declares it gone."
   },
   "changement": {
     "ficheFoyer": "Times change on {date} for {prenoms}. Details in the app.",
@@ -1177,7 +1177,7 @@
     "envoiSansAbonnement": "The list was not sent: this device no longer has a notification subscription. Turn notifications on again, then retry.",
     "public": "Anyone can see your report: the journey, the minutes and the time, without your name. You will not be able to withdraw it.",
     "desabonnementEnAttente": "The removal of a subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
-    "ancienAbonnementEnAttente": "Notifications remain on. Only the removal of an old subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
+    "ancienAbonnementEnAttente": "Notifications remain on. The removal of an old subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
     "retraitImpossible": "A bus list sent with a previous subscription of this device may have stayed on the server: the browser has lost that subscription, and its removal can no longer be requested. It is erased there after 60 days without news at the latest.",
     "effacementListePerdue": "A bus list sent with a previous subscription of this device may have stayed on the server. This erasure does not remove it from there: it can stay there for up to 60 days."
   },

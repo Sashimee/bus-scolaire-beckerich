@@ -1109,7 +1109,7 @@
     "nombre": "Subscrições",
     "periode": "Primeira subscrição a {premier}, última a {dernier}.",
     "pasDesPersonnes": "Uma subscrição é um navegador, não uma pessoa: o mesmo pai com o telemóvel e o computador conta duas vezes.",
-    "ayantRecu": "{ayantRecu} já receberam uma notificação. As restantes nunca receberam nada — uma subscrição fica registada enquanto o serviço de envio não a declarar terminada."
+    "ayantRecu": "{ayantRecu} já receberam uma notificação. As restantes ainda não receberam nenhuma notificação (avisos de atraso não contados) — uma subscrição fica registada enquanto o serviço de envio não a declarar terminada."
   },
   "changement": {
     "ficheFoyer": "Os horários mudam em {date} para {prenoms}. Detalhes na aplicação.",
@@ -1177,7 +1177,7 @@
     "envoiSansAbonnement": "A lista não foi enviada: este aparelho já não tem subscrição de notificações. Volte a ativar as notificações e tente de novo.",
     "public": "A sua sinalização pode ser vista por todos: o trajeto, os minutos e a hora, sem o seu nome. Não a poderá retirar.",
     "desabonnementEnAttente": "A retirada de uma subscrição deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
-    "ancienAbonnementEnAttente": "As notificações continuam ativas. Só a retirada de uma subscrição antiga deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
+    "ancienAbonnementEnAttente": "As notificações continuam ativas. A retirada de uma subscrição antiga deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
     "retraitImpossible": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor: o navegador perdeu essa subscrição, e já não é possível pedir a sua retirada. É apagada o mais tardar após 60 dias sem notícias.",
     "effacementListePerdue": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor. Este apagamento não a retira de lá: pode lá ficar até 60 dias."
   },

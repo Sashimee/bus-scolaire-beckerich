@@ -4074,11 +4074,13 @@ Relevé par la porte des données des familles, corrigé après elle :
   envoi. Sans cet endpoint, le retrait part sur la nouvelle ligne et le message s'efface,
   alors que l'ancienne peut garder sa liste 60 jours.
 
-- Le message antérieur à la PR qu'elle a classé m4 n'est pas traité ici.
+- Désactiver hors ligne avec un stockage plein ne note ni ne signale rien : antérieur, #122.
 - Une liste envoyée sans que l'appareil ait noté l'endpoint (trace illisible ou écrite
   avant ce champ) reste annoncée « perdue » même si sa ligne a été supprimée.
 - Un abonnement perdu par le navigateur et pas encore constaté n'ajoute pas
   d'avertissement à « Tout effacer ».
+- Si un ancien retrait et celui de la liste actuelle attendent ensemble, l'écran ne parle
+  que du premier.
 - Les textes `ancienAbonnementEnAttente`, `retraitImpossible` et `effacementListePerdue`
   sont à relire par un locuteur en de, lb, pt et en.
 

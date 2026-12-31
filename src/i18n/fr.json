@@ -1109,7 +1109,7 @@
     "nombre": "Abonnements",
     "periode": "Premier abonnement le {premier}, dernier le {dernier}.",
     "pasDesPersonnes": "Un abonnement est un navigateur, pas une personne : le même parent avec son téléphone et son ordinateur compte deux fois.",
-    "ayantRecu": "{ayantRecu} ont déjà reçu une notification. Les autres n'ont jamais rien reçu — un abonnement reste enregistré tant que le service d'envoi ne l'a pas déclaré parti."
+    "ayantRecu": "{ayantRecu} ont déjà reçu une notification. Les autres n'ont encore reçu aucune notification (avis de retard non comptés) — un abonnement reste enregistré tant que le service d'envoi ne l'a pas déclaré parti."
   },
   "changement": {
     "ficheFoyer": "Les horaires changent le {date} pour {prenoms}. Détails dans l'application.",
@@ -1177,7 +1177,7 @@
     "envoiSansAbonnement": "La liste n'est pas partie : cet appareil n'a plus d'abonnement aux notifications. Réactivez les notifications, puis réessayez.",
     "public": "Votre signalement peut être vu par tous : le trajet, les minutes et l'heure, sans votre nom. Vous ne pourrez pas le retirer.",
     "desabonnementEnAttente": "Le retrait d'un abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
-    "ancienAbonnementEnAttente": "Les notifications restent actives. Seul le retrait d'un ancien abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
+    "ancienAbonnementEnAttente": "Les notifications restent actives. Le retrait d'un ancien abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
     "retraitImpossible": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur : le navigateur a perdu cet abonnement, et son retrait ne peut plus être demandé. Elle y est effacée au plus tard après 60 jours sans nouvelles.",
     "effacementListePerdue": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur. Cet effacement ne l'en retire pas : elle peut y rester jusqu'à 60 jours."
   },

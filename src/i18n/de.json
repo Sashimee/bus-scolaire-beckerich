@@ -1109,7 +1109,7 @@
     "nombre": "Anmeldungen",
     "periode": "Erste Anmeldung am {premier}, letzte am {dernier}.",
     "pasDesPersonnes": "Eine Anmeldung ist ein Browser, keine Person: derselbe Elternteil mit Telefon und Computer zählt zweimal.",
-    "ayantRecu": "{ayantRecu} haben bereits eine Benachrichtigung erhalten. Die übrigen haben nie etwas erhalten — eine Anmeldung bleibt gespeichert, bis der Zustelldienst sie für beendet erklärt."
+    "ayantRecu": "{ayantRecu} haben bereits eine Benachrichtigung erhalten. Die übrigen haben noch keine Benachrichtigung erhalten (Verspätungsmeldungen nicht mitgezählt) — eine Anmeldung bleibt gespeichert, bis der Zustelldienst sie für beendet erklärt."
   },
   "changement": {
     "ficheFoyer": "Die Zeiten ändern sich am {date} für {prenoms}. Details in der App.",
@@ -1177,7 +1177,7 @@
     "envoiSansAbonnement": "Die Liste wurde nicht gesendet: dieses Gerät hat kein Benachrichtigungsabonnement mehr. Aktivieren Sie die Benachrichtigungen erneut und versuchen Sie es noch einmal.",
     "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen.",
     "desabonnementEnAttente": "Die Entfernung eines Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
-    "ancienAbonnementEnAttente": "Die Benachrichtigungen bleiben aktiv. Nur die Entfernung eines alten Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
+    "ancienAbonnementEnAttente": "Die Benachrichtigungen bleiben aktiv. Die Entfernung eines alten Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
     "retraitImpossible": "Eine Busliste, die mit einem früheren Abonnement dieses Geräts gesendet wurde, ist vielleicht auf dem Server geblieben: der Browser hat dieses Abonnement verloren, und die Entfernung kann nicht mehr angefordert werden. Sie wird dort spätestens nach 60 Tagen ohne Lebenszeichen gelöscht.",
     "effacementListePerdue": "Eine Busliste, die mit einem früheren Abonnement dieses Geräts gesendet wurde, ist vielleicht auf dem Server geblieben. Dieses Löschen entfernt sie dort nicht: sie kann dort bis zu 60 Tage bleiben."
   },
