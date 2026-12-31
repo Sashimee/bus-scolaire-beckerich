@@ -49,7 +49,7 @@ function AvisDuFoyer({ contextes }: { contextes: ContexteEnfant[] }) {
     <p className="fiche__note">
       <strong>
         {t('changement.ficheFoyer', {
-          date: dateLisible(avis.du, langue),
+          date: dateLisible(avis.du, langue, t),
           prenoms: new Intl.ListFormat(langue, { type: 'conjunction' }).format(avis.prenoms),
         })}
       </strong>

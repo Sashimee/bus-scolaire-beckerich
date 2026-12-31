@@ -328,19 +328,19 @@ function Saisie({
 
       <p>
         {t('commune.horairesPeriode', {
-          du: dateLisible(plan.valideDu, langue),
-          au: dateLisible(plan.valideAu, langue),
+          du: dateLisible(plan.valideDu, langue, t),
+          au: dateLisible(plan.valideAu, langue, t),
         })}
       </p>
 
       {autre && (
         <div className="encart encart--attention pile pile--serre">
           {autre.valideDu > plan.valideDu && (
-            <p>{t('commune.horairesPlanFutur', { date: dateLisible(autre.valideDu, langue) })}</p>
+            <p>{t('commune.horairesPlanFutur', { date: dateLisible(autre.valideDu, langue, t) })}</p>
           )}
           <button type="button" className="bouton" onClick={() => changerDePlan(autre)}>
             {autre.valideDu > plan.valideDu
-              ? t('commune.horairesOuvrirPlanFutur', { date: dateLisible(autre.valideDu, langue) })
+              ? t('commune.horairesOuvrirPlanFutur', { date: dateLisible(autre.valideDu, langue, t) })
               : t('commune.horairesPlanEnVigueur')}
           </button>
         </div>
@@ -522,8 +522,8 @@ function Saisie({
             </div>
             <p>
               {t('commune.autrePeriode', {
-                publie: dateLisible(autrePeriode.publieDepuis, langue),
-                edite: dateLisible(autrePeriode.recu, langue),
+                publie: dateLisible(autrePeriode.publieDepuis, langue, t),
+                edite: dateLisible(autrePeriode.recu, langue, t),
               })}
             </p>
             <button type="button" className="bouton bouton--primaire" onClick={() => setAutrePeriode(null)}>
@@ -536,7 +536,7 @@ function Saisie({
               onClick={() => void publier(autrePeriode.publieDepuis)}
             >
               {t('commune.autrePeriodeRemplacer', {
-                publie: dateLisible(autrePeriode.publieDepuis, langue),
+                publie: dateLisible(autrePeriode.publieDepuis, langue, t),
               })}
             </button>
           </div>

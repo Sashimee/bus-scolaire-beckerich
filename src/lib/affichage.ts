@@ -102,8 +102,13 @@ export function changementDeLaSemaine(journees: JourneeEnfant[]): ChangementBasc
 }
 
 /** « 4 janvier 2027 », dans la langue de l'écran. */
-export function dateLisible(iso: string, langue: string): string {
+export function dateLisible(iso: string, langue: string, t: Traduction['t']): string {
   const [a, m, j] = iso.split('-').map(Number)
+  // Certains navigateurs n'embarquent pas le luxembourgeois : `Intl` se replie alors, sans
+  // le dire, sur la langue du navigateur.
+  if (!Intl.DateTimeFormat.supportedLocalesOf(langue).length) {
+    return t('dates.longue', { jour: j, mois: t(`mois.${m}`), annee: a })
+  }
   return new Date(a, m - 1, j).toLocaleDateString(langue, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 

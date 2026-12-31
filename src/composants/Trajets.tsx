@@ -218,9 +218,9 @@ export function AvisChangement({
   if (!changement) return null
   const mode = (m: ModeDeplacement) => t(`changement.mode${m[0].toUpperCase()}${m.slice(1)}`)
   const avant = (texte: string) =>
-    t('changement.avant', { date: dateLisible(changement.avantJusquau, langue), texte })
+    t('changement.avant', { date: dateLisible(changement.avantJusquau, langue, t), texte })
   const apres = (texte: string) =>
-    t('changement.apres', { date: dateLisible(changement.du, langue), texte })
+    t('changement.apres', { date: dateLisible(changement.du, langue, t), texte })
   const sansTrajet = (m: ModeDeplacement) => (m === 'pied' ? t('changement.modePied') : t('changement.pasDeBus'))
   const cote = (cle: 'depart' | 'arrivee', c: CoteFamille | null, m: ModeDeplacement) => {
     if (!c) return sansTrajet(m)
@@ -241,7 +241,7 @@ export function AvisChangement({
   )
   return (
     <div className="encart encart--attention">
-      <div className="encart__titre">{t('changement.titre', { date: dateLisible(changement.du, langue) })}</div>
+      <div className="encart__titre">{t('changement.titre', { date: dateLisible(changement.du, langue, t) })}</div>
       <ul className="liste-puces pile pile--serre">
         {changement.mode &&
           deuxLignes(t('changement.mode'), mode(changement.mode.avant), mode(changement.mode.apres), 'mode')}
@@ -267,7 +267,7 @@ export function AvisChangement({
         )}
         {changement.manquants.length > 0 && (
           <li>
-            {t('changement.manquants', { date: dateLisible(changement.du, langue) })}
+            {t('changement.manquants', { date: dateLisible(changement.du, langue, t) })}
             <ul className="pile pile--serre">
               {changement.manquants.map((m) => (
                 <li key={m.type}>
@@ -285,7 +285,7 @@ export function AvisChangement({
       </ul>
       {agenda && <p>{t(agenda === 'google' ? 'changement.agendaGoogle' : 'changement.agendaIcs')}</p>}
       <p className="champ__aide">
-        {t('changement.fenetre', { date: dateLisible(changement.jusquau, langue) })}
+        {t('changement.fenetre', { date: dateLisible(changement.jusquau, langue, t) })}
       </p>
     </div>
   )

@@ -238,6 +238,23 @@
     "c3Ages": "8 a 9 anos",
     "c4Ages": "10 a 11 anos"
   },
+  "dates": {
+    "longue": "{jour} de {mois} de {annee}"
+  },
+  "mois": {
+    "1": "janeiro",
+    "2": "fevereiro",
+    "3": "março",
+    "4": "abril",
+    "5": "maio",
+    "6": "junho",
+    "7": "julho",
+    "8": "agosto",
+    "9": "setembro",
+    "10": "outubro",
+    "11": "novembro",
+    "12": "dezembro"
+  },
   "jours": {
     "lundi": "Segunda-feira",
     "mardi": "Terça-feira",
@@ -1199,7 +1216,7 @@
       "termine": "Terminada"
     },
     "heures": "{jour}: assinalado às {premier}, atualizado às {dernier}",
-    "avis": "Avisos enviados para esta sinalização: {nombre}",
+    "avis": "Envios de avisos desencadeados para esta sinalização: {nombre}. Não é o número de aparelhos: um envio pode não chegar a nenhum.",
     "retirePar": "Retirada por {nom}",
     "parBusTitre": "Atrasos: aparelhos inscritos por autocarro",
     "parBusAide": "Aparelhos que pediram os atrasos deste autocarro e já receberam uma notificação (sem contar os avisos de atraso): não é o número de inscritos. Um aparelho pode contar em vários autocarros.",

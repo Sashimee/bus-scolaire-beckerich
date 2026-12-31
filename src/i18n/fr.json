@@ -238,6 +238,23 @@
     "c3Ages": "8 à 9 ans",
     "c4Ages": "10 à 11 ans"
   },
+  "dates": {
+    "longue": "{jour} {mois} {annee}"
+  },
+  "mois": {
+    "1": "janvier",
+    "2": "février",
+    "3": "mars",
+    "4": "avril",
+    "5": "mai",
+    "6": "juin",
+    "7": "juillet",
+    "8": "août",
+    "9": "septembre",
+    "10": "octobre",
+    "11": "novembre",
+    "12": "décembre"
+  },
   "jours": {
     "lundi": "Lundi",
     "mardi": "Mardi",
@@ -1199,7 +1216,7 @@
       "termine": "Terminé"
     },
     "heures": "{jour} : signalé à {premier}, mis à jour à {dernier}",
-    "avis": "Avis envoyés pour ce signalement : {nombre}",
+    "avis": "Envois de notifications déclenchés pour ce signalement : {nombre}. Ce n’est pas un nombre d’appareils : un envoi peut n’en atteindre aucun.",
     "retirePar": "Retiré par {nom}",
     "parBusTitre": "Retards : appareils inscrits par bus",
     "parBusAide": "Appareils qui ont demandé les retards de ce bus et déjà reçu une notification (hors avis de retard) : ce n'est pas le nombre d'inscrits. Un appareil peut compter pour plusieurs bus.",

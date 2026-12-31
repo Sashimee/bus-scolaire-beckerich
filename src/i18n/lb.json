@@ -238,6 +238,23 @@
     "c3Ages": "8 bis 9 Joer",
     "c4Ages": "10 bis 11 Joer"
   },
+  "dates": {
+    "longue": "{jour}. {mois} {annee}"
+  },
+  "mois": {
+    "1": "Januar",
+    "2": "Februar",
+    "3": "Mäerz",
+    "4": "Abrëll",
+    "5": "Mee",
+    "6": "Juni",
+    "7": "Juli",
+    "8": "August",
+    "9": "September",
+    "10": "Oktober",
+    "11": "November",
+    "12": "Dezember"
+  },
   "jours": {
     "lundi": "Méindeg",
     "mardi": "Dënschdeg",
@@ -1199,7 +1216,7 @@
       "termine": "Eriwwer"
     },
     "heures": "{jour}: gemellt um {premier}, aktualiséiert um {dernier}",
-    "avis": "Notifikatiounen, déi fir dës Meldung fortgaang sinn: {nombre}",
+    "avis": "Notifikatiounen, déi fir dës Meldung ausgeléist goufen: {nombre}. Dat ass net d’Zuel vun den Apparater: eng Notifikatioun kann och keen erreechen.",
     "retirePar": "Zeréckgezunn vun {nom}",
     "parBusTitre": "Verspéidungen: ugemellt Apparater pro Bus",
     "parBusAide": "Apparater, déi d'Verspéidunge vun dësem Bus ugefrot an schonn eng Notifikatioun kritt hunn (ouni Verspéidungsmeldungen): dat ass net d'Zuel vun den Umeldungen. En Apparat ka bei méi Busse matzielen.",
