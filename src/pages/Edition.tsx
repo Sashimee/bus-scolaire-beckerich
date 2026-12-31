@@ -10,6 +10,7 @@ import { EditeurTraductions } from '../composants/EditeurTraductions'
 import { JournalEdition } from '../composants/JournalEdition'
 import { MesureEdition } from '../composants/MesureEdition'
 import { AbonnesEdition } from '../composants/AbonnesEdition'
+import { RetardsEdition } from '../composants/RetardsEdition'
 import {
   chargerSession,
   comptesConfigures,
@@ -58,6 +59,11 @@ export function Edition() {
       cle: 'perturbations',
       libelle: t('comptes.capacite.perturbations'),
       contenu: <EditeurPerturbations session={session} />,
+    })
+    onglets.push({
+      cle: 'retards',
+      libelle: t('retardsCommune.titre'),
+      contenu: <RetardsEdition session={session} />,
     })
   }
   if (session.capacites.includes('horaires')) {
@@ -111,7 +117,7 @@ export function Edition() {
     libelle: t('mesure.titre'),
     contenu: <MesureEdition session={session} />,
   })
-  // Les abonnés aux notifications, ouverts à toute session pour la même raison : le
+  // Les appareils inscrits aux notifications, ouverts à toute session pour la même raison : le
   // chiffre vivait en base sans être lisible ailleurs qu'en ouvrant `psql` sur la
   // production.
   onglets.push({

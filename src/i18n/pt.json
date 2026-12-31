@@ -495,8 +495,8 @@
     "marcheCorps": "A distância é calculada em linha reta e depois aumentada em um terço para ter em conta o traçado das ruas, a 4,5 km/h. O site não conhece os passeios, os declives nem as travessias. Preveja uma margem. A partir do plano do campus, a escola só se alcança a pé, sem autocarro, se não estiver mais longe do que a paragem mais próxima que a serve e a no máximo {max} min de marcha estimados; além disso, o autocarro continua proposto.",
     "arretsTitre": "Algumas posições de paragens são aproximadas",
     "arretsCorps": "Nem todas as paragens do plano municipal constam das bases de dados públicas. Aquelas cuja posição não pôde ser verificada são assinaladas como tal na aplicação.",
-    "tempsReelTitre": "Nenhuma informação em tempo real",
-    "tempsReelCorps": "O site apresenta os horários teóricos. Não sabe nada sobre atrasos, desvios, avarias, greves ou condições meteorológicas.",
+    "tempsReelTitre": "Nenhum seguimento dos autocarros",
+    "tempsReelCorps": "O site apresenta os horários teóricos e não segue os autocarros. Só sabe o que lhe é dito: as perturbações publicadas e os atrasos assinalados por pais, não verificados. Sem sinalização, nada garante que o autocarro esteja a horas.",
     "planTitre": "O plano pode mudar sem que o site saiba",
     "planCorps": "O município pode alterar os horários a qualquer momento. O site é atualizado manualmente, com o melhor esforço, mas é possível um desfasamento.",
     "incertitudesTitre": "Algumas regras do plano permanecem ambíguas",
@@ -506,9 +506,40 @@
     "adressesTitre": "Os endereços por dia só funcionam dentro do município",
     "adressesCorps": "Pode indicar, para um determinado dia, um endereço de partida ou de chegada diferente da sua morada. A pesquisa de endereços conhece, no entanto, apenas o município de Beckerich: para um local fora dela, indique diretamente a paragem utilizada, em vez de deixar o site adivinhar.",
     "donneesTitre": "Os seus dados ficam consigo",
-    "donneesCorps": "A morada e os nomes são guardados apenas no seu aparelho: sem conta, sem servidor que os receba. Um contador de visitas, alojado no nosso próprio servidor (sem serviço externo), recebe a página consultada e mais nada — nem cookie, nem qualquer dos dados que introduziu. Um link de partilha transporta os dados no seu fragmento, que o servidor nunca recebe. Se ativar as notificações, um identificador anónimo do aparelho é guardado num servidor enquanto durar a subscrição, e apagado quando as desativar (sem rede, na próxima abertura com rede). Se pedir os atrasos assinalados, a lista dos seus autocarros é-lhe associada; o que sinalizar (trajeto, minutos, hora) é visível por todos e não pode ser retirado por si. Já o mapa do percurso só é carregado se o pedir: os seus mosaicos vêm então do OpenStreetMap, que vê a zona apresentada — ou seja, os arredores da sua casa — mas nem a sua morada nem os nomes lhe são enviados. Por fim, se ligar a sua conta do Google Agenda, a aplicação escreve no Google o nome próprio da criança, a designação do percurso, o nome da paragem e os horários; a agenda que cria leva também o nome próprio. Isto só acontece se fizer essa ligação, e nada a desencadeia por si. O ficheiro .ics, esse, é gerado no seu aparelho e não é enviado a lado nenhum.",
+    "donneesCorps": "A morada e os nomes são guardados apenas no seu aparelho: sem conta, sem servidor que os receba. Um contador de visitas, alojado no nosso próprio servidor (sem serviço externo), recebe a página consultada e mais nada — nem cookie, nem qualquer dos dados que introduziu. Um link de partilha transporta os dados no seu fragmento, que o servidor nunca recebe. Se ativar as notificações, um identificador que designa este aparelho de forma duradoura é guardado num servidor enquanto durar a subscrição, e apagado quando as desativar (sem rede, na próxima abertura com rede). Se pedir os atrasos assinalados, a lista dos seus autocarros é-lhe associada; o que sinalizar (trajeto, minutos, hora) é visível por todos e não pode ser retirado por si. Já o mapa do percurso só é carregado se o pedir: os seus mosaicos vêm então do OpenStreetMap, que vê a zona apresentada — ou seja, os arredores da sua casa — mas nem a sua morada nem os nomes lhe são enviados. Por fim, se ligar a sua conta do Google Agenda, a aplicação escreve no Google o nome próprio da criança, a designação do percurso, o nome da paragem e os horários; a agenda que cria leva também o nome próprio. Isto só acontece se fizer essa ligação, e nada a desencadeia por si. O ficheiro .ics, esse, é gerado no seu aparelho e não é enviado a lado nenhum.",
     "notificationsTitre": "Notificações",
-    "notificationsCorps": "Avisam de um cancelamento ou de um atraso, mas nada garante que cheguem: telemóvel desligado, Não incomodar, avaria do serviço de notificações. Uma aplicação web também não pode declarar-se prioritária por si própria. A escola e o município continuam a ser a via oficial de informação; esta aplicação não os substitui."
+    "notificationsCorps": "Avisam de um cancelamento ou de um atraso, mas nada garante que cheguem: telemóvel desligado, Não incomodar, avaria do serviço de notificações. Uma aplicação web também não pode declarar-se prioritária por si própria. A escola e o município continuam a ser a via oficial de informação; esta aplicação não os substitui.",
+    "serveurTitre": "Notificações e atrasos: o que o servidor guarda",
+    "serveurListe": [
+      "Para uma subscrição: uma ligação técnica de envio fornecida pelo serviço de envio do seu navegador (identifica este aparelho de forma duradoura), as suas chaves, a sua escolha de alertas, a data de inscrição e a do último envio bem-sucedido (sem contar os avisos de atraso).",
+      "Se pedir os atrasos: a lista dos seus autocarros e a data em que foi recebida pela última vez. As localidades de cada autocarro são conhecidas: a lista deixa adivinhar onde vive o agregado e, por vezes, que há várias crianças, e o ciclo delas.",
+      "Uma sinalização envia este identificador do aparelho, o trajeto e os minutos; o servidor anota o dia e a hora. Nem paragem, nem posição, nem nome.",
+      "Uma sinalização pode ser vista por todos, com a hora ao minuto, até 45 minutos depois da última paragem prevista do trajeto. Não a pode retirar, mesmo que esteja errada.",
+      "O município só a pode retirar durante esse tempo. Se já foram enviadas notificações, uma mensagem de correção substitui-as nos aparelhos que a recebem; nos outros, ficam visíveis.",
+      "O município vê as sinalizações e, por autocarro, números de aparelhos em intervalos de 5. Só contam os que já receberam uma notificação (sem contar os avisos de atraso).",
+      "Qualquer conta de edição vê o número total de subscrições, a sua repartição por escolha de alertas, o número de aparelhos que já receberam uma notificação (sem contar os avisos de atraso) e a data e a hora da primeira e da última subscrição.",
+      "O pai ou a mãe que gere o servidor tem acesso a toda a base de dados, incluindo o identificador do aparelho e a lista dos autocarros.",
+      "Os avisos passam pelo serviço de envio da Apple, da Google ou de outro fabricante de navegadores. O conteúdo é cifrado, mas esse serviço vê que aparelho recebe uma mensagem, quando, e o seu tamanho: no momento de um atraso, pode deduzir que este aparelho é afetado."
+    ],
+    "dureesTitre": "Durante quanto tempo",
+    "dureesListe": [
+      "A subscrição: até desativar as notificações, ou até o serviço de envio a declarar desaparecida.",
+      "A lista dos autocarros: apagada após 60 dias sem notícias da aplicação. É menos do que as férias de verão: volte a abrir a aplicação no regresso às aulas.",
+      "Uma sinalização: apagada 14 dias após o fim do período em que é apresentada. A ligação entre o seu aparelho e o trajeto assinalado: no máximo até à meia-noite, sendo apagada na próxima limpeza automática.",
+      "Uma retirada pelo município fica num registo durante 90 dias, sem dados sobre os pais.",
+      "O seu endereço IP: o servidor vê-o em cada ligação, incluindo na subscrição e na sinalização. A aplicação não o guarda com uma nem com a outra. Para limitar abusos nas sinalizações, guarda uma impressão dele (um código calculado a partir do endereço e de uma chave secreta do servidor), diferente todos os dias, contada durante uma hora e depois apagada. Não é uma anonimização: com a chave, é possível reencontrar o endereço.",
+      "Os registos técnicos (o servidor, o seu distribuidor de pedidos e a base de dados) podem conter o seu endereço IP, a hora e o pedido. Os do servidor podem também conter uma impressão do seu aparelho após um envio falhado (sem contar os avisos de atraso): um código calculado a partir da ligação de envio, sempre o mesmo para este aparelho, que permite por isso reconhecê-lo. O tempo de conservação não foi verificado.",
+      "Cópias de segurança: tanto quanto sabemos, não há atualmente nenhuma cópia diária da base de dados. Se existirem cópias, o tempo de conservação não foi verificado."
+    ],
+    "effacementTitre": "Apagar",
+    "effacementListe": [
+      "O servidor não tem o seu nome nem a sua morada: não o pode encontrar a pedido. Apaga-se a partir do aparelho, com «Desativar as notificações» ou «Apagar todos os meus dados». As sinalizações já feitas ficam até ao fim do seu prazo.",
+      "Desligar o interruptor dos atrasos retira apenas a lista dos autocarros: a subscrição mantém-se.",
+      "Sem rede nesse momento, o pedido é repetido na próxima abertura da aplicação. Se ela nunca mais for aberta, a lista dos autocarros pode ficar 60 dias, e a subscrição até um envio a encontrar desaparecida.",
+      "Se o navegador tiver perdido a subscrição por si próprio, a aplicação já não pode pedir a retirada: aplicam-se os mesmos prazos."
+    ],
+    "responsableTitre": "Quem responde por estes dados",
+    "responsableCorps": "Um pai ou uma mãe, a título privado, sem ligação ao município nem à escola. Gere o servidor e tem acesso a toda a base de dados. Para qualquer questão sobre os seus dados:"
   },
   "independance": {
     "titre": "Site independente",
@@ -626,7 +657,7 @@
     "nonSupportees": "Este navegador não suporta notificações.",
     "nonConfigurees": "As notificações ainda não estão configuradas neste site.",
     "iosNote": "No iPhone e no iPad, as notificações só funcionam se a aplicação tiver sido adicionada ao ecrã principal.",
-    "confidentialite": "Ativar as notificações guarda um identificador anónimo do aparelho num servidor, enquanto durar a subscrição. É apagado quando cancelar; sem rede, na próxima abertura da aplicação com rede. O resto só sai do seu telemóvel se o pedir: a lista dos seus autocarros e as suas sinalizações de atraso, o mapa do percurso, que só carrega com o seu gesto, e a escrita no Google Agenda, se lá ligar a sua conta.",
+    "confidentialite": "Ativar as notificações guarda num servidor um identificador que designa este aparelho de forma duradoura, enquanto durar a subscrição. É apagado quando cancelar; sem rede, na próxima abertura da aplicação com rede. O que introduz só sai do seu telemóvel se o pedir: a lista dos seus autocarros e as suas sinalizações de atraso, o mapa do percurso, que só carrega com o seu gesto, e a escrita no Google Agenda, se lá ligar a sua conta. A página «Limites do site» diz o que o servidor guarda e durante quanto tempo.",
     "erreur": "A subscrição falhou. Tente novamente mais tarde.",
     "recevoir": "O que quero receber",
     "preference": {
@@ -1068,17 +1099,17 @@
     "parJour": "Por dia"
   },
   "abonnes": {
-    "titre": "Subscritores",
+    "titre": "Aparelhos inscritos",
     "aide": "Quantos navegadores estão subscritos às notificações. Nenhum ponto de entrega é mostrado aqui, apenas totais.",
     "recharger": "Recarregar",
-    "echec": "Não foi possível ler o número de subscritores.",
+    "echec": "Não foi possível ler o número de aparelhos inscritos.",
     "total": "{total} subscrições",
     "vide": "Nenhuma subscrição registada.",
     "preference": "O que recebem",
     "nombre": "Subscrições",
     "periode": "Primeira subscrição a {premier}, última a {dernier}.",
     "pasDesPersonnes": "Uma subscrição é um navegador, não uma pessoa: o mesmo pai com o telemóvel e o computador conta duas vezes.",
-    "ayantRecu": "{ayantRecu} já receberam uma notificação. As restantes nunca receberam nada — uma subscrição fica registada enquanto o serviço de push não a declarar terminada."
+    "ayantRecu": "{ayantRecu} já receberam uma notificação. As restantes ainda não receberam nenhuma notificação (avisos de atraso não contados) — uma subscrição fica registada enquanto o serviço de envio não a declarar terminada."
   },
   "changement": {
     "ficheFoyer": "Os horários mudam em {date} para {prenoms}. Detalhes na aplicação.",
@@ -1109,7 +1140,7 @@
   "retards": {
     "interrupteur": "Avisar-me dos atrasos assinalados por outros pais",
     "dabord": "Ative primeiro as notificações acima.",
-    "cePart": "O que é enviado para o servidor: a lista dos autocarros selecionados abaixo, com o identificador anónimo das suas notificações.",
+    "cePart": "O que é enviado para o servidor: a lista dos autocarros selecionados abaixo, com o identificador das suas notificações, que designa este aparelho de forma duradoura.",
     "laisseDeviner": "O que a lista deixa adivinhar: a zona onde vive o agregado (as localidades de cada autocarro estão indicadas ao lado). O número de autocarros também pode deixar adivinhar que há várias crianças, e o ciclo delas.",
     "neParPas": "O que não é enviado: a paragem, a morada, os nomes próprios, os dias.",
     "deuxSens": "Um autocarro selecionado traz também os atrasos da ida ou do regresso que o seu filho não usa.",
@@ -1120,8 +1151,8 @@
     "envoyer": "Enviar esta lista",
     "pasEncore": "Nada é enviado enquanto não tocar em «Enviar esta lista».",
     "envoye": "Lista guardada.",
-    "envoiEchec": "A lista não foi guardada. Verifique a rede e tente de novo.",
-    "retraitEnAttente": "A sua lista pode ter ficado guardada no servidor. Será retirada na próxima abertura com rede.",
+    "envoiEchec": "O envio da lista não está confirmado. Verifique a rede e tente de novo.",
+    "retraitEnAttente": "A sua lista pode ainda estar no servidor. Tentaremos retirá-la na próxima abertura com rede.",
     "indisponibles": "Atrasos assinalados indisponíveis.",
     "retire": "Sinalização retirada pelo município.",
     "retard": "Cerca de {minutes} min de atraso",
@@ -1144,6 +1175,36 @@
     "sansAbonnement": "Volte a ativar as notificações nas definições para sinalizar.",
     "miseAJour": "Depois, a lista é atualizada e reenviada automaticamente se o seu agregado ou o horário dos autocarros mudar. Desligar o interruptor retira-a.",
     "envoiSansAbonnement": "A lista não foi enviada: este aparelho já não tem subscrição de notificações. Volte a ativar as notificações e tente de novo.",
-    "public": "A sua sinalização pode ser vista por todos: o trajeto, os minutos e a hora, sem o seu nome. Não a poderá retirar."
+    "public": "A sua sinalização pode ser vista por todos: o trajeto, os minutos e a hora, sem o seu nome. Não a poderá retirar.",
+    "desabonnementEnAttente": "A retirada de uma subscrição deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
+    "ancienAbonnementEnAttente": "As notificações continuam ativas. A retirada de uma subscrição antiga deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
+    "retraitImpossible": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor: o navegador perdeu essa subscrição, e já não é possível pedir a sua retirada. É apagada o mais tardar após 60 dias sem notícias.",
+    "effacementListePerdue": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor. Este apagamento não a retira de lá: pode lá ficar até 60 dias."
+  },
+  "retardsCommune": {
+    "titre": "Atrasos assinalados",
+    "aide": "Assinalados por pais, não verificados. Guardados durante 14 dias. O município não é avisado de uma nova sinalização: abra este separador para a ver.",
+    "recharger": "Recarregar",
+    "vide": "Nenhuma sinalização guardada.",
+    "echec": "Não foi possível ler as sinalizações.",
+    "droits": "Esta conta não tem permissão para ver nem retirar as sinalizações.",
+    "dejaClos": "Esta sinalização já está encerrada ou retirada.",
+    "retraitEchec": "A retirada não está confirmada. Verifique o estado abaixo e tente de novo.",
+    "confirmation": "Retirar a sinalização «{trajet}»? É definitivo: hoje nenhuma outra sinalização será considerada para este trajeto. Se já foram enviados avisos, é enviada uma correção aos aparelhos inscritos neste autocarro.",
+    "statut": {
+      "actif": "Em curso",
+      "annule": "Retirada",
+      "termine": "Terminada"
+    },
+    "heures": "{jour}: assinalado às {premier}, atualizado às {dernier}",
+    "avis": "Avisos enviados para esta sinalização: {nombre}",
+    "retirePar": "Retirada por {nom}",
+    "parBusTitre": "Atrasos: aparelhos inscritos por autocarro",
+    "parBusAide": "Aparelhos que pediram os atrasos deste autocarro e já receberam uma notificação (sem contar os avisos de atraso): não é o número de inscritos. Um aparelho pode contar em vários autocarros.",
+    "bus": "Autocarro",
+    "appareils": "Aparelhos",
+    "moinsDe": "menos de {max}",
+    "tranche": "{min} a {max}",
+    "retirer": "Retirar"
   }
 }

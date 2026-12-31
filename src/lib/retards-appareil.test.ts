@@ -4,17 +4,19 @@ import {
   CLE_RETARDS_ACTIF,
   CLE_RETARDS_CHOIX,
   CLE_RETARDS_ENVOI,
+  CLE_RETARDS_PERDU,
   busPourAbonnement,
   consentir,
   desactiverAbonnement,
   eteindreRetards,
+  etatRetrait,
   inscrire,
   retardsActifs,
   signalerRetard,
   synchroniserRetards,
 } from './retards-appareil'
 import { toutEffacer } from './stockage'
-import { CLE_RETRAIT } from './notifications'
+import { CLE_RETRAIT, resilier } from './notifications'
 import { ETATS_FOYER } from './fixtures-etat/foyers'
 import { FOYERS_ARRETS_RETIRES } from './fixtures-etat/arrets-retires'
 import { arret } from './donnees'
@@ -423,5 +425,167 @@ describe('signalement', () => {
     const avant = [...memoire.entries()]
     expect(await signalerRetard('aller-1-matin', 10)).toBe('hors-ligne')
     expect([...memoire.entries()]).toEqual(avant)
+  })
+})
+
+describe('messages de retrait', () => {
+  const abonnementCourant = () =>
+    navigator.serviceWorker
+      .getRegistration()
+      .then((sw) => sw!.pushManager.getSubscription()) as Promise<PushSubscription>
+
+  const registrationSansAbonnement = {
+    pushManager: { getSubscription: async () => null },
+  } as unknown as ServiceWorkerRegistration
+
+  it('dit encore la liste perdue quand le stockage est plein', async () => {
+    await consenti()
+    const taille = () => [...memoire].reduce((n, [c, v]) => n + c.length + v.length, 0)
+    const quota = taille()
+    vi.spyOn(localStorage, 'setItem').mockImplementation((c, v) => {
+      const avant = memoire.has(c) ? c.length + memoire.get(c)!.length : 0
+      if (taille() - avant + c.length + v.length > quota) throw new Error('QuotaExceededError')
+      memoire.set(c, v)
+    })
+    navigateurAbonne(null)
+    await eteindreRetards(rentree)
+    expect(etatRetrait()).toBe('impossible')
+  })
+
+  it('ne dit rien de perdu quand le serveur a confirmé la suppression de la ligne', async () => {
+    await consenti()
+    await resilier(await abonnementCourant())
+    navigateurAbonne(null)
+    expect(etatRetrait()).toBeNull()
+    await eteindreRetards(rentree)
+    expect(etatRetrait()).toBeNull()
+  })
+
+  it('l’oublie aussi quand la suppression n’aboutit qu’au retour du réseau', async () => {
+    await consenti()
+    const abonnement = await abonnementCourant()
+    horsLigne()
+    await resilier(abonnement)
+    navigateurAbonne(null)
+    fetchSimule.mockImplementation(serveurDocile)
+    await synchroniserRetards(foyer, 'de', rentree)
+    await eteindreRetards(rentree)
+    expect(etatRetrait()).toBeNull()
+  })
+
+  it('retire l’attente quand la ligne qui portait la liste est supprimée', async () => {
+    await consenti()
+    const abonnement = await abonnementCourant()
+    horsLigne()
+    await eteindreRetards(rentree)
+    expect(etatRetrait()).toBe('liste')
+    fetchSimule.mockImplementation(serveurDocile)
+    await resilier(abonnement)
+    expect(etatRetrait()).toBeNull()
+  })
+
+  it('garde la liste du nouvel abonnement quand l’ancien est supprimé', async () => {
+    await consenti()
+    await resilier({ endpoint: NOUVEAU, unsubscribe: desabonnement } as never)
+    expect(memoire.has(CLE_RETARDS_ENVOI)).toBe(true)
+  })
+
+  it('distingue un ancien abonnement en attente quand les notifications sont actives', () => {
+    memoire.set(CLE_RETRAIT, JSON.stringify(['https://push.exemple/ancien']))
+    expect(etatRetrait(rentree, true)).toBe('ancien-abonnement')
+    expect(etatRetrait(rentree, false)).toBe('abonnement')
+  })
+
+  it('« Désactiver » note la liste perdue même si l’envoi est illisible', async () => {
+    memoire.set(CLE_RETARDS_ACTIF, 'true')
+    memoire.set(CLE_RETARDS_ENVOI, '{abîmé')
+    await desactiverAbonnement(registrationSansAbonnement)
+    expect(etatRetrait()).toBe('impossible')
+  })
+
+  it('ignore une perte datée du futur', () => {
+    memoire.set(CLE_RETARDS_PERDU, JSON.stringify('2027-03-01'))
+    expect(etatRetrait(rentree)).toBeNull()
+  })
+
+  it('sans service worker, ne conclut pas que l’abonnement est perdu', async () => {
+    await consenti()
+    vi.stubGlobal('navigator', { onLine: true })
+    expect(await eteindreRetards(rentree)).toBe(false)
+    expect(etatRetrait()).toBe('liste')
+  })
+})
+
+describe('abonnement remplacé par le navigateur', () => {
+  /** Le navigateur ne rend plus que le nouvel abonnement. */
+  const navigateurRemplace = () =>
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      serviceWorker: {
+        getRegistration: async () => ({
+          pushManager: {
+            getSubscription: async () => ({
+              endpoint: NOUVEAU,
+              unsubscribe: desabonnement,
+              toJSON: () => ({ endpoint: NOUVEAU }),
+            }),
+          },
+        }),
+      },
+    })
+
+  const eteintHorsLigne = async () => {
+    await consenti()
+    horsLigne()
+    await eteindreRetards(rentree)
+    fetchSimule.mockImplementation(serveurDocile)
+  }
+
+  it('garde en vue la liste de l’ancienne ligne quand le retrait part sur la nouvelle', async () => {
+    await eteintHorsLigne()
+    navigateurRemplace()
+    await synchroniserRetards(foyer, 'de', rentree)
+    expect(etatRetrait()).toBe('impossible')
+  })
+
+  it('la garde aussi quand la liste repart sur un nouvel abonnement', async () => {
+    await consenti()
+    await reactiver(NOUVEAU)
+    navigateurRemplace()
+    await eteindreRetards(rentree)
+    expect(etatRetrait()).toBe('impossible')
+  })
+
+  it('la garde quand « Désactiver » ne supprime que la nouvelle ligne', async () => {
+    await consenti()
+    await desactiverAbonnement({
+      pushManager: {
+        getSubscription: async () => ({ endpoint: NOUVEAU, unsubscribe: desabonnement }),
+      },
+    } as unknown as ServiceWorkerRegistration)
+    expect(etatRetrait()).toBe('impossible')
+  })
+
+  it('après une suppression confirmée, un renvoi sans réponse compte comme parti', async () => {
+    await consenti()
+    await resilier({ endpoint: ANCIEN, unsubscribe: desabonnement } as never)
+    navigateurRemplace()
+    horsLigne()
+    await synchroniserRetards(foyer, 'de', rentree)
+    navigateurAbonne(null)
+    await eteindreRetards(rentree)
+    expect(etatRetrait()).toBe('impossible')
+  })
+
+  it('n’annonce rien de perdu quand l’ancienne ligne attend déjà sa suppression', async () => {
+    await consenti()
+    horsLigne()
+    await resilier({ endpoint: ANCIEN, unsubscribe: desabonnement } as never)
+    fetchSimule.mockImplementation(serveurDocile)
+    await reactiver(NOUVEAU)
+    navigateurRemplace()
+    await synchroniserRetards(foyer, 'de', rentree)
+    await eteindreRetards(rentree)
+    expect(etatRetrait()).toBeNull()
   })
 })

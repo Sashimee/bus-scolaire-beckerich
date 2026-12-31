@@ -3709,12 +3709,16 @@ dans le bandeau :
   - `bus-beckerich.retards-choix` (`localStorage`, JSON `{ "coches": [], "decoches": [] }`) :
     les bus cochés ou décochés à la main, par-dessus le calcul du § 4 ;
   - `bus-beckerich.retards-envoi` (`localStorage`, JSON `{ "jour", "plan", "bus" }`) : la
-    date, le plan en vigueur et la liste du dernier envoi accepté ;
+    date, le plan en vigueur et la liste du dernier envoi accepté. Depuis T23, s'y ajoutent
+    l'endpoint de la ligne qui porte la liste, et `supprimee` quand le serveur a confirmé la
+    suppression de cette ligne ; la forme sans ces deux champs se lit toujours ;
+  - `bus-beckerich.retards-perdu` (`localStorage`, `"AAAA-MM-JJ"`, T23) : le jour où une
+    liste est devenue impossible à retirer ; sans effet après 60 jours ;
   - la langue rangée pour le service worker (§ 4) : une entrée `/langue` du cache
     `bus-beckerich.sw` (Cache Storage), seul stockage que `push-handler.js` lit.
 
   **Leur absence veut dire « interrupteur éteint, rien envoyé »** : un appareil resté sur
-  un état ancien n'envoie rien. Toutes quatre sont des données de famille. Une cinquième
+  un état ancien n'envoie rien. Toutes cinq sont des données de famille. Une sixième
   clé, `retards-retrait`, survit à « Tout effacer » (voir T22).
 - **Le consentement ne se transmet pas** *(révisé, familles 5)*. Le lien de partage
   (`#partage=…`) ne porte ni l'interrupteur ni la liste. Un appareil qui importe un foyer
@@ -3984,7 +3988,7 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     *(portes de T22)* La recette de T25 dit aussi : **le serveur est déployé avant le
     client**, sinon les envois de liste restent sans tableau `bus` et le signalement
     échoue. Et un **retour arrière du client seul** laisse sur les appareils les clés
-    `retards-*` que l'ancien client ignore : il n'envoie ni ne retire plus rien, son
+    `retards-*` (`retards-perdu` comprise) que l'ancien client ignore : il n'envoie ni ne retire plus rien, son
     « Tout effacer » ne les efface pas, un désabonnement en attente dans
     `retards-retrait` n'est rejoué qu'au retour du nouveau client, et la liste déjà
     inscrite reste sur le serveur jusqu'à 60 jours. Enfin, une réactivation faite sous
@@ -4023,7 +4027,70 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
    Safari et WebKit, le rendu en pt et en.
 9. **Message périmé** : liste envoyée, réseau coupé, interrupteur éteint, réseau rétabli.
    Les réglages disent encore la liste peut-être enregistrée alors qu'elle vient d'être
-   retirée, jusqu'au prochain rendu. À reprendre en T23 (#34).
+   retirée, jusqu'au prochain rendu. Corrigé en T23 (#34).
+
+#### Réserves ouvertes de T23
+
+Écarts au plan :
+
+- L'onglet « Abonnés » s'appelle « Appareils inscrits ». Les retards signalés ont leur
+  propre onglet, réservé à la capacité `perturbations` ; les inscrits par bus restent dans
+  le premier.
+- « Responsable du traitement » : la page dit « un parent, à titre privé » et donne
+  `admin@schoulbus.lu`. **Ni nom ni adresse postale** ne sont publiés : à trancher par Alex.
+- Les sauvegardes et les journaux sont dits non vérifiés, sans durée. **Dès que
+  `bus-sauvegarde` tourne en production**, la phrase « aucune sauvegarde quotidienne »
+  devient fausse : la remplacer (14 jours au plus, `docs/deploiement.md`).
+- `appeler` est exporté de `src/lib/edition.ts`, pour que `retards-edition.ts` reprenne
+  les mêmes erreurs.
+
+Non vérifié :
+
+1. **Aucun écran vu dans un navigateur**, ni build local : page Limites, onglet, tableau
+   par bus, fenêtre de confirmation, thème sombre, petit écran.
+2. **Textes de, lb, pt et en** à relire par un locuteur.
+3. **Le texte d'information n'a pas été relu par un juriste** ; base légale, droits des
+   personnes et autorité de contrôle n'y figurent pas.
+4. L'onglet n'a jamais parlé à un vrai serveur : réponses simulées d'après les routes.
+5. Un signalement retiré n'est pas revérifié côté parent : la correction envoyée reste
+   celle de T21.
+6. **Les tranches de 5 peuvent être déjouées** par un titulaire de `perturbations` qui
+   ajoute ses propres abonnements et observe le changement de tranche.
+7. **Sauvegardes** : une fois `bus-sauvegarde` en service, écrire « 14 jours au plus » sur
+   la page, après l'avoir vérifié.
+8. **Journaux Traefik, PostgreSQL et Docker** : contenu et durée à constater avant T25.
+9. La réponse de `/edition/abonnes`, ouverte à tout compte, contient la **date et l'heure**
+   du premier et du dernier abonnement.
+10. La mention « liste peut-être restée » (abonnement perdu) n'est pas gardée après
+    « Tout effacer », qui efface aussi ce repère local.
+
+*(portes de T23, decided-by-agent, Alex may revise)* `GET /edition/retards` rend
+`plusieurs` et non plus le nombre de voix : le public n'en reçoit rien, la commune n'en a
+pas besoin.
+
+Relevé par la porte des données des familles, corrigé après elle :
+
+- Un abonnement remplacé par le navigateur se reconnaît à l'endpoint gardé avec le dernier
+  envoi. Sans cet endpoint, le retrait part sur la nouvelle ligne et le message s'efface,
+  alors que l'ancienne peut garder sa liste 60 jours.
+
+- Désactiver hors ligne avec un stockage plein ne note ni ne signale rien : antérieur, #122.
+- Une liste envoyée sans que l'appareil ait noté l'endpoint (trace illisible ou écrite
+  avant ce champ) reste annoncée « perdue » même si sa ligne a été supprimée.
+- Un abonnement perdu par le navigateur et pas encore constaté n'ajoute pas
+  d'avertissement à « Tout effacer ».
+- Si un ancien retrait et celui de la liste actuelle attendent ensemble, l'écran ne parle
+  que du premier.
+- Les textes `ancienAbonnementEnAttente`, `retraitImpossible` et `effacementListePerdue`
+  sont à relire par un locuteur en de, lb, pt et en.
+
+Relevé par la passe de vérification des langues (textes repris après elle, non revus) :
+
+- En lb, « erfollegräicher Schécke » et « fortgaang » : à relire par un locuteur.
+- En lb, les tournures ajoutées (« Korrekturnoriicht », « Verdeeler », « erëmerkannt »)
+  et en pt « distribuidor de pedidos » sont composées ici : à relire par un locuteur.
+- La date d'un signalement passe par `toLocaleDateString` : un navigateur sans données
+  `lb` l'écrira dans sa langue par défaut. Non vérifié à l'écran.
 
 ### Règle de mise en production pour toute cette série
 

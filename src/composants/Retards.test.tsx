@@ -9,6 +9,8 @@ import { RetardsConsentement } from './RetardsConsentement'
 import { Notifications } from './Notifications'
 import { SynchroRetards } from './SynchroRetards'
 import { useSignalements } from '../retards-lecture'
+import { desactiverAbonnement } from '../lib/retards-appareil'
+import { isoDate } from '../lib/calendrier'
 import fr from '../i18n/fr.json'
 
 vi.mock('../config', async (original) => ({
@@ -170,6 +172,82 @@ describe('après « Désactiver les notifications »', () => {
     rendre(<RetardsConsentement abonne={false} />)
     expect(screen.queryByText(fr.retards.dabord)).toBeNull()
     expect(screen.getByRole('status').textContent).toBe(fr.retards.retraitEnAttente)
+  })
+})
+
+describe('retrait rejoué au retour du réseau', () => {
+  it('efface le message d’attente sans recharger la page', async () => {
+    navigateur(ABONNEMENT)
+    localStorage.setItem('bus-beckerich.retards-actif', 'true')
+    localStorage.setItem(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-2'] }),
+    )
+    fetchSimule.mockRejectedValue(new TypeError('hors ligne'))
+    rendre(
+      <>
+        <SynchroRetards />
+        <RetardsConsentement abonne />
+      </>,
+    )
+
+    fireEvent.click(screen.getByRole('checkbox', { name: fr.retards.interrupteur }))
+    await waitFor(() => expect(screen.getByText(fr.retards.retraitEnAttente)).toBeTruthy())
+
+    fetchSimule.mockImplementation(async (_url: string, o?: { body: string }) => ({
+      ok: true,
+      json: async () => ({ bus: o ? JSON.parse(o.body).bus : [] }),
+    }))
+    act(() => void window.dispatchEvent(new Event('online')))
+
+    await waitFor(() => expect(screen.queryByText(fr.retards.retraitEnAttente)).toBeNull())
+    expect(listesEnvoyees().at(-1)).toEqual([])
+  })
+
+  it('reste affiché quand « Désactiver les notifications » attend aussi le réseau', async () => {
+    const abonnement = { ...ABONNEMENT, unsubscribe: async () => true }
+    navigateur(abonnement)
+    localStorage.setItem(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-2'] }),
+    )
+    fetchSimule.mockRejectedValue(new TypeError('hors ligne'))
+    plan.sansBus = true
+    rendre(
+      <>
+        <SynchroRetards />
+        <RetardsConsentement abonne={false} />
+      </>,
+    )
+
+    const sw = await navigator.serviceWorker.ready
+    await act(() => desactiverAbonnement(sw))
+    expect(screen.getByRole('status').textContent).toBe(fr.retards.desabonnementEnAttente)
+
+    navigateur(null)
+    fetchSimule.mockResolvedValue({ ok: true, json: async () => ({}) })
+    act(() => void window.dispatchEvent(new Event('online')))
+
+    await waitFor(() =>
+      expect(screen.queryByText(fr.retards.desabonnementEnAttente)).toBeNull(),
+    )
+  })
+
+  it('ne passe pas pour réussi quand le navigateur a perdu l’abonnement', async () => {
+    navigateur(null)
+    localStorage.setItem('bus-beckerich.retards-actif', 'true')
+    localStorage.setItem(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-2'] }),
+    )
+    rendre(<RetardsConsentement abonne={false} />)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: fr.retards.interrupteur }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(fr.retards.retraitImpossible),
+    )
+    expect(listesEnvoyees()).toEqual([])
   })
 })
 
@@ -410,5 +488,23 @@ describe('rotation de la clé du serveur', () => {
       const inscription = fetchSimule.mock.calls.find(([url]) => String(url).endsWith('/abonner'))
       expect(JSON.parse(inscription![1].body).bus).toEqual(['bus-2'])
     })
+  })
+})
+
+describe('message de retrait selon ce qui attend', () => {
+  it('dit que les notifications restent actives quand seul un ancien abonnement attend', () => {
+    navigateur(ABONNEMENT)
+    localStorage.setItem('bus-beckerich.retards-retrait', '["https://push.exemple/ancien"]')
+    rendre(<RetardsConsentement abonne />)
+    expect(screen.getByRole('status').textContent).toBe(fr.retards.ancienAbonnementEnAttente)
+  })
+
+  it('rattache la liste perdue à un abonnement précédent', () => {
+    navigateur(ABONNEMENT)
+    localStorage.setItem('bus-beckerich.retards-perdu', JSON.stringify(isoDate(new Date())))
+    rendre(<RetardsConsentement abonne />)
+    const message = screen.getByRole('status').textContent
+    expect(message).toBe(fr.retards.retraitImpossible)
+    expect(message).toContain('abonnement précédent')
   })
 })

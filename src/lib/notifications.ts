@@ -37,6 +37,23 @@ export function retraitsEnAttente(): string[] {
   }
 }
 
+const temoins = new Set<() => void>()
+
+/** Un retrait aboutit aussi en arrière-plan : sans cela, l'écran le dirait encore en attente. */
+export function suivreConsentement(temoin: () => void): () => void {
+  temoins.add(temoin)
+  return () => void temoins.delete(temoin)
+}
+
+export const prevenirConsentement = () => temoins.forEach((temoin) => temoin())
+
+const temoinsSuppression = new Set<(endpoint: string) => void>()
+
+/** Le serveur a confirmé la suppression d'une ligne : ce qu'elle portait n'existe plus. */
+export function suivreSuppressions(temoin: (endpoint: string) => void): void {
+  temoinsSuppression.add(temoin)
+}
+
 function rangerRetraits(endpoints: string[]): void {
   try {
     if (endpoints.length) localStorage.setItem(CLE_RETRAIT, JSON.stringify(endpoints))
@@ -44,6 +61,7 @@ function rangerRetraits(endpoints: string[]): void {
   } catch {
     /* stockage indisponible : le serveur purgera l'endpoint mort à son prochain envoi */
   }
+  prevenirConsentement()
 }
 
 /** La réactivation qui rend le même endpoint annule son retrait. */
@@ -76,6 +94,7 @@ async function desabonnerServeur(endpoint: string): Promise<boolean> {
       body: JSON.stringify({ endpoint }),
       ...delaiReseau(),
     })
+    if (rep.ok) temoinsSuppression.forEach((temoin) => temoin(endpoint))
     return rep.ok
   } catch (erreur) {
     console.error('Désabonnement serveur impossible', erreur)

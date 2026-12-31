@@ -495,8 +495,8 @@
     "marcheCorps": "La distance est calculée à vol d'oiseau puis majorée d'un tiers pour tenir compte du tracé des rues, à une vitesse de 4,5 km/h. Le site ne connaît ni les trottoirs, ni les dénivelés, ni les traversées de route. Prévoyez une marge. À partir du plan du campus, l'école est jointe à pied, sans bus, seulement si elle n'est pas plus loin que l'arrêt le plus proche qui la dessert et à au plus {max} min de marche estimées ; au-delà, le bus reste proposé.",
     "arretsTitre": "Certaines positions d'arrêts sont approximatives",
     "arretsCorps": "Les arrêts du plan communal ne figurent pas tous dans les bases publiques. Ceux dont la position n'a pas pu être vérifiée sont signalés comme tels dans l'application.",
-    "tempsReelTitre": "Aucune information en temps réel",
-    "tempsReelCorps": "Le site affiche les horaires théoriques. Il ne sait rien des retards, des déviations, des pannes, des grèves ni des conditions météo.",
+    "tempsReelTitre": "Aucun suivi des bus",
+    "tempsReelCorps": "Le site affiche les horaires théoriques et ne suit pas les bus. Il ne sait que ce qu'on lui dit : les perturbations publiées et les retards signalés par des parents, non vérifiés. Sans signalement, rien ne garantit que le bus soit à l'heure.",
     "planTitre": "Le plan peut changer sans que le site le sache",
     "planCorps": "La commune peut modifier les horaires à tout moment. Le site est mis à jour manuellement, avec le meilleur effort, mais un décalage est possible.",
     "incertitudesTitre": "Certaines règles du plan restent ambiguës",
@@ -506,9 +506,40 @@
     "adressesTitre": "Les adresses par jour ne fonctionnent que dans la commune",
     "adressesCorps": "Vous pouvez indiquer, pour un jour donné, une adresse de départ ou d'arrivée différente de votre domicile. La recherche d'adresse ne connaît toutefois que la commune de Beckerich : pour un lieu situé en dehors, indiquez directement l'arrêt utilisé, plutôt que de laisser le site deviner.",
     "donneesTitre": "Vos données restent chez vous",
-    "donneesCorps": "L'adresse et les prénoms sont enregistrés sur votre appareil uniquement : ni compte, ni serveur qui les reçoive. Un compteur de visites, hébergé sur notre propre serveur (aucun service tiers), reçoit la page consultée et rien d'autre — ni cookie, ni aucune des données que vous avez saisies. Un lien de partage transporte les données dans son fragment, que le serveur ne reçoit jamais. Si vous activez les notifications, un identifiant d'appareil anonyme est enregistré sur un serveur le temps de l'abonnement, et supprimé quand vous les désactivez (sans réseau, à la prochaine ouverture avec du réseau). Si vous demandez les retards signalés, la liste de vos bus y est jointe ; ce que vous signalez (trajet, minutes, heure) est visible par tous et ne peut pas être retiré par vous. La carte du trajet, elle, n'est chargée que si vous la demandez : ses tuiles viennent alors d'OpenStreetMap, qui voit la zone affichée — donc les environs de votre domicile — mais ni votre adresse ni les prénoms ne lui sont envoyés. Enfin, si vous connectez votre compte Google Agenda, l'application écrit chez Google le prénom de l'enfant, le libellé du trajet, le nom de l'arrêt et les horaires ; l'agenda qu'elle crée porte lui aussi le prénom. Cela n'arrive que si vous faites cette connexion, et rien ne la déclenche à votre place. Le fichier .ics, lui, est fabriqué sur votre appareil et n'est envoyé nulle part.",
+    "donneesCorps": "L'adresse et les prénoms sont enregistrés sur votre appareil uniquement : ni compte, ni serveur qui les reçoive. Un compteur de visites, hébergé sur notre propre serveur (aucun service tiers), reçoit la page consultée et rien d'autre — ni cookie, ni aucune des données que vous avez saisies. Un lien de partage transporte les données dans son fragment, que le serveur ne reçoit jamais. Si vous activez les notifications, un identifiant qui désigne cet appareil durablement est enregistré sur un serveur le temps de l'abonnement, et supprimé quand vous les désactivez (sans réseau, à la prochaine ouverture avec du réseau). Si vous demandez les retards signalés, la liste de vos bus y est jointe ; ce que vous signalez (trajet, minutes, heure) est visible par tous et ne peut pas être retiré par vous. La carte du trajet, elle, n'est chargée que si vous la demandez : ses tuiles viennent alors d'OpenStreetMap, qui voit la zone affichée — donc les environs de votre domicile — mais ni votre adresse ni les prénoms ne lui sont envoyés. Enfin, si vous connectez votre compte Google Agenda, l'application écrit chez Google le prénom de l'enfant, le libellé du trajet, le nom de l'arrêt et les horaires ; l'agenda qu'elle crée porte lui aussi le prénom. Cela n'arrive que si vous faites cette connexion, et rien ne la déclenche à votre place. Le fichier .ics, lui, est fabriqué sur votre appareil et n'est envoyé nulle part.",
     "notificationsTitre": "Notifications",
-    "notificationsCorps": "Elles préviennent d'une annulation ou d'un retard, mais rien ne garantit qu'elles arrivent : téléphone éteint, mode Ne pas déranger, service de notification en panne. Une application web ne peut pas non plus se déclarer prioritaire d'elle-même. L'école et la commune restent la voie d'information officielle ; cette application ne les remplace pas."
+    "notificationsCorps": "Elles préviennent d'une annulation ou d'un retard, mais rien ne garantit qu'elles arrivent : téléphone éteint, mode Ne pas déranger, service de notification en panne. Une application web ne peut pas non plus se déclarer prioritaire d'elle-même. L'école et la commune restent la voie d'information officielle ; cette application ne les remplace pas.",
+    "serveurTitre": "Notifications et retards : ce que le serveur garde",
+    "serveurListe": [
+      "Pour un abonnement : un lien technique d'envoi fourni par le service d'envoi de votre navigateur (il identifie cet appareil de façon durable), ses clés, votre choix d'alertes, la date d'inscription et celle du dernier envoi réussi (hors avis de retard).",
+      "Si vous demandez les retards : la liste de vos bus et la date de sa dernière réception. Les villages de chaque bus sont connus : la liste laisse deviner où habite le foyer, et parfois qu'il y a plusieurs enfants, et leur cycle.",
+      "Un signalement envoie cet identifiant d'appareil, le trajet et les minutes ; le serveur note le jour et l'heure. Ni arrêt, ni position, ni nom.",
+      "Un signalement peut être vu par tous, avec son heure à la minute près, jusqu'à 45 minutes après le dernier arrêt prévu du trajet. Vous ne pouvez pas le retirer, même faux.",
+      "La commune ne peut le retirer que pendant ce temps. Si des notifications sont déjà parties, un message de correction les remplace sur les appareils qui le reçoivent ; sur les autres, elles restent affichées.",
+      "La commune voit les signalements et, par bus, des nombres d'appareils par tranches de 5. Seuls comptent ceux qui ont déjà reçu une notification (hors avis de retard).",
+      "Tout compte d'édition voit le nombre total d'abonnements, leur répartition par choix d'alertes, le nombre d'appareils ayant déjà reçu une notification (hors avis de retard) et la date et l'heure du premier et du dernier abonnement.",
+      "Le parent qui gère le serveur a accès à toute la base, identifiant d'appareil et liste des bus compris.",
+      "Les avis passent par le service d'envoi d'Apple, de Google ou d'un autre éditeur de navigateur. Le contenu est chiffré, mais ce service voit quel appareil reçoit un message, quand, et sa taille : au moment d'un retard, il peut en déduire que cet appareil est concerné."
+    ],
+    "dureesTitre": "Combien de temps",
+    "dureesListe": [
+      "L'abonnement : jusqu'à ce que vous désactiviez les notifications, ou que le service d'envoi le déclare disparu.",
+      "La liste des bus : effacée après 60 jours sans nouvelles de l'application. C'est plus court que les vacances d'été : rouvrez l'application à la rentrée.",
+      "Un signalement : effacé 14 jours après la fin de la période où il est affiché. Le lien entre votre appareil et le trajet signalé : au plus jusqu'à minuit, puis effacé au prochain nettoyage automatique.",
+      "Un retrait par la commune est noté dans un journal pendant 90 jours, sans donnée sur les parents.",
+      "Votre adresse IP : le serveur la voit à chaque connexion, abonnement et signalement compris. L'application ne l'enregistre ni avec l'un ni avec l'autre. Pour limiter les abus de signalement, elle en garde une empreinte (un code calculé à partir de l'adresse et d'une clé secrète du serveur), différente chaque jour, comptée sur une heure puis effacée. Ce n'est pas une anonymisation : avec la clé, on peut retrouver l'adresse.",
+      "Les journaux techniques (le serveur, son répartiteur et la base) peuvent contenir votre adresse IP, l'heure et la requête. Ceux du serveur peuvent aussi contenir une empreinte de votre appareil après un envoi en échec (hors avis de retard) : un code calculé à partir du lien d'envoi, toujours le même pour cet appareil, qui permet donc de le reconnaître. Leur durée de conservation n'a pas été vérifiée.",
+      "Sauvegardes : à notre connaissance, aucune sauvegarde quotidienne de la base ne tourne aujourd'hui. S'il existe des copies, leur durée de conservation n'a pas été vérifiée."
+    ],
+    "effacementTitre": "Effacer",
+    "effacementListe": [
+      "Le serveur n'a ni votre nom ni votre adresse : il ne peut pas vous retrouver sur demande. L'effacement se fait depuis l'appareil, avec « Désactiver les notifications » ou « Effacer toutes mes données ». Les signalements déjà faits restent jusqu'à leur échéance.",
+      "Éteindre l'interrupteur des retards retire la liste des bus seule : l'abonnement reste.",
+      "Sans réseau à ce moment-là, la demande repart à la prochaine ouverture de l'application. Si elle n'est jamais rouverte, la liste des bus peut rester 60 jours, et l'abonnement jusqu'à ce qu'un envoi le trouve disparu.",
+      "Si le navigateur a perdu de lui-même l'abonnement, l'application ne peut plus demander le retrait : les mêmes délais s'appliquent."
+    ],
+    "responsableTitre": "Qui répond de ces données",
+    "responsableCorps": "Un parent, à titre privé, sans lien avec la commune ni avec l'école. Il gère le serveur et a accès à toute la base. Pour toute question sur vos données :"
   },
   "independance": {
     "titre": "Site indépendant",
@@ -626,7 +657,7 @@
     "nonSupportees": "Ce navigateur ne prend pas en charge les notifications.",
     "nonConfigurees": "Les notifications ne sont pas encore activées sur ce site.",
     "iosNote": "Sur iPhone et iPad, les notifications ne fonctionnent que si l'application a été ajoutée à l'écran d'accueil.",
-    "confidentialite": "Activer les notifications enregistre un identifiant d'appareil anonyme sur un serveur, le temps de l'abonnement. Il est supprimé quand vous vous désabonnez ; sans réseau, à la prochaine ouverture de l'application avec du réseau. Le reste ne quitte votre téléphone que si vous le demandez : la liste de vos bus et vos signalements de retard, la carte du trajet, qui ne se charge qu'à votre geste, et l'écriture dans Google Agenda, si vous y connectez votre compte.",
+    "confidentialite": "Activer les notifications enregistre sur un serveur un identifiant qui désigne cet appareil durablement, le temps de l'abonnement. Il est supprimé quand vous vous désabonnez ; sans réseau, à la prochaine ouverture de l'application avec du réseau. Ce que vous saisissez ne part que si vous le demandez : la liste de vos bus et vos signalements de retard, la carte du trajet, qui ne se charge qu'à votre geste, et l'écriture dans Google Agenda, si vous y connectez votre compte. La page « Limites du site » dit ce que le serveur garde et combien de temps.",
     "erreur": "L'abonnement a échoué. Réessayez plus tard.",
     "recevoir": "Ce que je veux recevoir",
     "preference": {
@@ -1068,17 +1099,17 @@
     "parJour": "Par jour"
   },
   "abonnes": {
-    "titre": "Abonnés",
+    "titre": "Appareils inscrits",
     "aide": "Combien de navigateurs sont abonnés aux notifications. Aucun point de terminaison n'est affiché ici, seulement des totaux.",
     "recharger": "Recharger",
-    "echec": "Le compte des abonnés n'a pas pu être lu.",
+    "echec": "Le compte des appareils inscrits n'a pas pu être lu.",
     "total": "{total} abonnements",
     "vide": "Aucun abonnement enregistré.",
     "preference": "Ce qu'ils reçoivent",
     "nombre": "Abonnements",
     "periode": "Premier abonnement le {premier}, dernier le {dernier}.",
     "pasDesPersonnes": "Un abonnement est un navigateur, pas une personne : le même parent avec son téléphone et son ordinateur compte deux fois.",
-    "ayantRecu": "{ayantRecu} ont déjà reçu une notification. Les autres n'ont jamais rien reçu — un abonnement reste enregistré tant que le service de push ne l'a pas déclaré parti."
+    "ayantRecu": "{ayantRecu} ont déjà reçu une notification. Les autres n'ont encore reçu aucune notification (avis de retard non comptés) — un abonnement reste enregistré tant que le service d'envoi ne l'a pas déclaré parti."
   },
   "changement": {
     "ficheFoyer": "Les horaires changent le {date} pour {prenoms}. Détails dans l'application.",
@@ -1109,7 +1140,7 @@
   "retards": {
     "interrupteur": "Me prévenir des retards signalés par d'autres parents",
     "dabord": "Activez d'abord les notifications ci-dessus.",
-    "cePart": "Ce qui part vers le serveur : la liste des bus cochés ci-dessous, avec l'identifiant anonyme de vos notifications.",
+    "cePart": "Ce qui part vers le serveur : la liste des bus cochés ci-dessous, avec l'identifiant de vos notifications, qui désigne cet appareil durablement.",
     "laisseDeviner": "Ce que la liste laisse deviner : la zone où habite le foyer (les villages de chaque bus sont indiqués à côté). Le nombre de bus peut aussi laisser deviner qu'il y a plusieurs enfants, et leur cycle.",
     "neParPas": "Ce qui ne part pas : l'arrêt, l'adresse, les prénoms, les jours.",
     "deuxSens": "Un bus coché apporte aussi les retards de l'aller ou du retour que votre enfant ne prend pas.",
@@ -1120,8 +1151,8 @@
     "envoyer": "Envoyer cette liste",
     "pasEncore": "Rien n'est envoyé tant que vous n'avez pas touché « Envoyer cette liste ».",
     "envoye": "Liste enregistrée.",
-    "envoiEchec": "La liste n'a pas été enregistrée. Vérifiez le réseau et réessayez.",
-    "retraitEnAttente": "Votre liste a peut-être été enregistrée sur le serveur. Elle en sera retirée à la prochaine ouverture avec du réseau.",
+    "envoiEchec": "L'envoi de la liste n'est pas confirmé. Vérifiez le réseau et réessayez.",
+    "retraitEnAttente": "Votre liste est peut-être encore sur le serveur. Nous essaierons de la retirer à la prochaine ouverture avec du réseau.",
     "indisponibles": "Retards signalés indisponibles.",
     "retire": "Signalement retiré par la commune.",
     "retard": "Environ {minutes} min de retard",
@@ -1144,6 +1175,36 @@
     "sansAbonnement": "Activez de nouveau les notifications dans les réglages pour signaler.",
     "miseAJour": "La liste est ensuite mise à jour et renvoyée toute seule si votre foyer ou le plan de bus change. Éteindre l'interrupteur la retire.",
     "envoiSansAbonnement": "La liste n'est pas partie : cet appareil n'a plus d'abonnement aux notifications. Réactivez les notifications, puis réessayez.",
-    "public": "Votre signalement peut être vu par tous : le trajet, les minutes et l'heure, sans votre nom. Vous ne pourrez pas le retirer."
+    "public": "Votre signalement peut être vu par tous : le trajet, les minutes et l'heure, sans votre nom. Vous ne pourrez pas le retirer.",
+    "desabonnementEnAttente": "Le retrait d'un abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
+    "ancienAbonnementEnAttente": "Les notifications restent actives. Le retrait d'un ancien abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
+    "retraitImpossible": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur : le navigateur a perdu cet abonnement, et son retrait ne peut plus être demandé. Elle y est effacée au plus tard après 60 jours sans nouvelles.",
+    "effacementListePerdue": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur. Cet effacement ne l'en retire pas : elle peut y rester jusqu'à 60 jours."
+  },
+  "retardsCommune": {
+    "titre": "Retards signalés",
+    "aide": "Signalés par des parents, non vérifiés. Gardés 14 jours. La commune n'est pas prévenue d'un nouveau signalement : ouvrez cet onglet pour le voir.",
+    "recharger": "Recharger",
+    "vide": "Aucun signalement gardé.",
+    "echec": "Les signalements n'ont pas pu être lus.",
+    "droits": "Ce compte n'a pas le droit de voir ni de retirer les signalements.",
+    "dejaClos": "Ce signalement est déjà clos ou retiré.",
+    "retraitEchec": "Le retrait n'est pas confirmé. Vérifiez l'état ci-dessous et réessayez.",
+    "confirmation": "Retirer le signalement « {trajet} » ? C'est définitif : plus aucun signalement ne sera pris en compte pour ce trajet aujourd'hui. Si des avis sont déjà partis, un correctif est envoyé aux appareils inscrits sur ce bus.",
+    "statut": {
+      "actif": "En cours",
+      "annule": "Retiré",
+      "termine": "Terminé"
+    },
+    "heures": "{jour} : signalé à {premier}, mis à jour à {dernier}",
+    "avis": "Avis envoyés pour ce signalement : {nombre}",
+    "retirePar": "Retiré par {nom}",
+    "parBusTitre": "Retards : appareils inscrits par bus",
+    "parBusAide": "Appareils qui ont demandé les retards de ce bus et déjà reçu une notification (hors avis de retard) : ce n'est pas le nombre d'inscrits. Un appareil peut compter pour plusieurs bus.",
+    "bus": "Bus",
+    "appareils": "Appareils",
+    "moinsDe": "moins de {max}",
+    "tranche": "{min} à {max}",
+    "retirer": "Retirer"
   }
 }

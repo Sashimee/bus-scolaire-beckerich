@@ -12,17 +12,26 @@ import {
   delaiReseau,
   enFile,
   preferenceInitiale,
+  prevenirConsentement,
   rejouerRetraits,
   resilier,
+  retraitsEnAttente,
+  suivreSuppressions,
   type Preference,
 } from './notifications'
 import { doitRenvoyer, busCalcules, listeDesBus, memeListe, planDeReference } from './retards'
 import type { ChoixBus, EnvoiListe, MinutesRetard } from './retards'
 import type { Foyer } from './types'
 
+export { suivreConsentement } from './notifications'
+
 export const CLE_RETARDS_ACTIF = 'bus-beckerich.retards-actif'
 export const CLE_RETARDS_CHOIX = 'bus-beckerich.retards-choix'
 export const CLE_RETARDS_ENVOI = 'bus-beckerich.retards-envoi'
+/** Jour où une liste est devenue impossible à retirer. */
+export const CLE_RETARDS_PERDU = 'bus-beckerich.retards-perdu'
+/** La péremption du serveur : au-delà, la liste laissée derrière n'existe plus. */
+const PEREMPTION_LISTE_JOURS = 60
 /** Le seul stockage que le service worker sache lire : la langue des notifications. */
 export const CACHE_SW = 'bus-beckerich.sw'
 
@@ -41,6 +50,7 @@ function ecrire(cle: string, valeur: unknown): void {
   } catch {
     /* stockage indisponible : rien ne sera tenu pour consenti à la prochaine ouverture */
   }
+  prevenirConsentement()
 }
 
 function oter(cle: string): void {
@@ -49,6 +59,7 @@ function oter(cle: string): void {
   } catch {
     /* rien à faire */
   }
+  prevenirConsentement()
 }
 
 export const retardsActifs = () => lire(CLE_RETARDS_ACTIF) === true
@@ -61,12 +72,71 @@ export function choixBus(): ChoixBus {
   }
 }
 
-export function dernierEnvoi(): EnvoiListe | null {
-  const lu = lire<EnvoiListe>(CLE_RETARDS_ENVOI)
+/**
+ * `endpoint` désigne la ligne du serveur qui porte la liste ; `supprimee`, que le serveur
+ * a confirmé la suppression de cette ligne et n'a rien reçu depuis.
+ */
+type EnvoiRange = EnvoiListe & { endpoint?: string; supprimee?: true }
+
+export function dernierEnvoi(): EnvoiRange | null {
+  const lu = lire<EnvoiRange>(CLE_RETARDS_ENVOI)
   return lu && Array.isArray(lu.bus) ? lu : null
 }
 
 export const retraitEnAttente = () => !retardsActifs() && dernierEnvoi() !== null
+
+/** Une liste que l'appareil ne peut plus retirer est peut-être encore sur le serveur. */
+export function listePeutRester(maintenant = new Date()): boolean {
+  const depuis = lire<string>(CLE_RETARDS_PERDU)
+  if (typeof depuis !== 'string') return false
+  const jours = (Date.parse(isoDate(maintenant)) - Date.parse(depuis)) / 86_400_000
+  // Datée du futur, la perte ne prouve rien et ne s'effacerait pas à temps.
+  return jours >= 0 && jours <= PEREMPTION_LISTE_JOURS
+}
+
+/** Sans abonnement, plus d'identité à présenter : le dire, plutôt que paraître avoir retiré. */
+function abandonnerListe(): void {
+  const supprimee = dernierEnvoi()?.supprimee
+  // Retirer d'abord : sur un stockage plein, c'est ce qui laisse la place de noter la perte.
+  oter(CLE_RETARDS_ENVOI)
+  if (!supprimee) ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
+}
+
+function oublierLigne(endpoint: string): void {
+  if (dernierEnvoi()?.endpoint !== endpoint) return
+  if (!retardsActifs()) return oter(CLE_RETARDS_ENVOI)
+  ecrire(CLE_RETARDS_ENVOI, { jour: '', plan: '', bus: [], supprimee: true })
+}
+
+suivreSuppressions(oublierLigne)
+
+/**
+ * La liste était sur une autre ligne que celle de cet abonnement, et aucune suppression
+ * n'est en route : le navigateur l'a remplacée, l'ancienne garde peut-être sa liste.
+ */
+function noterLigneLaissee(endpoint: string): void {
+  const ancien = dernierEnvoi()?.endpoint
+  if (!ancien || ancien === endpoint || retraitsEnAttente().includes(ancien)) return
+  ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
+}
+
+/** Noté avant l'envoi : la réponse perdue, le serveur détient peut-être la liste. */
+function noterDepart(endpoint: string): void {
+  noterLigneLaissee(endpoint)
+  if (!dernierEnvoi()?.supprimee) return
+  ecrire(CLE_RETARDS_ENVOI, { jour: '', plan: '', bus: [], endpoint })
+}
+
+export type EtatRetrait = 'abonnement' | 'ancien-abonnement' | 'liste' | 'impossible' | null
+
+/** Ce que le serveur détient peut-être encore alors que le parent a demandé son retrait. */
+export function etatRetrait(maintenant = new Date(), abonne = false): EtatRetrait {
+  // Un abonnement actif n'est jamais celui dont le retrait attend.
+  if (retraitsEnAttente().length) return abonne ? 'ancien-abonnement' : 'abonnement'
+  if (retardsActifs()) return null
+  if (dernierEnvoi()) return 'liste'
+  return listePeutRester(maintenant) ? 'impossible' : null
+}
 
 /**
  * Avance à chaque effacement ou désactivation : un envoi parti avant ne doit plus rien
@@ -95,7 +165,9 @@ export async function oublierLangue(): Promise<void> {
 
 export function oublierRetards(): Promise<void> {
   epoque++
-  for (const cle of [CLE_RETARDS_ACTIF, CLE_RETARDS_CHOIX, CLE_RETARDS_ENVOI]) oter(cle)
+  for (const cle of [CLE_RETARDS_ACTIF, CLE_RETARDS_CHOIX, CLE_RETARDS_ENVOI, CLE_RETARDS_PERDU]) {
+    oter(cle)
+  }
   return oublierLangue()
 }
 
@@ -138,9 +210,13 @@ export function busPourAbonnement(foyer: Foyer, maintenant = new Date()): string
   return plan.lignes.some((l) => l.bus) ? bus : undefined
 }
 
-export function noterEnvoiAccepte(bus: string[], maintenant = new Date()): void {
+export function noterEnvoiAccepte(
+  bus: string[],
+  maintenant = new Date(),
+  endpoint?: string,
+): void {
   const jour = isoDate(maintenant)
-  ecrire(CLE_RETARDS_ENVOI, { jour, plan: planDeReference(jour).valideDu, bus })
+  ecrire(CLE_RETARDS_ENVOI, { jour, plan: planDeReference(jour).valideDu, bus, endpoint })
 }
 
 /**
@@ -169,6 +245,7 @@ export async function inscrire(
     if (abonnement.endpoint !== connu) await resilier(abonnement, (travail) => travail())
   }
   const bus = busPourAbonnement(foyer)
+  if (bus) noterDepart(abonnement.endpoint)
   let rep: Response
   try {
     rep = await fetch(`${URL_API}/abonner`, {
@@ -190,7 +267,7 @@ export async function inscrire(
   if (depuis === epoque) annulerRetrait(abonnement.endpoint)
   if (bus) {
     const { bus: retenus } = (await rep.json()) as { bus?: unknown }
-    if (Array.isArray(retenus) && depuis === epoque) noterEnvoiAccepte(retenus as string[])
+    if (Array.isArray(retenus) && depuis === epoque) noterEnvoiAccepte(retenus as string[], new Date(), abonnement.endpoint)
   }
   return true
 }
@@ -210,13 +287,16 @@ export function changerPreferenceServeur(preference: Preference): Promise<void> 
 
 export async function desactiverAbonnement(sw: ServiceWorkerRegistration): Promise<void> {
   const abonnement = await sw.pushManager.getSubscription()
+  // Interrupteur allumé, une liste est partie même si sa trace est illisible.
+  if (!abonnement && (dernierEnvoi() || retardsActifs())) abandonnerListe()
+  if (abonnement) noterLigneLaissee(abonnement.endpoint)
   oublierInscription()
   if (abonnement) await resilier(abonnement)
 }
 
 /** L'abonnement push, `null` s'il n'y en a pas, `undefined` si on ne peut pas le savoir. */
 async function abonnementCourant(): Promise<PushSubscription | null | undefined> {
-  if (!('serviceWorker' in navigator)) return null
+  if (!('serviceWorker' in navigator)) return undefined
   const sw = await navigator.serviceWorker.getRegistration()
   if (!sw) return undefined
   return sw.pushManager.getSubscription()
@@ -237,8 +317,10 @@ export function consentir(
     if (!abonnement) return 'sans-abonnement'
     const jour = isoDate(maintenant)
     const plan = planDeReference(jour).valideDu
+    const { endpoint } = abonnement
+    noterDepart(endpoint)
     // Noté avant de partir : si la réponse se perd, l'ouverture suivante retire.
-    if (!retardsActifs()) ecrire(CLE_RETARDS_ENVOI, { jour, plan, bus: selection })
+    if (!retardsActifs()) ecrire(CLE_RETARDS_ENVOI, { jour, plan, bus: selection, endpoint })
     let retenus = await envoyerListe(abonnement, selection)
     if (retenus && !memeListe(retenus, selection) && depuis === epoque) {
       retenus = (await envoyerListe(abonnement, selection)) ?? retenus
@@ -250,7 +332,7 @@ export function consentir(
     }
     if (!retenus?.length) return 'refuse'
     ecrire(CLE_RETARDS_CHOIX, choix)
-    ecrire(CLE_RETARDS_ENVOI, { jour, plan, bus: retenus })
+    ecrire(CLE_RETARDS_ENVOI, { jour, plan, bus: retenus, endpoint })
     ecrire(CLE_RETARDS_ACTIF, true)
     await rangerLangue(langue)
     return 'envoye'
@@ -262,9 +344,13 @@ async function retirer(): Promise<boolean> {
   if (retardsActifs() || !envoi) return true
   const depuis = epoque
   const abonnement = await abonnementCourant()
-  // Sans abonnement, il n'y a plus d'identité à présenter : la péremption s'en charge.
   if (abonnement === undefined) return false
-  if (abonnement && depuis === epoque && !(await envoyerListe(abonnement, []))) return false
+  if (abonnement === null) {
+    if (depuis === epoque) abandonnerListe()
+    return true
+  }
+  if (depuis === epoque && !(await envoyerListe(abonnement, []))) return false
+  if (depuis === epoque) noterLigneLaissee(abonnement.endpoint)
   oter(CLE_RETARDS_ENVOI)
   return true
 }
@@ -301,12 +387,13 @@ export async function synchroniserRetards(
     if (!doitRenvoyer(dernierEnvoi(), actuel)) return true
     const abonnement = await abonnementCourant()
     if (!abonnement || depuis !== epoque) return true
+    noterDepart(abonnement.endpoint)
     let retenus = await envoyerListe(abonnement, bus)
     // Un seul renvoi : une liste entièrement écartée répondrait `[]` sans fin.
     if (retenus && !memeListe(retenus, bus) && depuis === epoque) {
       retenus = (await envoyerListe(abonnement, bus)) ?? retenus
     }
-    if (retenus && depuis === epoque) noterEnvoiAccepte(retenus, maintenant)
+    if (retenus && depuis === epoque) noterEnvoiAccepte(retenus, maintenant, abonnement.endpoint)
     return retenus !== null
   })
   return rejoue && liste

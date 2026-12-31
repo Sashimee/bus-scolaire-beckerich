@@ -127,9 +127,10 @@ poussé.
 ## Sauvegarde et restauration
 
 T03 (#23). La base porte les abonnements push, les comptes de la commune, le journal et
-les contenus publiés : une migration ratée les perdrait sans retour. Les données de famille,
-elles, n'y entrent jamais (elles vivent dans les navigateurs) — une sauvegarde n'en contient
-donc aucune.
+les contenus publiés : une migration ratée les perdrait sans retour. Adresse, prénoms et
+cycles n'y entrent jamais (ils vivent dans les navigateurs). Depuis la migration 006, elle
+porte en revanche la liste des bus des appareils qui suivent les retards : elle laisse
+deviner où habite un foyer, et une sauvegarde la contient.
 
 ### Ce qui est sauvegardé, et pour combien de temps
 
@@ -142,7 +143,7 @@ donc aucune.
   hebdomadaires : 2 (plafond 2) ; avant déploiement : 5 (plafond 14). En plus du nombre, tout
   dump de plus de 13 jours est effacé (13 et non 14 : la purge ne tourne qu'au passage quotidien de 03:15, une copie faite à 10:00 vit donc jusqu'à un jour de plus que le seuil, soit 14 au plus). Les scripts refusent des réglages qui dépasseraient.
 - Un dump contient quand même des données personnelles (courriels des agents, empreintes de
-  mot de passe, endpoints push) : fichiers en `umask 077`, et jamais dans le dépôt.
+  mot de passe, endpoints push et liste des bus) : fichiers en `umask 077`, et jamais dans le dépôt.
 
 ### Ce que monte le compose
 

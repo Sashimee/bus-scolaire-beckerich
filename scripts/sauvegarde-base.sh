@@ -10,8 +10,8 @@
 # leur schéma l'est. Ce sont des données à durée de vie de minutes à 30 jours, sans valeur
 # à restaurer. Aucun dump ne vit plus de 14 jours, quels que soient les réglages.
 # Les dumps contiennent les courriels et les empreintes de mot de passe des comptes de
-# la commune ainsi que les endpoints push — jamais de donnée de famille, qui n'entre pas
-# en base — d'où le `umask 077`.
+# la commune, les endpoints push et la liste des bus de ces appareils (elle laisse deviner
+# où habite un foyer) — ni adresse ni prénom, qui n'entrent pas en base. D'où `umask 077`.
 #
 # Réglages (tous facultatifs) :
 #   DIR_SAUVEGARDES                 où écrire                    (défaut /sauvegardes)

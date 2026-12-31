@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { useDateDuJour } from '../horloge'
@@ -8,9 +8,17 @@ import {
   consentir,
   eteindreRetards,
   retardsActifs,
-  retraitEnAttente,
+  etatRetrait,
+  suivreConsentement,
   type IssueEnvoi,
 } from '../lib/retards-appareil'
+
+const MESSAGES_RETRAIT = {
+  abonnement: 'retards.desabonnementEnAttente',
+  'ancien-abonnement': 'retards.ancienAbonnementEnAttente',
+  liste: 'retards.retraitEnAttente',
+  impossible: 'retards.retraitImpossible',
+}
 
 /**
  * Le consentement aux retards signalés : cocher l'interrupteur montre la liste, et seul
@@ -22,13 +30,13 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
   const date = useDateDuJour()
   const plan = planDeReference(date)
   const calcules = busCalcules(foyer, plan)
-  // Relu à chaque rendu : « Désactiver les notifications » l'éteint hors de ce composant.
-  const actif = retardsActifs()
+  // « Désactiver les notifications » l'éteint hors de ce composant.
+  const actif = useSyncExternalStore(suivreConsentement, retardsActifs)
   const [ouvert, setOuvert] = useState(false)
   const [selection, setSelection] = useState<string[] | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [issue, setIssue] = useState<IssueEnvoi | null>(null)
-  const enAttente = retraitEnAttente()
+  const retrait = useSyncExternalStore(suivreConsentement, () => etatRetrait(new Date(), abonne))
   // Des notifications réactivées périment ce qui a été dit de l'abonnement précédent.
   const [abonneVu, setAbonneVu] = useState(abonne)
   if (abonne !== abonneVu) {
@@ -45,10 +53,10 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
     setOuvert(false)
     setSelection(null)
     if (!actif) return
-    const retrait = eteindreRetards()
+    const extinction = eteindreRetards()
     setOccupe(true)
     try {
-      await retrait
+      await extinction
     } finally {
       setOccupe(false)
     }
@@ -72,7 +80,7 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
     }
   }
 
-  if (proposes.length === 0 && !actif && !enAttente) return null
+  if (proposes.length === 0 && !actif && !retrait) return null
 
   // « Désactiver les notifications » vit hors de ce composant : ce qu'il a défait ne s'annonce plus.
   const annonce =
@@ -85,8 +93,8 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
         ? t('retards.envoiEchec')
         : annonce === 'sans-abonnement'
           ? t('retards.envoiSansAbonnement')
-          : enAttente && !occupe
-            ? t('retards.retraitEnAttente')
+          : retrait && !occupe
+            ? t(MESSAGES_RETRAIT[retrait])
             : ''
 
   return (
@@ -100,7 +108,7 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
         />
         <span>
           {t('retards.interrupteur')}
-          {!abonne && !actif && !enAttente && <span className="champ__aide">{t('retards.dabord')}</span>}
+          {!abonne && !actif && !retrait && <span className="champ__aide">{t('retards.dabord')}</span>}
         </span>
       </label>
 
