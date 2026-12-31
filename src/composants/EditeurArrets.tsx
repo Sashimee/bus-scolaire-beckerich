@@ -37,6 +37,7 @@ export function EditeurArrets({ session }: { session: SessionCompte }) {
   useEffect(() => {
     if (!conteneur.current || !navigator.onLine) return
     let carte: import('leaflet').Map | undefined
+    let observateur: ResizeObserver | undefined
     let annule = false
 
     void (async () => {
@@ -71,10 +72,21 @@ export function EditeurArrets({ session }: { session: SessionCompte }) {
       })
 
       carte.fitBounds(L.latLngBounds(arrets.map((a) => [a.coord[0], a.coord[1]])).pad(0.15))
+
+      // La carte reste montée sous un onglet caché : Leaflet ne remesure qu'au
+      // redimensionnement de la fenêtre, et reviendrait avec des tuiles grises.
+      if ('ResizeObserver' in window) {
+        const elementCarte = conteneur.current
+        observateur = new ResizeObserver(() => {
+          if (elementCarte.clientWidth) carte?.invalidateSize()
+        })
+        observateur.observe(elementCarte)
+      }
     })()
 
     return () => {
       annule = true
+      observateur?.disconnect()
       carte?.remove()
     }
   }, [t])

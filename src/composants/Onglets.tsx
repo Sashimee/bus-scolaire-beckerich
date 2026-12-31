@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -6,6 +6,8 @@ export interface Onglet {
   cle: string
   libelle: string
   contenu: ReactNode
+  /** Reste monté, caché, une fois visité : pour un panneau où l'on saisit. */
+  garder?: boolean
 }
 
 /**
@@ -16,9 +18,9 @@ export interface Onglet {
  * l'agent communal sur le premier onglet lui ferait perdre le fil de ce qu'il éditait.
  * C'est aussi ce qui permet d'envoyer un lien direct vers un onglet précis.
  *
- * Le contenu des onglets inactifs n'est pas monté : chaque panneau porte son propre
- * brouillon, et les garder tous vivants ferait cohabiter plusieurs blocages de
- * rechargement pour des saisies que personne ne regarde.
+ * Un onglet inactif n'est pas monté, sauf s'il demande à être gardé après sa première
+ * visite : démonter un éditeur jetterait sa saisie sans le dire. Les autres se
+ * remontent, et relisent donc leurs données à chaque retour.
  */
 export function Onglets({
   onglets,
@@ -36,6 +38,10 @@ export function Onglets({
     0,
     onglets.findIndex((o) => o.cle === demande),
   )
+
+  const cleActive = onglets[actif].cle
+  const [visites, setVisites] = useState<ReadonlySet<string>>(() => new Set([cleActive]))
+  if (!visites.has(cleActive)) setVisites(new Set(visites).add(cleActive))
 
   const aller = (i: number) => {
     const suivants = new URLSearchParams(parametres)
@@ -79,14 +85,21 @@ export function Onglets({
         ))}
       </div>
 
-      <div
-        role="tabpanel"
-        id={`panneau-${onglets[actif].cle}`}
-        aria-labelledby={`onglet-${onglets[actif].cle}`}
-        tabIndex={0}
-      >
-        {onglets[actif].contenu}
-      </div>
+      {onglets.map(
+        (o, i) =>
+          (i === actif || (o.garder && visites.has(o.cle))) && (
+            <div
+              key={o.cle}
+              role="tabpanel"
+              id={`panneau-${o.cle}`}
+              aria-labelledby={`onglet-${o.cle}`}
+              tabIndex={0}
+              hidden={i !== actif}
+            >
+              {o.contenu}
+            </div>
+          ),
+      )}
     </div>
   )
 }

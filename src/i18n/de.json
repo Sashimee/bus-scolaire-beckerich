@@ -238,6 +238,23 @@
     "c3Ages": "8 bis 9 Jahre",
     "c4Ages": "10 bis 11 Jahre"
   },
+  "dates": {
+    "longue": "{jour}. {mois} {annee}"
+  },
+  "mois": {
+    "1": "Januar",
+    "2": "Februar",
+    "3": "März",
+    "4": "April",
+    "5": "Mai",
+    "6": "Juni",
+    "7": "Juli",
+    "8": "August",
+    "9": "September",
+    "10": "Oktober",
+    "11": "November",
+    "12": "Dezember"
+  },
   "jours": {
     "lundi": "Montag",
     "mardi": "Dienstag",
@@ -854,7 +871,9 @@
     "horairesLectureImpossible": "Die veröffentlichten Fahrzeiten konnten nicht gelesen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "horairesReessayer": "Erneut versuchen",
     "horairesPeriode": "Bearbeiteter Plan: vom {du} bis {au}",
-    "horairesPlanFutur": "Ein weiterer Plan ist veröffentlicht: Er gilt ab dem {date}. Sie bearbeiten den derzeit gültigen.",
+    "horairesPlanFutur": "Der veröffentlichte Plan gilt ab dem {date}. Sie bearbeiten den derzeit gültigen.",
+    "horairesPlanDesDates": "Plan vom {du} bis {au}",
+    "horairesSansReponse": "Der Server hat nicht geantwortet. Prüfen Sie Ihre Verbindung. Die Veröffentlichung wurde vielleicht trotzdem gespeichert: Veröffentlichen Sie erneut, dann zeigt der Bildschirm, ob Ihre Änderungen bereits veröffentlicht sind.",
     "horairesOuvrirPlanFutur": "Plan ab {date} öffnen",
     "horairesPlanEnVigueur": "Zurück zum gültigen Plan",
     "horairesChangerPlan": "Beim Wechsel des Plans gehen Ihre {nombre} offene(n) Änderung(en) verloren. Fortfahren?",
@@ -1199,7 +1218,7 @@
       "termine": "Beendet"
     },
     "heures": "{jour}: gemeldet um {premier}, aktualisiert um {dernier}",
-    "avis": "Zu dieser Meldung verschickte Benachrichtigungen: {nombre}",
+    "avis": "Zu dieser Meldung ausgelöste Benachrichtigungen: {nombre}. Das ist nicht die Zahl der Geräte: Eine Benachrichtigung kann auch keines erreichen.",
     "retirePar": "Zurückgezogen von {nom}",
     "parBusTitre": "Verspätungen: angemeldete Geräte je Bus",
     "parBusAide": "Geräte, die Verspätungen dieses Busses angefordert und schon eine Benachrichtigung erhalten haben (ohne Verspätungsmeldungen): das ist nicht die Zahl der Anmeldungen. Ein Gerät kann bei mehreren Bussen zählen.",

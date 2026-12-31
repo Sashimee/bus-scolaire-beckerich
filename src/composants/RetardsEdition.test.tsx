@@ -91,6 +91,16 @@ describe('RetardsEdition', () => {
     expect(screen.queryByText(/2027-01-04/)).toBeNull()
   })
 
+  it('dit que le nombre compte des envois, pas des appareils atteints', async () => {
+    fetchSimule.mockResolvedValue(reponse({ retards: [signalement] }))
+    monter()
+
+    const ligne = await screen.findByText(/signalement : 1\./)
+    expect(ligne.textContent).toBe(
+      'Envois de notifications déclenchés pour ce signalement : 1. Ce n’est pas un nombre d’appareils : un envoi peut n’en atteindre aucun.',
+    )
+  })
+
   it('dit quand aucun signalement n’est gardé', async () => {
     fetchSimule.mockResolvedValue(reponse({ retards: [] }))
     monter()

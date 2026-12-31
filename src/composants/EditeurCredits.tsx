@@ -125,7 +125,9 @@ function ListeCredits({
 export function EditeurCredits({
   charger,
   publier,
+  onModifie,
 }: {
+  onModifie?: (modifie: boolean) => void
   /** Lit les crédits du dépôt. Le bundle peut avoir une version en retard. */
   charger: () => Promise<CreditsEnLigne>
   publier: (credits: Credits, base: CreditsEnLigne) => Promise<CreditsEnLigne>
@@ -158,6 +160,7 @@ export function EditeurCredits({
     brouillon !== null && enLigne !== null &&
     JSON.stringify(brouillon) !== JSON.stringify(enLigne.credits)
   useBlocageRechargement(modifie, 'brouillon-credits')
+  useEffect(() => onModifie?.(modifie), [modifie, onModifie])
 
   if (!brouillon || !enLigne) {
     return (

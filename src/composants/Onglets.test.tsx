@@ -38,11 +38,26 @@ describe('barre d’onglets', () => {
     expect(actif()).toBe('Premier')
   })
 
-  it('ne monte que le panneau visible', () => {
-    // Chaque panneau porte son propre brouillon : les garder tous vivants ferait
-    // cohabiter plusieurs blocages de rechargement pour des saisies invisibles.
+  it('ne monte que le panneau visible, et démonte celui qu’on quitte', () => {
     monter()
     expect(screen.queryByText('contenu deux')).toBeNull()
+    act(() => screen.getByRole('tab', { name: 'Deuxième' }).click())
+    expect(screen.queryByText('contenu un')).toBeNull()
+  })
+
+  it('garde un panneau à garder après sa visite, caché, sans le monter avant', () => {
+    render(
+      <MemoryRouter>
+        <Onglets onglets={onglets.map((o) => ({ ...o, garder: true }))} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText('contenu deux')).toBeNull()
+
+    act(() => screen.getByRole('tab', { name: 'Deuxième' }).click())
+
+    expect(screen.getByText('contenu un').closest('[role="tabpanel"]')!.hasAttribute('hidden')).toBe(true)
+    // Caché, il sort aussi de l'arbre d'accessibilité : un seul panneau reste annoncé.
+    expect(screen.getByRole('tabpanel').textContent).toBe('contenu deux')
   })
 
   it('change d’onglet au clic', () => {

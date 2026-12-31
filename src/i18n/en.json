@@ -238,6 +238,23 @@
     "c3Ages": "8 to 9 years old",
     "c4Ages": "10 to 11 years old"
   },
+  "dates": {
+    "longue": "{jour} {mois} {annee}"
+  },
+  "mois": {
+    "1": "January",
+    "2": "February",
+    "3": "March",
+    "4": "April",
+    "5": "May",
+    "6": "June",
+    "7": "July",
+    "8": "August",
+    "9": "September",
+    "10": "October",
+    "11": "November",
+    "12": "December"
+  },
   "jours": {
     "lundi": "Monday",
     "mardi": "Tuesday",
@@ -854,7 +871,9 @@
     "horairesLectureImpossible": "The published times could not be read. Check your connection, then try again.",
     "horairesReessayer": "Try again",
     "horairesPeriode": "Plan being edited: from {du} to {au}",
-    "horairesPlanFutur": "Another plan is also published: it applies from {date}. You are editing the one in force.",
+    "horairesPlanFutur": "The published plan applies from {date}. You are editing the one in force.",
+    "horairesPlanDesDates": "Plan from {du} to {au}",
+    "horairesSansReponse": "The server did not reply. Check your connection. Publishing may have gone through anyway: publish again, and the screen will tell you whether your changes are already published.",
     "horairesOuvrirPlanFutur": "Open the plan from {date}",
     "horairesPlanEnVigueur": "Back to the plan in force",
     "horairesChangerPlan": "Switching plans discards your {nombre} pending change(s). Continue?",
@@ -1199,7 +1218,7 @@
       "termine": "Ended"
     },
     "heures": "{jour}: reported at {premier}, updated at {dernier}",
-    "avis": "Notices sent for this report: {nombre}",
+    "avis": "Notice sends triggered for this report: {nombre}. This is not a number of devices: a send may reach none.",
     "retirePar": "Withdrawn by {nom}",
     "parBusTitre": "Delays: registered devices per bus",
     "parBusAide": "Devices that asked for this bus's delays and have already received a notification (delay notices not counted): this is not the number registered. One device can count for several buses.",

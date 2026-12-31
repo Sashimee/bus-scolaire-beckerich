@@ -238,6 +238,23 @@
     "c3Ages": "8 a 9 anos",
     "c4Ages": "10 a 11 anos"
   },
+  "dates": {
+    "longue": "{jour} de {mois} de {annee}"
+  },
+  "mois": {
+    "1": "janeiro",
+    "2": "fevereiro",
+    "3": "março",
+    "4": "abril",
+    "5": "maio",
+    "6": "junho",
+    "7": "julho",
+    "8": "agosto",
+    "9": "setembro",
+    "10": "outubro",
+    "11": "novembro",
+    "12": "dezembro"
+  },
   "jours": {
     "lundi": "Segunda-feira",
     "mardi": "Terça-feira",
@@ -854,7 +871,9 @@
     "horairesLectureImpossible": "Não foi possível ler os horários publicados. Verifique a ligação e tente novamente.",
     "horairesReessayer": "Tentar novamente",
     "horairesPeriode": "Plano em edição: de {du} a {au}",
-    "horairesPlanFutur": "Há outro plano publicado: aplica-se a partir de {date}. Está a editar o que está em vigor.",
+    "horairesPlanFutur": "O plano publicado aplica-se a partir de {date}. Está a editar o que está em vigor.",
+    "horairesPlanDesDates": "Plano de {du} a {au}",
+    "horairesSansReponse": "O servidor não respondeu. Verifique a sua ligação. A publicação pode ter sido registada mesmo assim: publique novamente e o ecrã dirá se as suas alterações já estão publicadas.",
     "horairesOuvrirPlanFutur": "Abrir o plano de {date}",
     "horairesPlanEnVigueur": "Voltar ao plano em vigor",
     "horairesChangerPlan": "Mudar de plano abandona as suas {nombre} alteração(ões) em curso. Continuar?",
@@ -1199,7 +1218,7 @@
       "termine": "Terminada"
     },
     "heures": "{jour}: assinalado às {premier}, atualizado às {dernier}",
-    "avis": "Avisos enviados para esta sinalização: {nombre}",
+    "avis": "Envios de avisos desencadeados para esta sinalização: {nombre}. Não é o número de aparelhos: um envio pode não chegar a nenhum.",
     "retirePar": "Retirada por {nom}",
     "parBusTitre": "Atrasos: aparelhos inscritos por autocarro",
     "parBusAide": "Aparelhos que pediram os atrasos deste autocarro e já receberam uma notificação (sem contar os avisos de atraso): não é o número de inscritos. Um aparelho pode contar em vários autocarros.",

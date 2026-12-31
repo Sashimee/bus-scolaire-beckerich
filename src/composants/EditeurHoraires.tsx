@@ -37,6 +37,8 @@ interface Base {
 
 /** Une saisie qui n'a plus sa place, décrite avec les mots du plan où elle a été faite. */
 interface Perdue {
+  du: string
+  au: string
   nomLigne: string
   periode: string
   jours: string[]
@@ -75,6 +77,8 @@ function reporter(retouches: Retouche[], avant: Plan, apres: Plan) {
       const ligne = avant.lignes.find((l) => l.id === r.ligne)!
       const service = ligne.services.find((s) => s.id === r.service)!
       perdues.push({
+        du: avant.valideDu,
+        au: avant.valideAu,
         nomLigne: ligne.nom,
         periode: service.periode,
         jours: service.jours,
@@ -328,27 +332,27 @@ function Saisie({
 
       <p>
         {t('commune.horairesPeriode', {
-          du: dateLisible(plan.valideDu, langue),
-          au: dateLisible(plan.valideAu, langue),
+          du: dateLisible(plan.valideDu, langue, t),
+          au: dateLisible(plan.valideAu, langue, t),
         })}
       </p>
 
       {autre && (
         <div className="encart encart--attention pile pile--serre">
           {autre.valideDu > plan.valideDu && (
-            <p>{t('commune.horairesPlanFutur', { date: dateLisible(autre.valideDu, langue) })}</p>
+            <p>{t('commune.horairesPlanFutur', { date: dateLisible(autre.valideDu, langue, t) })}</p>
           )}
           <button type="button" className="bouton" onClick={() => changerDePlan(autre)}>
             {autre.valideDu > plan.valideDu
-              ? t('commune.horairesOuvrirPlanFutur', { date: dateLisible(autre.valideDu, langue) })
+              ? t('commune.horairesOuvrirPlanFutur', { date: dateLisible(autre.valideDu, langue, t) })
               : t('commune.horairesPlanEnVigueur')}
           </button>
         </div>
       )}
 
       <div className="champ">
-        <label htmlFor="ligne">{t('commune.ligne')}</label>
-        <select id="ligne" value={ligneId} onChange={(e) => setLigneId(e.target.value)}>
+        <label htmlFor="horaires-ligne">{t('commune.ligne')}</label>
+        <select id="horaires-ligne" value={ligneId} onChange={(e) => setLigneId(e.target.value)}>
           {plan.lignes.map((l) => (
             <option key={l.id} value={l.id}>
               {l.nom}
@@ -478,7 +482,11 @@ function Saisie({
             <ul className="liste-puces">
               {perdues.map((p, i) => (
                 <li key={i}>
-                  {p.nomLigne} · {t(clePeriode(p.periode))} ·{' '}
+                  {t('commune.horairesPlanDesDates', {
+                    du: dateLisible(p.du, langue, t),
+                    au: dateLisible(p.au, langue, t),
+                  })}{' '}
+                  · {p.nomLigne} · {t(clePeriode(p.periode))} ·{' '}
                   {p.jours.map((j) => t(`jours.${j}Court`)).join(' ')} · {nomArretParId(p.arret, t)} :{' '}
                   {p.avant ?? '—'} → {p.apres}
                 </li>
@@ -496,15 +504,15 @@ function Saisie({
           motif !== 'horaires-modifies' && (
           <div className="encart encart--alerte" role="alert">
             {t(
-              `commune.erreur.${
-                motif === 'session-expiree'
-                  ? 'sessionExpiree'
-                  : motif === 'conflit'
-                    ? 'conflit'
-                    : motif === 'reseau'
-                      ? 'reseau'
-                      : 'inconnu'
-              }`,
+              motif === 'reseau'
+                ? 'commune.horairesSansReponse'
+                : `commune.erreur.${
+                    motif === 'session-expiree'
+                      ? 'sessionExpiree'
+                      : motif === 'conflit'
+                        ? 'conflit'
+                        : 'inconnu'
+                  }`,
             )}
           </div>
         )}
@@ -522,8 +530,8 @@ function Saisie({
             </div>
             <p>
               {t('commune.autrePeriode', {
-                publie: dateLisible(autrePeriode.publieDepuis, langue),
-                edite: dateLisible(autrePeriode.recu, langue),
+                publie: dateLisible(autrePeriode.publieDepuis, langue, t),
+                edite: dateLisible(autrePeriode.recu, langue, t),
               })}
             </p>
             <button type="button" className="bouton bouton--primaire" onClick={() => setAutrePeriode(null)}>
@@ -536,7 +544,7 @@ function Saisie({
               onClick={() => void publier(autrePeriode.publieDepuis)}
             >
               {t('commune.autrePeriodeRemplacer', {
-                publie: dateLisible(autrePeriode.publieDepuis, langue),
+                publie: dateLisible(autrePeriode.publieDepuis, langue, t),
               })}
             </button>
           </div>

@@ -106,7 +106,7 @@ export function RetardsEdition({ session }: { session: SessionCompte }) {
           <p>{t(s.plusieurs ? 'retards.signalePlusieurs' : 'retards.signaleUn')}</p>
           <p className="champ__aide">
             {t('retardsCommune.heures', {
-              jour: dateLisible(s.jour, langue),
+              jour: dateLisible(s.jour, langue, t),
               premier: heure(s.signale_le),
               dernier: heure(s.mis_a_jour_le),
             })}

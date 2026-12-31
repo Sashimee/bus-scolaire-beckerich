@@ -3,6 +3,7 @@ import {
   alignerServices,
   avisDuFoyer,
   changementDeLaSemaine,
+  dateLisible,
   destinationTrajet,
   distanceLisible,
   nomArret,
@@ -12,6 +13,8 @@ import {
 } from './affichage'
 import { arret, planAu, plansConnus, remplacerPlan, restaurerPlansEmbarques } from './donnees'
 import fr from '../i18n/fr.json'
+import lb from '../i18n/lb.json'
+import { chercher } from '../i18n/dictionnaires'
 import { PLAN_ACTUEL } from './dates-test'
 import { contexteEnfant } from './plan'
 import { AM_KIEM } from './fixtures-etat/adresses'
@@ -319,5 +322,30 @@ describe('fin de validité du plan, entre deux plans (#98)', () => {
       expect(planPerime(new Date(2026, 11, 23, 9, 0))).toBe(false)
       expect(campus.valideDu).toBe('2027-01-04')
     })
+  })
+})
+
+describe('date lisible', () => {
+  // Node embarque le luxembourgeois, contrairement à certains navigateurs : on simule le manque.
+  const sansDonnees = () => {
+    vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([])
+    vi.spyOn(Date.prototype, 'toLocaleDateString').mockReturnValue('January 4, 2027')
+  }
+  const tLb = (cle: string, params: Record<string, string | number> = {}) =>
+    String(chercher(lb, cle)).replace(/\{(\w+)\}/g, (_, nom) => String(params[nom]))
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('écrit la date avec les mots du dictionnaire quand le navigateur ignore la langue', () => {
+    sansDonnees()
+    expect(dateLisible('2027-01-04', 'lb', tLb)).toBe('4. Januar 2027')
+    expect(dateLisible('2027-03-31', 'lb', tLb)).toBe('31. Mäerz 2027')
+    expect(dateLisible('2026-12-01', 'lb', tLb)).toBe('1. Dezember 2026')
+  })
+
+  it('laisse le navigateur écrire la date d’une langue qu’il connaît', () => {
+    const t = vi.fn()
+    expect(dateLisible('2027-01-04', 'fr', t)).toBe('4 janvier 2027')
+    expect(t).not.toHaveBeenCalled()
   })
 })
