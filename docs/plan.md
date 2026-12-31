@@ -3718,7 +3718,8 @@ dans le bandeau :
     `bus-beckerich.sw` (Cache Storage), seul stockage que `push-handler.js` lit.
 
   Depuis #123, hors des retards : `bus-beckerich.notifications-inscrit` (`localStorage`,
-  texte nu), l'endpoint de la dernière inscription que le serveur a acceptée. Identifiant
+  `{ "endpoint", "jour" }`), la dernière inscription que le serveur a acceptée. La première
+  forme, l'endpoint en texte nu, se lit encore et compte comme périmée. Identifiant
   d'appareil, effacé par « Tout effacer » et par la désactivation.
 
   **Leur absence veut dire « interrupteur éteint, rien envoyé »** : un appareil resté sur
@@ -4086,9 +4087,11 @@ Relevé par la porte des données des familles, corrigé après elle :
 - Un abonnement perdu par le navigateur et pas encore constaté n'ajoute pas
   d'avertissement à « Tout effacer ».
 - Abonnement remplacé par le navigateur : l'ancien endpoint est connu mais son retrait
-  n'est pas demandé, et la perte reste muette si le stockage est plein. #124, avant T25.
-- **Déjà en production** : un abonnement remplacé par le navigateur n'est pas réinscrit,
-  donc les urgences s'arrêtent sans rien dire. Lu dans le code, non reproduit. #123.
+  n'est pas demandé, et la perte reste muette si le stockage est plein. #124 : corrigé dans
+  `dev` (#127), encore vrai en production.
+- Un abonnement remplacé par le navigateur n'est pas réinscrit, donc les urgences
+  s'arrêtent sans rien dire. Lu dans le code, non reproduit. #123 : corrigé dans `dev`
+  (#127), encore vrai en production.
 - Si un ancien retrait et celui de la liste actuelle attendent ensemble, l'écran ne parle
   que du premier.
 - Les textes `ancienAbonnementEnAttente`, `retraitImpossible` et `effacementListePerdue`
@@ -4106,12 +4109,15 @@ Relevé par la passe de vérification des langues (textes repris après elle, no
 
 *(décidé par l'agent, Alex peut revoir)*
 
-- À l'ouverture, un abonnement dont l'endpoint n'est pas
-  `bus-beckerich.notifications-inscrit` est inscrit avec la préférence de l'appareil, et la
-  liste si les retards sont activés. Les foyers déjà abonnés, sans trace, envoient cette
-  requête une fois ; la préférence n'est rangée qu'à son premier changement, son absence
-  n'empêche donc pas le rattrapage. Il n'est abandonné que si la préférence n'est pas lue
-  **et** que la trace ne peut pas s'écrire.
+- À l'ouverture, `/abonner` part si le serveur n'a pas accepté cet endpoint depuis plus de
+  sept jours, la liste jointe si les retards sont activés. La trace
+  `bus-beckerich.notifications-inscrit` porte l'endpoint et le jour ; sans jour, avec un
+  jour illisible ou futur, elle est périmée. Au plus un envoi réussi par ouverture, même si
+  le stockage refuse de noter le jour.
+- **Préférence jamais rangée** (elle ne l'est qu'à son premier changement) : `/abonner`
+  remplace toujours la préférence et en suppose une quand elle manque, en `dev` comme à
+  211abcc. Celle par défaut est envoyée : c'est celle qu'un foyer qui n'a rien changé a
+  inscrite. Rien ne part si le choix n'est pas rangé **et** que le stockage refuse d'écrire.
 - Après chaque réponse de `/abonner`, l'abonnement et les retraits notés sont relus : la
   file et le compteur d'effacement ne valent que pour un onglet. Abonnement remplacé : rien
   n'est noté ni retiré. Disparu, ou retrait demandé entre-temps : la ligne recréée est
@@ -4128,9 +4134,9 @@ Relevé par la passe de vérification des langues (textes repris après elle, no
   Firefox, Chrome depuis 138. Sans modifier le serveur, le service worker devrait garder
   une copie de la préférence (donnée de famille), l'adresse de l'API, et inscrire hors de
   la file des effacements.
-- **Retour arrière du client** : l'ancien paquet ignore la trace et son « Tout effacer » ne
-  l'efface pas. Au retour du nouveau client, une trace périmée coûte une inscription et un
-  `/desabonner` d'un endpoint déjà mort ou supprimé.
+- **Retour arrière du client** : l'ancien paquet ignore la trace ; ni son « Tout effacer »
+  ni sa désactivation ne l'effacent. Au retour du nouveau client, une trace restée là coûte
+  une inscription et un `/desabonner` d'un endpoint déjà mort ou supprimé.
 
 Réserves :
 
@@ -4141,9 +4147,16 @@ Réserves :
   périme à 60 jours.
 - **Téléphone restauré avec le `localStorage` d'un autre appareil encore utilisé**
   (hypothèse) : la trace copiée passe pour un abonnement remplacé, et le nouveau téléphone
-  demande le retrait de la ligne de l'autre, qui ne s'en aperçoit pas.
-- **Même endpoint, ligne supprimée côté serveur** : la trace ne peut pas le voir, rien
-  n'est réinscrit et l'écran dit « activées ».
+  demande le retrait de la ligne de l'autre. L'autre la retrouve à la première ouverture
+  plus de sept jours après son dernier accord ; d'ici là, et tant qu'il n'est pas ouvert,
+  il ne reçoit rien et l'écran dit « activées ».
+- **Même endpoint, ligne supprimée côté serveur** : même délai, l'appareil ne le voit pas.
+- Après un retour arrière à 211abcc, une désactivation laisse la trace : au retour du
+  nouveau client, le message d'abonnement perdu peut s'afficher à tort.
+- Si le navigateur remplace l'abonnement pendant un `/abonner`, la ligne tout juste écrite
+  pour l'ancien peut n'être notée nulle part.
+- Un choix d'alertes que le stockage a refusé de noter, alors qu'un plus ancien y reste ou
+  que la place revient ensuite, est écrasé sur le serveur par le renvoi.
 - `retards-perdu` ne garde qu'une date : un retrait confirmé plus tard ne permet pas
   d'établir qu'il s'agit de la ligne perdue, l'écran peut encore dire « impossible ». Y
   ajouter l'endpoint changerait une forme que l'ancien client lit.

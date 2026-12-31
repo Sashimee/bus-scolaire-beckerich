@@ -523,7 +523,7 @@
     ],
     "dureesTitre": "For how long",
     "dureesListe": [
-      "The subscription: until you turn notifications off, or the delivery service declares it gone.",
+      "The subscription: until you turn notifications off, or the delivery service declares it gone. While they are on, the app sends it again when it opens if the last accepted send is more than a week old.",
       "The bus list: erased after 60 days without news from the app. That is shorter than the summer holidays: reopen the app when school starts.",
       "A report: erased 14 days after the end of the period during which it is shown. The link between your device and the journey reported: until midnight at most, then erased at the next automatic clean-up.",
       "A withdrawal by the municipality is noted in a log for 90 days, with no data about parents.",
@@ -536,7 +536,7 @@
       "The server has neither your name nor your address: it cannot find you on request. Erasing is done from the device, with “Turn off notifications” or “Erase all my data”. Reports already made stay until they expire.",
       "Turning the delays switch off removes only the bus list: the subscription stays.",
       "Without a network at that moment, the request is sent again the next time you open the app. If it is never reopened, the bus list can stay for 60 days, and the subscription until a delivery finds it gone.",
-      "If the browser replaced the subscription on its own, the app registers the new one and asks for the removal of the old one when it opens. If it only lost it, the removal is only requested with “Turn off notifications” or “Erase all my data”, and only if the app has noted the identifier. Otherwise the same periods apply."
+      "If the browser replaced the subscription on its own, the app registers the new one and asks for the removal of the old one when it opens. If it only lost it, the removal of the old one is requested the next time the app opens after you turn notifications on again, or with “Erase all my data”. In both cases, only if the app has noted the identifier. Otherwise the same periods apply."
     ],
     "responsableTitre": "Who is responsible for this data",
     "responsableCorps": "A parent, privately, with no link to the municipality or the school. They run the server and have access to the whole database. For any question about your data:"

@@ -523,7 +523,7 @@
     ],
     "dureesTitre": "Durante quanto tempo",
     "dureesListe": [
-      "A subscrição: até desativar as notificações, ou até o serviço de envio a declarar desaparecida.",
+      "A subscrição: até desativar as notificações, ou até o serviço de envio a declarar desaparecida. Enquanto estiverem ativas, a aplicação reenvia-a na abertura quando o último envio aceite tiver mais de uma semana.",
       "A lista dos autocarros: apagada após 60 dias sem notícias da aplicação. É menos do que as férias de verão: volte a abrir a aplicação no regresso às aulas.",
       "Uma sinalização: apagada 14 dias após o fim do período em que é apresentada. A ligação entre o seu aparelho e o trajeto assinalado: no máximo até à meia-noite, sendo apagada na próxima limpeza automática.",
       "Uma retirada pelo município fica num registo durante 90 dias, sem dados sobre os pais.",
@@ -536,7 +536,7 @@
       "O servidor não tem o seu nome nem a sua morada: não o pode encontrar a pedido. Apaga-se a partir do aparelho, com «Desativar as notificações» ou «Apagar todos os meus dados». As sinalizações já feitas ficam até ao fim do seu prazo.",
       "Desligar o interruptor dos atrasos retira apenas a lista dos autocarros: a subscrição mantém-se.",
       "Sem rede nesse momento, o pedido é repetido na próxima abertura da aplicação. Se ela nunca mais for aberta, a lista dos autocarros pode ficar 60 dias, e a subscrição até um envio a encontrar desaparecida.",
-      "Se o navegador tiver substituído a subscrição por si próprio, a aplicação inscreve a nova e pede a retirada da antiga na abertura. Se apenas a perdeu, a retirada só é pedida com «Desativar as notificações» ou «Apagar todos os meus dados», e só se a aplicação tiver anotado o identificador. Caso contrário, aplicam-se os mesmos prazos."
+      "Se o navegador tiver substituído a subscrição por si próprio, a aplicação inscreve a nova e pede a retirada da antiga na abertura. Se apenas a perdeu, a retirada da antiga é pedida na abertura seguinte à reativação das notificações, ou com «Apagar todos os meus dados». Nos dois casos, só se a aplicação tiver anotado o identificador. Caso contrário, aplicam-se os mesmos prazos."
     ],
     "responsableTitre": "Quem responde por estes dados",
     "responsableCorps": "Um pai ou uma mãe, a título privado, sem ligação ao município nem à escola. Gere o servidor e tem acesso a toda a base de dados. Para qualquer questão sobre os seus dados:"

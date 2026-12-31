@@ -3,8 +3,10 @@ import { URL_API } from '../config'
 export const CLE_PREFERENCE = 'bus-beckerich.notifications-preference'
 
 /**
- * L'endpoint de la dernière inscription que le serveur a acceptée. Le navigateur peut
- * remplacer l'abonnement de lui-même : sans cette trace, rien ne le montre.
+ * L'endpoint et le jour de la dernière inscription que le serveur a acceptée. Le
+ * navigateur peut remplacer l'abonnement de lui-même : sans l'endpoint, rien ne le montre.
+ * La ligne peut aussi disparaître du serveur sans que rien ne change ici : sans le jour,
+ * l'appareil ne se réinscrirait jamais.
  */
 export const CLE_INSCRIT = 'bus-beckerich.notifications-inscrit'
 
@@ -34,7 +36,7 @@ export function preferenceRangee(): boolean {
 }
 
 /**
- * Essaie à la taille d'un endpoint, avec des blancs qui ne se lisent comme aucune trace,
+ * Essaie à la taille d'une trace, avec des blancs qui ne se lisent comme aucune trace,
  * puis remet ce qui était là.
  */
 export function traceEcrivable(longueur: number): boolean {
@@ -49,23 +51,56 @@ export function traceEcrivable(longueur: number): boolean {
   }
 }
 
-export function endpointInscrit(): string | undefined {
+/** Faux quand un choix fait sur cet appareil a pu ne pas tenir, faute de place. */
+export function preferenceEcrivable(): boolean {
   try {
-    return localStorage.getItem(CLE_INSCRIT)?.trim() || undefined
+    localStorage.setItem(CLE_PREFERENCE, 'urgences-rappels')
+    localStorage.removeItem(CLE_PREFERENCE)
+    return true
+  } catch {
+    return false
+  }
+}
+
+type Trace = { endpoint: string; jour?: string }
+
+export const traceDe = (endpoint: string, jour: string) => JSON.stringify({ endpoint, jour })
+
+function lireTrace(): Trace | undefined {
+  try {
+    const brut = localStorage.getItem(CLE_INSCRIT)?.trim()
+    if (!brut) return undefined
+    // La première forme de la trace : l'endpoint seul, sans jour.
+    if (!brut.startsWith('{')) return { endpoint: brut }
+    const lu = JSON.parse(brut) as { endpoint?: unknown; jour?: unknown }
+    if (typeof lu.endpoint !== 'string' || !lu.endpoint) return undefined
+    return { endpoint: lu.endpoint, jour: typeof lu.jour === 'string' ? lu.jour : undefined }
   } catch {
     return undefined
   }
 }
 
-export function noterEndpointInscrit(endpoint: string): void {
+export const endpointInscrit = (): string | undefined => lireTrace()?.endpoint
+
+/** L'accord que le stockage a refusé de noter : sans lui, l'envoi se répéterait sans fin. */
+let nonNote: Trace | undefined
+
+export function jourInscrit(endpoint: string): string | undefined {
+  const connu = nonNote?.endpoint === endpoint ? nonNote : lireTrace()
+  return connu?.endpoint === endpoint ? connu.jour : undefined
+}
+
+export function noterEndpointInscrit(endpoint: string, jour: string): void {
   try {
-    localStorage.setItem(CLE_INSCRIT, endpoint)
+    localStorage.setItem(CLE_INSCRIT, traceDe(endpoint, jour))
+    nonNote = undefined
   } catch {
-    /* stockage indisponible : l'inscription sera renvoyée à la prochaine ouverture */
+    nonNote = { endpoint, jour }
   }
 }
 
 export function oublierEndpointInscrit(): void {
+  nonNote = undefined
   try {
     localStorage.removeItem(CLE_INSCRIT)
   } catch {

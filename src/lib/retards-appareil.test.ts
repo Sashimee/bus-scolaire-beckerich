@@ -21,7 +21,9 @@ import {
   CLE_PREFERENCE,
   CLE_RETRAIT,
   endpointInscrit,
+  oublierEndpointInscrit,
   resilier,
+  traceDe,
   traceEcrivable,
 } from './notifications'
 import { ETATS_FOYER } from './fixtures-etat/foyers'
@@ -67,6 +69,8 @@ const envois = () =>
   }))
 
 beforeEach(() => {
+  // L'accord que le stockage a refusé de noter vit dans le module.
+  oublierEndpointInscrit()
   memoire.clear()
   vi.stubGlobal('localStorage', {
     getItem: (c: string) => memoire.get(c) ?? null,
@@ -104,6 +108,10 @@ const horsLigne = () => fetchSimule.mockRejectedValue(new TypeError('réseau cou
 const ANCIEN = 'https://push.exemple/abc'
 const NOUVEAU = 'https://push.exemple/neuf'
 
+/** Une trace acceptée ce jour-là ; par défaut, la veille de `rentree`. */
+const accepte = (endpoint: string, jour = '2027-01-03') =>
+  memoire.set(CLE_INSCRIT, traceDe(endpoint, jour))
+
 /** Ce qu'un navigateur rend à une réactivation : rien avant `subscribe`, lui après. */
 const reactiver = (endpoint: string) => {
   let courant: unknown = null
@@ -118,6 +126,7 @@ const reactiver = (endpoint: string) => {
     new Uint8Array([1]),
     'urgences',
     foyer,
+    rentree,
   )
 }
 
@@ -128,7 +137,8 @@ const navigateurAbonne = (endpoint: string | null) =>
     serviceWorker: {
       getRegistration: async () => ({
         pushManager: {
-          getSubscription: async () => endpoint && { endpoint, unsubscribe: desabonnement },
+          getSubscription: async () =>
+            endpoint && { endpoint, unsubscribe: desabonnement, toJSON: () => ({ endpoint }) },
         },
       }),
     },
@@ -378,7 +388,7 @@ describe('retrait', () => {
   })
 
   it.each(['true', '{', '"texte"', '[1,null]'])('efface la valeur illisible %s', async (brut) => {
-    memoire.set(CLE_INSCRIT, ANCIEN)
+    accepte(ANCIEN)
     memoire.set(CLE_RETRAIT, brut)
     await synchroniserRetards(foyer, 'fr', rentree)
     expect(fetchSimule).not.toHaveBeenCalled()
@@ -649,13 +659,13 @@ describe('inscription rattrapée à l’ouverture', () => {
     expect(await ouvrir()).toBe(true)
     await ouvrir()
     expect(envois()).toEqual([inscription(ANCIEN)])
-    expect(memoire.get(CLE_INSCRIT)).toBe(ANCIEN)
+    expect(endpointInscrit()).toBe(ANCIEN)
     expect(memoire.get(CLE_PREFERENCE)).toBe('urgences')
     expect(retardsActifs()).toBe(false)
   })
 
   it('ne demande rien quand l’abonnement est celui que le serveur connaît', async () => {
-    memoire.set(CLE_INSCRIT, ANCIEN)
+    accepte(ANCIEN)
     expect(await ouvrir()).toBe(true)
     expect(fetchSimule).not.toHaveBeenCalled()
   })
@@ -669,7 +679,7 @@ describe('inscription rattrapée à l’ouverture', () => {
       { chemin: '/desabonner', corps: { endpoint: ANCIEN } },
     ])
     expect(desabonnement).not.toHaveBeenCalled()
-    expect(memoire.get(CLE_INSCRIT)).toBe(NOUVEAU)
+    expect(endpointInscrit()).toBe(NOUVEAU)
     expect(memoire.has(CLE_RETRAIT)).toBe(false)
     expect(etatRetrait()).toBeNull()
   })
@@ -718,7 +728,7 @@ describe('inscription rattrapée à l’ouverture', () => {
     await ouvrir()
     expect(fetchSimule).not.toHaveBeenCalled()
     expect(memoire.has(CLE_RETRAIT)).toBe(false)
-    expect(memoire.get(CLE_INSCRIT)).toBe(ANCIEN)
+    expect(endpointInscrit()).toBe(ANCIEN)
   })
 
   it('n’inscrit pas un abonnement en attente de retrait', async () => {
@@ -830,7 +840,7 @@ describe('inscription rattrapée à l’ouverture', () => {
 
   it('une activation laisse la trace, et l’ouverture suivante ne demande rien', async () => {
     await reactiver(NOUVEAU)
-    expect(memoire.get(CLE_INSCRIT)).toBe(NOUVEAU)
+    expect(endpointInscrit()).toBe(NOUVEAU)
     navigateurRend(NOUVEAU)
     fetchSimule.mockClear()
     await ouvrir()
@@ -914,6 +924,148 @@ describe('inscription rattrapée à l’ouverture', () => {
  * Deux onglets : deux instances des modules, donc deux files et deux compteurs
  * d'effacement, sur le même navigateur et le même stockage.
  */
+describe('réinscription après une semaine sans accord', () => {
+  const ouvrir = (quand = rentree) => synchroniserRetards(foyer, 'fr', quand)
+  const jour = (j: string) => new Date(`${j}T07:00:00`)
+  const chemins = () => envois().map((e) => e.chemin)
+
+  it('aucune requête jusqu’à sept jours, une au huitième, puis plus', async () => {
+    accepte(ANCIEN, '2027-01-04')
+    await ouvrir(jour('2027-01-11'))
+    expect(fetchSimule).not.toHaveBeenCalled()
+    await ouvrir(jour('2027-01-12'))
+    await ouvrir(jour('2027-01-12'))
+    expect(chemins()).toEqual(['/abonner'])
+    expect(envois()[0].corps).not.toHaveProperty('bus')
+    expect(memoire.get(CLE_INSCRIT)).toBe(traceDe(ANCIEN, '2027-01-12'))
+    expect(retardsActifs()).toBe(false)
+  })
+
+  it('un autre téléphone a fait retirer la ligne : l’ancien la retrouve', async () => {
+    const lignes = new Set<string>()
+    fetchSimule.mockImplementation(async (url: string, o: { body: string }) => {
+      const { endpoint } = JSON.parse(o.body)
+      if (url.endsWith('/abonner')) lignes.add(endpoint)
+      else lignes.delete(endpoint)
+      return serveurDocile(url, o)
+    })
+    await ouvrir(jour('2027-01-04'))
+    const ancien = new Map(memoire)
+
+    navigateurAbonne(NOUVEAU)
+    await ouvrir(jour('2027-01-05'))
+    expect([...lignes]).toEqual([NOUVEAU])
+
+    memoire.clear()
+    ancien.forEach((v, c) => memoire.set(c, v))
+    navigateurAbonne(ANCIEN)
+    await ouvrir(jour('2027-06-01'))
+    expect(lignes.has(ANCIEN)).toBe(true)
+  })
+
+  it('après une absence passagère de l’abonnement, le réinscrit', async () => {
+    accepte(ANCIEN, '2027-01-04')
+    navigateurAbonne(null)
+    await ouvrir(jour('2027-01-20'))
+    expect(fetchSimule).not.toHaveBeenCalled()
+    navigateurAbonne(ANCIEN)
+    await ouvrir(jour('2027-01-21'))
+    expect(chemins()).toEqual(['/abonner'])
+  })
+
+  it.each([
+    ['la première forme, sans jour', ANCIEN],
+    ['un jour illisible', traceDe(ANCIEN, 'hier')],
+    ['un jour absent', JSON.stringify({ endpoint: ANCIEN })],
+    ['une horloge reculée', traceDe(ANCIEN, '2027-03-01')],
+  ])('tient pour périmée %s : un seul envoi', async (_, brut) => {
+    memoire.set(CLE_INSCRIT, brut)
+    expect(endpointInscrit()).toBe(ANCIEN)
+    await ouvrir()
+    await ouvrir()
+    expect(chemins()).toEqual(['/abonner'])
+    expect(memoire.get(CLE_INSCRIT)).toBe(traceDe(ANCIEN, '2027-01-04'))
+  })
+
+  it.each(['{', '{}', '{"endpoint":7}', '{"endpoint":""}', 'null'])(
+    'lit sans planter la trace %s',
+    (brut) => {
+      memoire.set(CLE_INSCRIT, brut)
+      expect(endpointInscrit()).toBeUndefined()
+    },
+  )
+
+  it('retards activés : la liste part dans le même envoi, sans second', async () => {
+    await consenti()
+    fetchSimule.mockClear()
+    await ouvrir(jour('2027-01-12'))
+    expect(chemins()).toEqual(['/abonner'])
+    expect(envois()[0].corps.bus).toEqual(['bus-1', 'bus-2'])
+  })
+
+  it('un envoi en échec se retente, sans dater la trace', async () => {
+    accepte(ANCIEN, '2026-12-01')
+    fetchSimule.mockResolvedValueOnce(reponse({}, 503))
+    expect(await ouvrir()).toBe(false)
+    expect(memoire.get(CLE_INSCRIT)).toBe(traceDe(ANCIEN, '2026-12-01'))
+    expect(await ouvrir()).toBe(true)
+    expect(chemins()).toEqual(['/abonner', '/abonner'])
+  })
+
+  it('trace impossible à écrire : un envoi réussi par ouverture, repris après sept jours', async () => {
+    memoire.set(CLE_PREFERENCE, 'tout')
+    accepte(ANCIEN, '2026-12-01')
+    const poser = localStorage.setItem.bind(localStorage)
+    vi.spyOn(localStorage, 'setItem').mockImplementation((c, v) => {
+      if (c === CLE_INSCRIT) throw new Error('QuotaExceededError')
+      poser(c, v)
+    })
+    await ouvrir(jour('2027-01-04'))
+    await ouvrir(jour('2027-01-05'))
+    expect(chemins()).toEqual(['/abonner'])
+    await ouvrir(jour('2027-01-12'))
+    expect(chemins()).toEqual(['/abonner', '/abonner'])
+  })
+
+  it('choix jamais rangé et plus de place : une trace réécrivable ne suffit pas', async () => {
+    accepte(ANCIEN, '2026-12-01')
+    const poser = localStorage.setItem.bind(localStorage)
+    vi.spyOn(localStorage, 'setItem').mockImplementation((c, v) => {
+      if (c === CLE_PREFERENCE) throw new Error('QuotaExceededError')
+      poser(c, v)
+    })
+    await ouvrir()
+    expect(fetchSimule).not.toHaveBeenCalled()
+  })
+
+  it('choix jamais rangé : renvoie celui par défaut, sans le ranger', async () => {
+    accepte(ANCIEN, '2026-12-01')
+    await ouvrir()
+    expect(envois()[0].corps.preference).toBe('urgences-rappels')
+    expect(memoire.has(CLE_PREFERENCE)).toBe(false)
+  })
+
+  it.each([
+    [
+      '« Désactiver »',
+      async () =>
+        desactiverAbonnement((await navigator.serviceWorker.getRegistration())!),
+    ],
+    ['« Tout effacer »', () => toutEffacer()],
+  ])('après %s, rien ne repart', async (_, geste) => {
+    await ouvrir(jour('2027-01-04'))
+    // Un vrai navigateur ne rend plus un abonnement résilié.
+    desabonnement.mockImplementation(async () => {
+      navigateurAbonne(null)
+      return true
+    })
+    await geste()
+    fetchSimule.mockClear()
+    await ouvrir(jour('2027-02-01'))
+    expect(fetchSimule).not.toHaveBeenCalled()
+  })
+})
+
 describe('un autre onglet pendant l’envoi', () => {
   type Abonnement = ReturnType<typeof abonnementDe> | null
   let courant: Abonnement
@@ -940,7 +1092,7 @@ describe('un autre onglet pendant l’envoi', () => {
     }
   }
   const activer = (onglet: { inscrire: typeof inscrire }) =>
-    onglet.inscrire(registration, new Uint8Array([1]), 'urgences', foyer)
+    onglet.inscrire(registration, new Uint8Array([1]), 'urgences', foyer, rentree)
 
   /** Retient la réponse de la prochaine inscription ; le reste du réseau répond. */
   const retenir = () => {
@@ -999,7 +1151,7 @@ describe('un autre onglet pendant l’envoi', () => {
     expect(courant?.endpoint).toBe(NOUVEAU)
     expect(courant!.unsubscribe).not.toHaveBeenCalled()
     expect([...memoire]).toEqual(apresX)
-    expect(memoire.get(CLE_INSCRIT)).toBe(NOUVEAU)
+    expect(endpointInscrit()).toBe(NOUVEAU)
     expect(envois().filter((e) => e.chemin === '/desabonner')).not.toContainEqual({
       chemin: '/desabonner',
       corps: { endpoint: NOUVEAU },
@@ -1077,25 +1229,25 @@ describe('préférence non lue et trace impossible à écrire', () => {
     expect(fetchSimule).not.toHaveBeenCalled()
   })
 
-  it('préférence rangée : rattrapage à chaque ouverture, avec elle', async () => {
+  it('préférence rangée : rattrapé avec elle, une seule fois par ouverture', async () => {
     memoire.set(CLE_PREFERENCE, 'tout')
     refuserLaTrace()
     await ouvrir()
     await ouvrir()
-    expect(envois().map((e) => e.corps.preference)).toEqual(['tout', 'tout'])
+    expect(envois().map((e) => e.corps.preference)).toEqual(['tout'])
   })
 
   it('préférence jamais rangée, stockage normal : rattrapé une fois', async () => {
     await ouvrir()
     await ouvrir()
     expect(envois().map((e) => e.corps.preference)).toEqual(['urgences-rappels'])
-    expect(memoire.get(CLE_INSCRIT)).toBe(ANCIEN)
+    expect(endpointInscrit()).toBe(ANCIEN)
   })
 
   it('l’essai d’écriture remet la trace qui était là', () => {
     memoire.set(CLE_INSCRIT, ANCIEN)
     expect(traceEcrivable(NOUVEAU.length)).toBe(true)
-    expect(memoire.get(CLE_INSCRIT)).toBe(ANCIEN)
+    expect(endpointInscrit()).toBe(ANCIEN)
   })
 
   it('un essai interrompu avant de remettre ne se lit pas comme une trace', () => {
