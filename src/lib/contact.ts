@@ -13,6 +13,9 @@ import { LANGUES, type Langue } from '../i18n/langues'
  */
 export const ADRESSE_CONTACT = 'admin@schoulbus.lu'
 
+/** Publié avec l'accord de la personne, donné le 2026-12-31. */
+export const RESPONSABLE_DONNEES = 'Alex Baskewitsch'
+
 const VITRINE = 'https://www.schoulbus.lu'
 
 /** Le français est à la racine de la vitrine, les autres langues sous leur segment. */

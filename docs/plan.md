@@ -4042,9 +4042,10 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   propre onglet, réservé à la capacité `perturbations` ; les inscrits par bus restent dans
   le premier.
 - « Responsable du traitement » : la page dit « un parent, à titre privé » et donne
-  `admin@schoulbus.lu`. **Ni nom ni adresse postale** ne sont publiés : à trancher par Alex.
+  `admin@schoulbus.lu`. **Tranché par Alex le 2026-12-31** : son nom y figure. Aucune
+  adresse postale n'est publiée.
 - Les sauvegardes et les journaux sont dits non vérifiés, sans durée. **Dès que
-  `bus-sauvegarde` tourne en production**, la phrase « aucune sauvegarde quotidienne »
+  `bus-sauvegarde` tourne en production**, la phrase « aucune sauvegarde régulière »
   devient fausse : la remplacer (14 jours au plus, `docs/deploiement.md`).
 - `appeler` est exporté de `src/lib/edition.ts`, pour que `retards-edition.ts` reprenne
   les mêmes erreurs.
@@ -4056,8 +4057,10 @@ Non vérifié :
    réception réelle, l'onglet Retards en sombre ou à 360 px, son contraste, les cibles
    tactiles de Limites. Constats : #125.
 2. **Textes de, lb, pt et en** à relire par un locuteur.
-3. **Le texte d'information n'a pas été relu par un juriste** ; base légale, droits des
-   personnes et autorité de contrôle n'y figurent pas.
+3. **Le texte d'information n'a pas été relu par un juriste.** Base légale, droits des
+   personnes et CNPD y figurent depuis le 2026-12-31 (decided-by-agent, Alex may revise :
+   accord pour les notifications, la liste de bus et les signalements ; intérêt légitime
+   pour l'adresse IP, l'empreinte et les journaux).
 4. L'onglet n'a parlé qu'à un serveur local : les signalements du banc venaient de l'API.
 5. Un signalement retiré n'est pas revérifié côté parent : la correction envoyée reste
    celle de T21.
@@ -4065,7 +4068,8 @@ Non vérifié :
    ajoute ses propres abonnements et observe le changement de tranche.
 7. **Sauvegardes** : une fois `bus-sauvegarde` en service, écrire « 14 jours au plus » sur
    la page, après l'avoir vérifié.
-8. **Journaux Traefik, PostgreSQL et Docker** : contenu et durée à constater avant T25.
+8. **Journaux Traefik, PostgreSQL et Docker** : pas de trace durable des signalements, dit
+   par Alex le 2026-12-31. L'agent ne l'a pas constaté ; la durée du reste est inconnue.
 9. La réponse de `/edition/abonnes`, ouverte à tout compte, contient la **date et l'heure**
    du premier et du dernier abonnement.
 10. La mention « liste peut-être restée » (abonnement perdu) n'est pas gardée après

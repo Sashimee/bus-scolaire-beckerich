@@ -545,8 +545,8 @@
       "A report: erased 14 days after the end of the period during which it is shown. The link between your device and the journey reported: until midnight at most, then erased at the next automatic clean-up.",
       "A withdrawal by the municipality is noted in a log for 90 days, with no data about parents.",
       "Your IP address: the server sees it on every connection, including subscribing and reporting. The app stores it with neither. To limit report abuse, it keeps a fingerprint of it (a code computed from the address and a secret key held by the server), different every day, counted over one hour and then erased. This is not anonymisation: with the key, the address can be found again.",
-      "Technical logs (the server, its reverse proxy and the database) may contain your IP address, the time and the request. The server's may also contain a fingerprint of your device after a failed delivery (delay notices excluded): a code computed from the delivery link, always the same for this device, so it can be recognised. How long they are kept has not been checked.",
-      "Backups: as far as we know, no daily backup of the database is running today. If copies exist, how long they are kept has not been checked."
+      "Technical logs (the server, its reverse proxy and the database) may contain your IP address, the time and the request. The server's may also contain a fingerprint of your device after a failed delivery (delay notices excluded): a code computed from the delivery link, always the same for this device, so it can be recognised. They keep no lasting trace of delay reports; how long the rest is kept has not been checked.",
+      "Backups: no regular backup of the database is planned at present. If copies exist, how long they are kept has not been checked."
     ],
     "effacementTitre": "Erasing",
     "effacementListe": [
@@ -555,8 +555,15 @@
       "Without a network at that moment, the request is sent again the next time you open the app. If it is never reopened, the bus list can stay for 60 days, and the subscription until a delivery finds it gone.",
       "If the browser replaced the subscription on its own, the app registers the new one and asks for the removal of the old one when it opens. If it only lost it, the removal of the old one is requested the next time the app opens after you turn notifications on again, or with “Erase all my data”. In both cases, only if the app has noted the identifier. Otherwise the same periods apply."
     ],
+    "droitsTitre": "On what basis, and your rights",
+    "droitsListe": [
+      "Notifications, bus list and reports: your consent. None of this is sent until you turn them on or report a delay. You can withdraw that consent at any time by turning them off; this does not erase reports already made, which stay until they expire.",
+      "IP address, anti-abuse fingerprint and technical logs: the legitimate interest in running the service and protecting it from abuse.",
+      "You can ask for access to your data, its correction, its erasure or a restriction on its use, and object to anything based on legitimate interest. Because the server does not know your name, an email request is not always enough to find your data: erasing from the device remains the surest way.",
+      "If the answer does not satisfy you, you can turn to Luxembourg's data protection authority, the CNPD (cnpd.public.lu)."
+    ],
     "responsableTitre": "Who is responsible for this data",
-    "responsableCorps": "A parent, privately, with no link to the municipality or the school. They run the server and have access to the whole database. For any question about your data:"
+    "responsableCorps": "{nom}, a parent, privately, with no link to the municipality or the school. This person runs the server and has access to the whole database. For any question about your data:"
   },
   "independance": {
     "titre": "Independent site",
