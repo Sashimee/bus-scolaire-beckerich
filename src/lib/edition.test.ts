@@ -7,9 +7,16 @@
  * l'on était connecté et échoue à la publication suivante.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DELAI_HORAIRES_MS, ErreurEdition, lireHorairesPublies, publierPerturbation, publierPlan } from './edition'
+import {
+  DELAI_HORAIRES_MS,
+  ErreurEdition,
+  lireHorairesPublies,
+  phraseRefus,
+  publierPerturbation,
+  publierPlan,
+} from './edition'
 import { planAu } from './donnees'
-import type { SessionCompte } from './comptes'
+import { ErreurCompte, publierCredits, type SessionCompte } from './comptes'
 import type { Perturbation } from './urgences'
 
 const CLE_SESSION = 'bus-beckerich.session-compte'
@@ -218,4 +225,43 @@ describe('horaires publiés, serveur muet ou plan illisible', () => {
       await expect(lireHorairesPublies()).rejects.toMatchObject({ motif: 'plan-publie-invalide' })
     },
   )
+})
+
+describe('plafond de publication (429)', () => {
+  const corps = { erreur: 'trop-de-publications', minutes: 15 }
+  const attendue = { cle: 'commune.erreur.tropDePublications', params: { minutes: 15 } }
+
+  it('se lit de même par les deux clients', async () => {
+    vi.stubGlobal('fetch', repond(429, corps))
+
+    const edition = await publierPerturbation(session, {} as Perturbation).catch((e) => e)
+    const comptes = await publierCredits(session, {} as never).catch((e) => e)
+
+    expect(edition).toBeInstanceOf(ErreurEdition)
+    expect(comptes).toBeInstanceOf(ErreurCompte)
+    expect(phraseRefus(edition)).toEqual(attendue)
+    expect(phraseRefus(comptes)).toEqual(attendue)
+  })
+
+  it.each([undefined, null, '15', NaN, Infinity, 0, -1])(
+    'ne met aucun nombre dans la phrase quand minutes vaut %s',
+    (minutes) => {
+      expect(phraseRefus(new ErreurEdition('trop-de-publications', minutes))).toEqual({
+        cle: 'commune.erreur.tropDePublicationsSansDuree',
+      })
+    },
+  )
+
+  it('arrondit une durée fractionnaire au-dessus', () => {
+    expect(phraseRefus(new ErreurEdition('trop-de-publications', 0.5)).params).toEqual({
+      minutes: 1,
+    })
+  })
+
+  it('traduit les motifs propres aux comptes et ce qui n’est pas un refus', () => {
+    expect(phraseRefus(new ErreurCompte('non-configure')).cle).toBe('commune.erreur.nonActivee')
+    expect(phraseRefus(new ErreurCompte('charge-invalide')).cle).toBe('commune.erreur.inconnu')
+    expect(phraseRefus(new TypeError('x is undefined')).cle).toBe('commune.erreur.inconnu')
+    expect(phraseRefus('texte').cle).toBe('commune.erreur.inconnu')
+  })
 })

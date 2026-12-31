@@ -885,6 +885,8 @@
       "codeInconnu": "This code is not recognised. Check it, or ask for a new one.",
       "tropDeTentatives": "Too many attempts. Try again in {minutes} minutes.",
       "sessionExpiree": "Your session has expired. Please sign in again.",
+      "tropDePublications": "Too many publications. Try again in {minutes} minutes. Your input is kept.",
+      "tropDePublicationsSansDuree": "Too many publications. Try again in a few minutes. Your input is kept.",
       "capaciteRefusee": "You no longer have permission to publish this.",
       "conflit": "Someone published in the meantime. Reload the page and start again.",
       "reseau": "Could not reach the server. Check your connection.",

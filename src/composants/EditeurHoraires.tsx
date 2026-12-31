@@ -7,6 +7,8 @@ import { dateLisible, nomArretParId } from '../lib/affichage'
 import { validerPlan, type Probleme } from '../lib/validation'
 import {
   ErreurEdition,
+  phraseRefus,
+  type Phrase,
   lireHorairesPublies,
   publierPlan,
   type HorairesPublies,
@@ -181,6 +183,7 @@ function Saisie({
   const [retouches, setRetouches] = useState<Retouche[]>([])
   const [occupe, setOccupe] = useState(false)
   const [motif, setMotif] = useState<MotifEdition | null>(null)
+  const [refus, setRefus] = useState<Phrase | null>(null)
   const [problemes, setProblemes] = useState<Probleme[]>([])
   const [publie, setPublie] = useState(false)
   const [perdues, setPerdues] = useState<Perdue[]>([])
@@ -269,6 +272,7 @@ function Saisie({
       setPublie(true)
       setRetouches([])
     } catch (erreur) {
+      setRefus(phraseRefus(erreur))
       if (erreur instanceof ErreurEdition) {
         setMotif(erreur.motif)
         if (erreur.motif === 'plan-invalide') setProblemes((erreur.detail as Probleme[]) ?? [])
@@ -503,17 +507,9 @@ function Saisie({
           motif !== 'plan-different-publie' &&
           motif !== 'horaires-modifies' && (
           <div className="encart encart--alerte" role="alert">
-            {t(
-              motif === 'reseau'
-                ? 'commune.horairesSansReponse'
-                : `commune.erreur.${
-                    motif === 'session-expiree'
-                      ? 'sessionExpiree'
-                      : motif === 'conflit'
-                        ? 'conflit'
-                        : 'inconnu'
-                  }`,
-            )}
+            {motif === 'reseau' || !refus
+              ? t('commune.horairesSansReponse')
+              : t(refus.cle, refus.params)}
           </div>
         )}
 

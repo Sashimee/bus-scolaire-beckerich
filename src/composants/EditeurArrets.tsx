@@ -5,6 +5,8 @@ import { arrets } from '../lib/donnees'
 import { nomArret } from '../lib/affichage'
 import { distanceVolOiseau } from '../lib/distance'
 import { publierCorrection, retirerCorrection, type SessionCompte } from '../lib/comptes'
+import { phraseRefus, type Phrase } from '../lib/edition'
+import { useBlocageRechargement } from '../rechargement-contexte'
 import type { Arret } from '../lib/types'
 
 /** Latitude/longitude affichées avec la précision utile, pas plus. */
@@ -29,7 +31,11 @@ export function EditeurArrets({ session }: { session: SessionCompte }) {
   const [nouvelle, setNouvelle] = useState<[number, number] | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [jusqua, setJusqua] = useState('')
-  const [erreur, setErreur] = useState<string | null>(null)
+  // Le refus se dit près du geste : la carte sépare la position choisie de la liste.
+  const [erreur, setErreur] = useState<{ geste: 'publication' | 'retrait'; phrase: Phrase } | null>(
+    null,
+  )
+  useBlocageRechargement(nouvelle !== null, 'commune-arret')
 
   const corrections = urgences.correctionsArrets ?? []
 
@@ -105,7 +111,7 @@ export function EditeurArrets({ session }: { session: SessionCompte }) {
       // Effectif tout de suite, plus d'attente de reconstruction : on relit sans délai.
       rafraichir()
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'publication-impossible')
+      setErreur({ geste: 'publication', phrase: phraseRefus(e) })
     } finally {
       setOccupe(false)
     }
@@ -118,7 +124,7 @@ export function EditeurArrets({ session }: { session: SessionCompte }) {
       await retirerCorrection(session, idArret)
       rafraichir()
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'publication-impossible')
+      setErreur({ geste: 'retrait', phrase: phraseRefus(e) })
     } finally {
       setOccupe(false)
     }
@@ -141,8 +147,6 @@ export function EditeurArrets({ session }: { session: SessionCompte }) {
           {approximatifs.map((a) => nomArret(a, t)).join(' · ')}
         </div>
       )}
-
-      {erreur && <div className="encart encart--alerte">{erreur}</div>}
 
       <div className="carte-osm" ref={conteneur} />
       <p className="champ__aide">{t('adminArrets.mode')}</p>
@@ -197,12 +201,22 @@ export function EditeurArrets({ session }: { session: SessionCompte }) {
           ) : (
             <p className="champ__aide">{t('adminArrets.cliquerCarte')}</p>
           )}
+          {erreur?.geste === 'publication' && (
+            <div className="encart encart--alerte" role="alert">
+              {t(erreur.phrase.cle, erreur.phrase.params)}
+            </div>
+          )}
         </div>
       )}
 
       {corrections.length > 0 && (
         <div className="pile pile--serre">
           <h4>{t('adminArrets.enCours', { nombre: corrections.length })}</h4>
+          {erreur?.geste === 'retrait' && (
+            <div className="encart encart--alerte" role="alert">
+              {t(erreur.phrase.cle, erreur.phrase.params)}
+            </div>
+          )}
           {corrections.map((c) => (
             <div className="carte rangee rangee--espacee" key={c.arret}>
               <span>
