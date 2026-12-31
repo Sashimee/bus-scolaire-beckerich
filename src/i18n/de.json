@@ -545,8 +545,8 @@
       "Eine Meldung: 14 Tage nach Ende des Zeitraums, in dem sie angezeigt wird, gelöscht. Die Verbindung zwischen Ihrem Gerät und der gemeldeten Fahrt: höchstens bis Mitternacht, dann bei der nächsten automatischen Bereinigung gelöscht.",
       "Ein Zurückziehen durch die Gemeinde wird 90 Tage in einem Protokoll vermerkt, ohne Daten über Eltern.",
       "Ihre IP-Adresse: der Server sieht sie bei jeder Verbindung, auch beim Abonnieren und Melden. Die Anwendung speichert sie weder beim einen noch beim anderen. Gegen Missbrauch beim Melden hält sie einen Fingerabdruck davon (einen Code, berechnet aus der Adresse und einem geheimen Schlüssel des Servers), jeden Tag ein anderer, eine Stunde lang gezählt und dann gelöscht. Das ist keine Anonymisierung: mit dem Schlüssel lässt sich die Adresse wiederfinden.",
-      "Die technischen Protokolle (der Server, sein Verteiler und die Datenbank) können Ihre IP-Adresse, die Uhrzeit und die Anfrage enthalten. Die des Servers können nach einer fehlgeschlagenen Zustellung (ohne Verspätungsmeldungen) auch einen Fingerabdruck Ihres Geräts enthalten: einen aus dem Zustelllink berechneten Code, für dieses Gerät immer derselbe, an dem es also wiedererkannt werden kann. Wie lange sie aufbewahrt werden, wurde nicht geprüft.",
-      "Sicherungen: soweit wir wissen, läuft derzeit keine tägliche Sicherung der Datenbank. Falls es Kopien gibt, wurde ihre Aufbewahrungsdauer nicht geprüft."
+      "Die technischen Protokolle (der Server, sein Verteiler und die Datenbank) können Ihre IP-Adresse, die Uhrzeit und die Anfrage enthalten. Die des Servers können nach einer fehlgeschlagenen Zustellung (ohne Verspätungsmeldungen) auch einen Fingerabdruck Ihres Geräts enthalten: einen aus dem Zustelllink berechneten Code, für dieses Gerät immer derselbe, an dem es also wiedererkannt werden kann. Sie bewahren keine dauerhafte Spur der Meldungen auf; wie lange der Rest aufbewahrt wird, wurde nicht geprüft.",
+      "Sicherungen: Derzeit ist keine regelmäßige Sicherung der Datenbank vorgesehen. Falls es Kopien gibt, wurde ihre Aufbewahrungsdauer nicht geprüft."
     ],
     "effacementTitre": "Löschen",
     "effacementListe": [
@@ -555,8 +555,15 @@
       "Ohne Netz wird die Anfrage beim nächsten Öffnen der App wiederholt. Wird sie nie wieder geöffnet, kann die Busliste 60 Tage bleiben und das Abonnement, bis eine Zustellung es als nicht mehr vorhanden erkennt.",
       "Hat der Browser das Abonnement von selbst ersetzt, meldet die App beim Öffnen das neue an und fordert die Entfernung des alten an. Hat er es nur verloren, wird die Entfernung des alten beim nächsten Öffnen nach dem erneuten Aktivieren der Benachrichtigungen angefordert, oder mit „Alle meine Daten löschen“. In beiden Fällen nur, wenn die App die Kennung notiert hat. Sonst gelten dieselben Fristen."
     ],
+    "droitsTitre": "Auf welcher Grundlage, und Ihre Rechte",
+    "droitsListe": [
+      "Benachrichtigungen, Busliste und Meldungen: Ihre Einwilligung. Nichts davon wird gesendet, solange Sie sie nicht aktivieren oder keine Verspätung melden. Sie können diese Einwilligung jederzeit widerrufen, indem Sie sie deaktivieren; bereits gemachte Meldungen werden dadurch nicht gelöscht und bleiben bis zu ihrem Ablauf.",
+      "IP-Adresse, Fingerabdruck gegen Missbrauch und technische Protokolle: das berechtigte Interesse, den Dienst zu betreiben und vor Missbrauch zu schützen.",
+      "Sie können Auskunft über Ihre Daten, ihre Berichtigung, ihre Löschung oder die Einschränkung ihrer Verarbeitung verlangen und dem widersprechen, was auf dem berechtigten Interesse beruht. Da der Server Ihren Namen nicht kennt, reicht eine Anfrage per E-Mail nicht immer aus, um Ihre Daten zu finden: Das Löschen vom Gerät aus bleibt der sicherste Weg.",
+      "Wenn die Antwort Sie nicht zufriedenstellt, können Sie sich an die luxemburgische Datenschutzbehörde CNPD wenden (cnpd.public.lu)."
+    ],
     "responsableTitre": "Wer für diese Daten verantwortlich ist",
-    "responsableCorps": "Ein Elternteil, privat, ohne Verbindung zur Gemeinde oder zur Schule. Er betreibt den Server und hat Zugriff auf die ganze Datenbank. Für Fragen zu Ihren Daten:"
+    "responsableCorps": "{nom}, Elternteil, privat, ohne Verbindung zur Gemeinde oder zur Schule. Diese Person betreibt den Server und hat Zugriff auf die ganze Datenbank. Für Fragen zu Ihren Daten:"
   },
   "independance": {
     "titre": "Unabhängige Website",

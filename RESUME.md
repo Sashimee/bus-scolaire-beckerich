@@ -134,22 +134,14 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 - Waiting on Alex: R82 — vérifier la synchronisation Google Agenda avec un vrai compte
   (recette de 10 min dans `docs/plan.md`), pour réactiver le retrait (#102).
-- Waiting on Alex: sauvegarde de prod (#23, recette dans `docs/deploiement.md`) —
-  dump manuel et restauration éprouvée depuis `bus-postgres` (pas la pile orpheline, R50),
-  puis ajouter `bus-sauvegarde` au compose saisi dans Dokploy, le redéployer, constater la première copie, vérifier le montage `./scripts`
-  sous Dokploy, éprouver une restauration dans une base jetable (à supprimer le jour
-  même), mettre en place la copie hors VPS chiffrée par `age`, lancer la copie
-  `avant-deploiement` avant chaque déploiement.
+- Sauvegarde de prod (#23) : pas prévue pour l'instant, décision d'Alex du 2026-12-29,
+  confirmée le 2026-12-31. **Ne plus relancer** ; la recette reste dans `docs/deploiement.md`.
 - Waiting on Alex: un vrai courriel « mot de passe oublié » vers un compte de test (R86,
   `nodemailer` 10).
-- Waiting on Alex (avant T25) : réserve 9 de `docs/plan.md` — constater sur la VPS que
-  ni Traefik, ni PostgreSQL (`log_statement = none`), ni la rotation des journaux Docker
-  du conteneur API ne gardent les corps ou adresses des requêtes `/retards`.
-- Waiting on Alex (avant T25) : accepter que la liste de bus d'un abonnement laisse
-  deviner qu'un foyer a des enfants scolarisés et, pour certains bus, son village
-  (décidé par l'agent, R84).
-- Waiting on Alex (avant T25) : nommer ou non le responsable des données sur la page
-  Limites (aujourd'hui « un parent, à titre privé »), base légale et droits des personnes.
+- Réglé par Alex le 2026-12-31 : la liste de bus par appareil est acceptée (R84), les
+  journaux de la VPS ne gardent pas de trace durable des signalements (dit par Alex, non
+  constaté par l'agent), et la page Limites porte son nom.
+- Waiting on Alex: feu vert de T25 (#36), avec la migration 006 et sans sauvegarde préalable.
 - Les heures intermédiaires de l'aller bus 3 ne sont pas publiées : incertitude déclarée,
   à confirmer auprès de la commune.
 

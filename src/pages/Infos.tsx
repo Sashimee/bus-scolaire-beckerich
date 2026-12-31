@@ -2,7 +2,7 @@ import { useT } from '../i18n'
 import { ecoleAPiedMaxMinutesDeclaree, vacances } from '../lib/donnees'
 import { usePlanDuJour } from '../horloge'
 import { sourceAdresses } from '../lib/adresses'
-import { ADRESSE_CONTACT, lienContact } from '../lib/contact'
+import { ADRESSE_CONTACT, RESPONSABLE_DONNEES, lienContact } from '../lib/contact'
 
 /** Ce que le site sait faire, et surtout ce qu'il ne sait pas faire. */
 export function Limites() {
@@ -42,7 +42,7 @@ export function Limites() {
         </section>
       ))}
 
-      {(['serveur', 'durees', 'effacement'] as const).map((cle) => (
+      {(['serveur', 'durees', 'effacement', 'droits'] as const).map((cle) => (
         <section className="carte pile pile--serre" key={cle}>
           <h3 className="titre-carte">{t(`limites.${cle}Titre`)}</h3>
           <ul className="liste-puces">
@@ -55,7 +55,7 @@ export function Limites() {
 
       <section className="carte pile pile--serre">
         <h3 className="titre-carte">{t('limites.responsableTitre')}</h3>
-        <p>{t('limites.responsableCorps')}</p>
+        <p>{t('limites.responsableCorps', { nom: RESPONSABLE_DONNEES })}</p>
         <a className="bouton bouton--discret" href={`mailto:${ADRESSE_CONTACT}`}>
           {ADRESSE_CONTACT}
         </a>

@@ -545,8 +545,8 @@
       "Uma sinalização: apagada 14 dias após o fim do período em que é apresentada. A ligação entre o seu aparelho e o trajeto assinalado: no máximo até à meia-noite, sendo apagada na próxima limpeza automática.",
       "Uma retirada pelo município fica num registo durante 90 dias, sem dados sobre os pais.",
       "O seu endereço IP: o servidor vê-o em cada ligação, incluindo na subscrição e na sinalização. A aplicação não o guarda com uma nem com a outra. Para limitar abusos nas sinalizações, guarda uma impressão dele (um código calculado a partir do endereço e de uma chave secreta do servidor), diferente todos os dias, contada durante uma hora e depois apagada. Não é uma anonimização: com a chave, é possível reencontrar o endereço.",
-      "Os registos técnicos (o servidor, o seu distribuidor de pedidos e a base de dados) podem conter o seu endereço IP, a hora e o pedido. Os do servidor podem também conter uma impressão do seu aparelho após um envio falhado (sem contar os avisos de atraso): um código calculado a partir da ligação de envio, sempre o mesmo para este aparelho, que permite por isso reconhecê-lo. O tempo de conservação não foi verificado.",
-      "Cópias de segurança: tanto quanto sabemos, não há atualmente nenhuma cópia diária da base de dados. Se existirem cópias, o tempo de conservação não foi verificado."
+      "Os registos técnicos (o servidor, o seu distribuidor de pedidos e a base de dados) podem conter o seu endereço IP, a hora e o pedido. Os do servidor podem também conter uma impressão do seu aparelho após um envio falhado (sem contar os avisos de atraso): um código calculado a partir da ligação de envio, sempre o mesmo para este aparelho, que permite por isso reconhecê-lo. Não guardam vestígios duradouros das sinalizações; quanto ao resto, o tempo de conservação não foi verificado.",
+      "Cópias de segurança: atualmente não está prevista nenhuma cópia regular da base de dados. Se existirem cópias, o tempo de conservação não foi verificado."
     ],
     "effacementTitre": "Apagar",
     "effacementListe": [
@@ -555,8 +555,15 @@
       "Sem rede nesse momento, o pedido é repetido na próxima abertura da aplicação. Se ela nunca mais for aberta, a lista dos autocarros pode ficar 60 dias, e a subscrição até um envio a encontrar desaparecida.",
       "Se o navegador tiver substituído a subscrição por si próprio, a aplicação inscreve a nova e pede a retirada da antiga na abertura. Se apenas a perdeu, a retirada da antiga é pedida na abertura seguinte à reativação das notificações, ou com «Apagar todos os meus dados». Nos dois casos, só se a aplicação tiver anotado o identificador. Caso contrário, aplicam-se os mesmos prazos."
     ],
+    "droitsTitre": "Com que fundamento, e os seus direitos",
+    "droitsListe": [
+      "Notificações, lista de autocarros e sinalizações: o seu consentimento. Nada disto é enviado enquanto não as ativar ou não sinalizar um atraso. Pode retirar esse consentimento a qualquer momento, desativando-as; isso não apaga as sinalizações já feitas, que ficam até ao fim do seu prazo.",
+      "Endereço IP, impressão contra abusos e registos técnicos: o interesse legítimo em fazer funcionar o serviço e em protegê-lo de abusos.",
+      "Pode pedir o acesso aos seus dados, a sua correção, o seu apagamento ou a limitação do seu uso, e opor-se ao que assenta no interesse legítimo. Como o servidor não conhece o seu nome, um pedido por e-mail nem sempre basta para encontrar os seus dados: apagar a partir do aparelho continua a ser o meio mais seguro.",
+      "Se a resposta não o satisfizer, pode recorrer à autoridade luxemburguesa de proteção de dados, a CNPD (cnpd.public.lu)."
+    ],
     "responsableTitre": "Quem responde por estes dados",
-    "responsableCorps": "Um pai ou uma mãe, a título privado, sem ligação ao município nem à escola. Gere o servidor e tem acesso a toda a base de dados. Para qualquer questão sobre os seus dados:"
+    "responsableCorps": "{nom}, a título privado, na qualidade de encarregado de educação, sem ligação ao município nem à escola. Esta pessoa gere o servidor e tem acesso a toda a base de dados. Para qualquer questão sobre os seus dados:"
   },
   "independance": {
     "titre": "Site independente",
