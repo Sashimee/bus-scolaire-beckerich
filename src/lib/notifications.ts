@@ -51,11 +51,15 @@ export function traceEcrivable(longueur: number): boolean {
   }
 }
 
-/** Faux quand un choix fait sur cet appareil a pu ne pas tenir, faute de place. */
+/**
+ * Faux quand un choix fait sur cet appareil a pu ne pas tenir, faute de place. L'essai a
+ * sa propre clé : sur la vraie, il effacerait un choix qu'un autre onglet y range.
+ */
 export function preferenceEcrivable(): boolean {
+  const essai = `${CLE_PREFERENCE}-essai`
   try {
-    localStorage.setItem(CLE_PREFERENCE, 'urgences-rappels')
-    localStorage.removeItem(CLE_PREFERENCE)
+    localStorage.setItem(essai, 'urgences-rappels')
+    localStorage.removeItem(essai)
     return true
   } catch {
     return false

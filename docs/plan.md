@@ -4112,8 +4112,13 @@ Relevé par la passe de vérification des langues (textes repris après elle, no
 - À l'ouverture, `/abonner` part si le serveur n'a pas accepté cet endpoint depuis plus de
   sept jours, la liste jointe si les retards sont activés. La trace
   `bus-beckerich.notifications-inscrit` porte l'endpoint et le jour ; sans jour, avec un
-  jour illisible ou futur, elle est périmée. Au plus un envoi réussi par ouverture, même si
-  le stockage refuse de noter le jour.
+  jour illisible ou futur, elle est périmée. Au plus un renvoi réussi de ce type par
+  ouverture, même si le stockage refuse de noter le jour. Retards activés, l'envoi de la
+  liste peut s'y ajouter : jusqu'à trois requêtes si le serveur écarte un bus, deux si
+  `retards-envoi` ne peut pas s'écrire. Sans effet sur les données.
+- Éteindre les retards dans un onglet pendant qu'un autre envoie la liste : si le serveur
+  traite cet envoi en dernier et que sa réponse se perd, la liste y reste, 60 jours au
+  plus, sans que l'écran le dise. Antérieur à #127.
 - **Préférence jamais rangée** (elle ne l'est qu'à son premier changement) : `/abonner`
   remplace toujours la préférence et en suppose une quand elle manque, en `dev` comme à
   211abcc. Celle par défaut est envoyée : c'est celle qu'un foyer qui n'a rien changé a

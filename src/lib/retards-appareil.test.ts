@@ -920,10 +920,6 @@ describe('inscription rattrapée à l’ouverture', () => {
   })
 })
 
-/**
- * Deux onglets : deux instances des modules, donc deux files et deux compteurs
- * d'effacement, sur le même navigateur et le même stockage.
- */
 describe('réinscription après une semaine sans accord', () => {
   const ouvrir = (quand = rentree) => synchroniserRetards(foyer, 'fr', quand)
   const jour = (j: string) => new Date(`${j}T07:00:00`)
@@ -1031,11 +1027,26 @@ describe('réinscription après une semaine sans accord', () => {
     accepte(ANCIEN, '2026-12-01')
     const poser = localStorage.setItem.bind(localStorage)
     vi.spyOn(localStorage, 'setItem').mockImplementation((c, v) => {
-      if (c === CLE_PREFERENCE) throw new Error('QuotaExceededError')
+      if (c.startsWith(CLE_PREFERENCE)) throw new Error('QuotaExceededError')
       poser(c, v)
     })
     await ouvrir()
     expect(fetchSimule).not.toHaveBeenCalled()
+  })
+
+  it('un premier choix rangé par un autre onglet pendant l’essai d’écriture est gardé', async () => {
+    accepte(ANCIEN, '2026-12-01')
+    const poser = localStorage.setItem.bind(localStorage)
+    vi.spyOn(localStorage, 'setItem').mockImplementation((c, v) => {
+      poser(c, v)
+      if (c.startsWith(CLE_PREFERENCE)) memoire.set(CLE_PREFERENCE, 'tout')
+    })
+    await ouvrir()
+    expect(memoire.get(CLE_PREFERENCE)).toBe('tout')
+    expect(envois()[0].corps.preference).toBe('tout')
+    expect([...memoire.keys()].filter((c) => c.startsWith(CLE_PREFERENCE))).toEqual([
+      CLE_PREFERENCE,
+    ])
   })
 
   it('choix jamais rangé : renvoie celui par défaut, sans le ranger', async () => {
@@ -1066,6 +1077,10 @@ describe('réinscription après une semaine sans accord', () => {
   })
 })
 
+/**
+ * Deux onglets : deux instances des modules, donc deux files et deux compteurs
+ * d'effacement, sur le même navigateur et le même stockage.
+ */
 describe('un autre onglet pendant l’envoi', () => {
   type Abonnement = ReturnType<typeof abonnementDe> | null
   let courant: Abonnement
