@@ -45,6 +45,17 @@ import { LANGUES, perturbationPropre, validerPerturbation } from '../validation-
 const TAILLE_CORPS_MAX = 64 * 1024
 const TAILLE_PLAN_MAX = 512 * 1024
 
+/**
+ * Une publication et sa ligne de journal ne font qu'une : sans journal, rien n'est publié.
+ * Rien d'irréversible ne doit partir d'ici : l'annulation ne rattraperait pas un push.
+ *
+ * `tx` (transaction) et `Sql` (pool) partagent l'interface de requête mais pas toute la
+ * surface du type : le cast dit ce que le code fait déjà, appeler les mêmes fonctions de
+ * stockage sous transaction.
+ */
+const enTransaction = <T>(ecrire: (tx: Sql) => Promise<T>) =>
+  base().begin((tx) => ecrire(tx as unknown as Sql)) as Promise<T>
+
 async function publierCredits(c: Context) {
   const r = await exigerCapacite(c, 'credits')
   if ('refus' in r) return r.refus
@@ -54,8 +65,11 @@ async function publierCredits(c: Context) {
   // sans nom, tronque les textes trop longs, et ne garde des liens que ce que la page
   // publique rendra cliquable. C'est la même fonction que l'application, importée.
   const propre = relireCredits(charge?.credits)
-  await ecrireDocument('credits', propre, new Date().toISOString())
-  await journaliser(r.compte, 'credits', `${propre.developpement.length} dév · ${propre.remerciements.length} remerciements`)
+  await enTransaction(async (tx) => {
+    await ecrireDocument('credits', propre, new Date().toISOString(), tx)
+    const detail = `${propre.developpement.length} dév · ${propre.remerciements.length} remerciements`
+    await journaliser(r.compte, 'credits', detail, tx)
+  })
   return c.json({ ok: true, credits: propre })
 }
 
@@ -84,8 +98,11 @@ async function publierCorrection(c: Context) {
     ...(dateIsoValide(brut.jusqua) ? { jusqua: brut.jusqua } : {}),
     ...(texteSur(brut.note, 200) ? { note: texteSur(brut.note, 200) } : {}),
   }
-  await enregistrerCorrection(arret, correction)
-  await journaliser(r.compte, 'correction-arret', `${arret} → ${brut.coord.join(', ')}`)
+  const detail = `${arret} → ${brut.coord.join(', ')}`
+  await enTransaction(async (tx) => {
+    await enregistrerCorrection(arret, correction, tx)
+    await journaliser(r.compte, 'correction-arret', detail, tx)
+  })
   return c.json({ ok: true })
 }
 
@@ -94,8 +111,10 @@ async function retirerCorrection(c: Context) {
   if ('refus' in r) return r.refus
   const arret = texteSur(decodeURIComponent(c.req.param('arret') ?? ''), 64)
   if (!arret) return c.json({ erreur: 'arret-invalide' }, 400)
-  await supprimerCorrection(arret)
-  await journaliser(r.compte, 'correction-retrait', arret)
+  await enTransaction(async (tx) => {
+    await supprimerCorrection(arret, tx)
+    await journaliser(r.compte, 'correction-retrait', arret, tx)
+  })
   return c.json({ ok: true })
 }
 
@@ -127,8 +146,11 @@ async function publierPerturbation(c: Context) {
     publiePar: r.compte.nom,
   }
 
-  const { nouvelle } = await enregistrerPerturbation(p.id, p)
-  await journaliser(r.compte, 'publication', `${p.type} ${p.du}→${p.au} (${p.id})`)
+  const { nouvelle, total } = await enTransaction(async (tx) => {
+    const { nouvelle } = await enregistrerPerturbation(p.id, p, tx)
+    await journaliser(r.compte, 'publication', `${p.type} ${p.du}→${p.au} (${p.id})`, tx)
+    return { nouvelle, total: (await listerPerturbations(tx)).length }
+  })
 
   // Notification : SEULEMENT à la première pose d'un identifiant, et seulement si un
   // message français existe — c'était la règle de `notifier.yml`. Republier une
@@ -150,7 +172,6 @@ async function publierPerturbation(c: Context) {
     })
   }
 
-  const total = (await listerPerturbations()).length
   return c.json({ ok: true, total, notifiee, notification })
 }
 
@@ -161,9 +182,11 @@ async function retirerPerturbation(c: Context) {
   if (!texteSur(id, 64)) return c.json({ erreur: 'id-invalide' }, 400)
   // Un retrait ne notifie personne : réveiller tout le monde pour dire qu'une alerte
   // n'a plus lieu d'être serait du bruit.
-  await supprimerPerturbation(id)
-  await journaliser(r.compte, 'retrait', id)
-  const total = (await listerPerturbations()).length
+  const total = await enTransaction(async (tx) => {
+    await supprimerPerturbation(id, tx)
+    await journaliser(r.compte, 'retrait', id, tx)
+    return (await listerPerturbations(tx)).length
+  })
   return c.json({ ok: true, total })
 }
 
@@ -224,17 +247,17 @@ async function publierHoraires(c: Context) {
   const nouveauDu = (charge.plan as { valideDu: string }).valideDu
   // Un plan part entier : publier depuis une version dépassée annulerait sans le dire les
   // heures qu'un autre agent vient de corriger.
-  const issue = await base().begin(async (tx) => {
-    const sousTx = tx as unknown as Sql
+  const issue = await enTransaction(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtext('document:horaires'))`
-    const doc = await lireDocument('horaires', sousTx)
+    const doc = await lireDocument('horaires', tx)
     if (charge.versionBase !== (doc?.version ?? VERSION_PLAN_EMBARQUE)) return { perime: true as const }
     const publie = doc?.contenu as { valideDu?: string } | undefined
     if (publie?.valideDu && publie.valideDu !== nouveauDu && confirme !== publie.valideDu) {
       return { publieDepuis: publie.valideDu }
     }
     const version = new Date().toISOString()
-    await ecrireDocument('horaires', charge.plan, version, sousTx)
+    await ecrireDocument('horaires', charge.plan, version, tx)
+    await journaliser(r.compte, 'horaires', charge?.resume ?? '', tx)
     return { version }
   })
   if ('perime' in issue) {
@@ -263,7 +286,6 @@ async function publierHoraires(c: Context) {
       409,
     )
   }
-  await journaliser(r.compte, 'horaires', charge?.resume ?? '')
   return c.json({
     ok: true,
     version: issue.version,
@@ -295,28 +317,21 @@ async function publierTraductions(c: Context) {
   // Transaction avec verrou consultatif : la surcouche est relue SOUS verrou, fusionnée,
   // réécrite — ce qui sérialise les publications concurrentes. Le verrou se libère à la
   // fin de la transaction, quoi qu'il arrive.
-  const propre = await base().begin(async (tx) => {
-    // `tx` (transaction) et `Sql` (pool) partagent l'interface de requête mais pas toute
-    // la surface du type : le cast dit ce que le code fait déjà, appeler la même
-    // fonction de stockage sous transaction.
-    const sousTx = tx as unknown as Sql
+  const propre = await enTransaction(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtext('document:traductions'))`
-    const doc = await lireDocument('traductions', sousTx)
+    const doc = await lireDocument('traductions', tx)
     const fusionnee = appliquerModifications(
       relireSurcouche(doc?.contenu ?? { langues: {} }),
       charge.langue as never,
       (charge.modifications ?? {}) as never,
     )
-    await ecrireDocument('traductions', { langues: fusionnee }, new Date().toISOString(), sousTx)
+    await ecrireDocument('traductions', { langues: fusionnee }, new Date().toISOString(), tx)
+    const detail = `${charge.langue} · ${Object.keys(charge.modifications ?? {}).length} clé(s)`
+    await journaliser(r.compte, 'traductions', detail, tx)
     return fusionnee
   })
 
   const langues = Object.keys(propre)
-  await journaliser(
-    r.compte,
-    'traductions',
-    `${charge.langue} · ${Object.keys(charge.modifications ?? {}).length} clé(s)`,
-  )
 
   // On renvoie l'état fusionné : le client s'en sert comme nouvelle base, plutôt que de
   // rester sur celui qu'il avait chargé à l'ouverture.
