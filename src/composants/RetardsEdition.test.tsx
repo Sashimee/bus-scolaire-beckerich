@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { FournisseurTraduction } from '../i18n'
+import fr from '../i18n/fr.json'
+
+Object.defineProperty(navigator, 'languages', { value: ['fr'], configurable: true })
+
+import { RetardsEdition } from './RetardsEdition'
+
+const textes = fr.retardsCommune
+const session = { jeton: 'x', capacites: ['perturbations'] } as never
+const fetchSimule = vi.fn()
+const confirmer = vi.fn()
+
+const signalement = {
+  service: 'service-inconnu',
+  jour: '2027-01-04',
+  minutes: 10,
+  voix: 1,
+  signale_le: '2027-01-04T06:40:00.000Z',
+  mis_a_jour_le: '2027-01-04T06:42:00.000Z',
+  notifications: 1,
+  annule_par: null,
+  statut: 'actif',
+}
+
+const reponse = (corps: unknown, ok = true) => ({ ok, json: async () => corps })
+
+const monter = () =>
+  render(
+    <MemoryRouter>
+      <FournisseurTraduction>
+        <RetardsEdition session={session} />
+      </FournisseurTraduction>
+    </MemoryRouter>,
+  )
+
+const boutonRetirer = () => screen.queryByRole('button', { name: fr.commune.retirer })
+const suppressions = () => fetchSimule.mock.calls.filter(([, o]) => o?.method === 'DELETE')
+
+beforeEach(() => {
+  localStorage.clear()
+  fetchSimule.mockReset()
+  confirmer.mockReset()
+  vi.stubGlobal('fetch', fetchSimule)
+  vi.stubGlobal('confirm', confirmer)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('RetardsEdition', () => {
+  it('liste les signalements et ne propose de retirer que ceux en cours', async () => {
+    fetchSimule.mockResolvedValue(
+      reponse({
+        retards: [
+          signalement,
+          { ...signalement, jour: '2027-01-03', statut: 'annule', annule_par: 'Agent' },
+        ],
+      }),
+    )
+    monter()
+
+    expect(await screen.findByText(textes.statut.actif)).toBeTruthy()
+    expect(screen.getByText(textes.statut.annule)).toBeTruthy()
+    expect(screen.getByText('Retiré par Agent')).toBeTruthy()
+    expect(screen.getByText('2027-01-04 : signalé à 07:40, mis à jour à 07:42')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: fr.commune.retirer })).toHaveLength(1)
+  })
+
+  it('dit quand aucun signalement n’est gardé', async () => {
+    fetchSimule.mockResolvedValue(reponse({ retards: [] }))
+    monter()
+    expect(await screen.findByText(textes.vide)).toBeTruthy()
+  })
+
+  it('dit l’échec de lecture sans annoncer une liste vide', async () => {
+    fetchSimule.mockRejectedValue(new TypeError('réseau'))
+    monter()
+    expect((await screen.findByRole('alert')).textContent).toBe(textes.echec)
+    expect(screen.queryByText(textes.vide)).toBeNull()
+  })
+
+  it('dit quand le compte n’a pas le droit', async () => {
+    fetchSimule.mockResolvedValue(reponse({ erreur: 'capacite-refusee' }, false))
+    monter()
+    expect((await screen.findByRole('alert')).textContent).toBe(textes.droits)
+  })
+
+  it('ne retire rien sans confirmation', async () => {
+    fetchSimule.mockResolvedValue(reponse({ retards: [signalement] }))
+    confirmer.mockReturnValue(false)
+    monter()
+
+    await screen.findByText(textes.statut.actif)
+    fireEvent.click(boutonRetirer()!)
+
+    expect(confirmer).toHaveBeenCalledOnce()
+    expect(suppressions()).toHaveLength(0)
+  })
+
+  it('après un retrait refusé, le dit et relit l’état du serveur', async () => {
+    let lectures = 0
+    fetchSimule.mockImplementation(async (_url: string, o?: { method?: string }) => {
+      if (o?.method === 'DELETE') return reponse({ erreur: 'retard-inconnu-ou-termine' }, false)
+      lectures++
+      return reponse({
+        retards: [{ ...signalement, statut: lectures > 1 ? 'termine' : 'actif' }],
+      })
+    })
+    confirmer.mockReturnValue(true)
+    monter()
+
+    await screen.findByText(textes.statut.actif)
+    fireEvent.click(boutonRetirer()!)
+
+    expect(await screen.findByText(textes.statut.termine)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe(textes.dejaClos)
+    expect(boutonRetirer()).toBeNull()
+    expect(suppressions()).toHaveLength(1)
+  })
+})

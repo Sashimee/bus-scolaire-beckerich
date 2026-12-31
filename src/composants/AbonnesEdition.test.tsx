@@ -86,6 +86,38 @@ describe('AbonnesEdition', () => {
   it('dit quand la lecture échoue', async () => {
     lireAbonnes.mockRejectedValue(new Error('réseau'))
     monter()
-    expect(await screen.findByText("Le compte des abonnés n'a pas pu être lu.")).toBeTruthy()
+    expect(await screen.findByText("Le compte des appareils inscrits n'a pas pu être lu.")).toBeTruthy()
+  })
+
+  const reponse = {
+    total: 12,
+    ayantRecu: 12,
+    parPreference: [{ preference: 'tout', n: 12 }],
+    premier: null,
+    dernier: null,
+  }
+
+  it('rend les appareils par bus en tranches, sans nombre exact', async () => {
+    lireAbonnes.mockResolvedValue({
+      ...reponse,
+      parBus: [
+        { bus: 'bus-1', min: 0, max: 4 },
+        { bus: 'bus-2', min: 5, max: 9 },
+      ],
+    })
+    monter()
+
+    expect(await screen.findByText('moins de 5')).toBeTruthy()
+    expect(screen.getByText('5 à 9')).toBeTruthy()
+    expect(screen.getByText('Bus 1')).toBeTruthy()
+    expect(screen.getByText(/ce n'est pas le nombre d'inscrits/)).toBeTruthy()
+  })
+
+  it('ne montre rien par bus à un compte que le serveur ne sert pas', async () => {
+    lireAbonnes.mockResolvedValue(reponse)
+    monter()
+
+    expect(await screen.findByText(/12 abonnements/)).toBeTruthy()
+    expect(screen.queryByText('Retards : appareils inscrits par bus')).toBeNull()
   })
 })

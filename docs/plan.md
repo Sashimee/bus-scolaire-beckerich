@@ -4023,7 +4023,33 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
    Safari et WebKit, le rendu en pt et en.
 9. **Message périmé** : liste envoyée, réseau coupé, interrupteur éteint, réseau rétabli.
    Les réglages disent encore la liste peut-être enregistrée alors qu'elle vient d'être
-   retirée, jusqu'au prochain rendu. À reprendre en T23 (#34).
+   retirée, jusqu'au prochain rendu. Corrigé en T23 (#34).
+
+#### Réserves ouvertes de T23
+
+Écarts au plan :
+
+- L'onglet « Abonnés » s'appelle « Appareils inscrits ». Les retards signalés ont leur
+  propre onglet, réservé à la capacité `perturbations` ; les inscrits par bus restent dans
+  le premier.
+- « Responsable du traitement » : la page dit « un parent, à titre privé » et donne
+  `admin@schoulbus.lu`. **Ni nom ni adresse postale** ne sont publiés : à trancher par Alex.
+- Les sauvegardes et les journaux sont dits non vérifiés, sans durée. **Dès que
+  `bus-sauvegarde` tourne en production**, la phrase « aucune sauvegarde quotidienne »
+  devient fausse : la remplacer (14 jours au plus, `docs/deploiement.md`).
+- `appeler` est exporté de `src/lib/edition.ts`, pour que `retards-edition.ts` reprenne
+  les mêmes erreurs.
+
+Non vérifié :
+
+1. **Aucun écran vu dans un navigateur**, ni build local : page Limites, onglet, tableau
+   par bus, fenêtre de confirmation, thème sombre, petit écran.
+2. **Textes de, lb, pt et en** à relire par un locuteur.
+3. **Le texte d'information n'a pas été relu par un juriste** ; base légale, droits des
+   personnes et autorité de contrôle n'y figurent pas.
+4. L'onglet n'a jamais parlé à un vrai serveur : réponses simulées d'après les routes.
+5. Un signalement retiré n'est pas revérifié côté parent : la correction envoyée reste
+   celle de T21.
 
 ### Règle de mise en production pour toute cette série
 

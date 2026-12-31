@@ -35,12 +35,23 @@ function lire<T>(cle: string): T | null {
   }
 }
 
+const temoins = new Set<() => void>()
+
+/** Un retrait aboutit aussi en arrière-plan : sans cela, l'écran le dirait encore en attente. */
+export function suivreConsentement(temoin: () => void): () => void {
+  temoins.add(temoin)
+  return () => void temoins.delete(temoin)
+}
+
+const prevenir = () => temoins.forEach((temoin) => temoin())
+
 function ecrire(cle: string, valeur: unknown): void {
   try {
     localStorage.setItem(cle, JSON.stringify(valeur))
   } catch {
     /* stockage indisponible : rien ne sera tenu pour consenti à la prochaine ouverture */
   }
+  prevenir()
 }
 
 function oter(cle: string): void {
@@ -49,6 +60,7 @@ function oter(cle: string): void {
   } catch {
     /* rien à faire */
   }
+  prevenir()
 }
 
 export const retardsActifs = () => lire(CLE_RETARDS_ACTIF) === true

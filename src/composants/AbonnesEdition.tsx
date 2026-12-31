@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../i18n'
-import { lireAbonnes, type Abonnes } from '../lib/edition'
+import { lireAbonnes } from '../lib/edition'
+import type { AbonnesAvecBus } from '../lib/retards-edition'
 import type { SessionCompte } from '../lib/comptes'
 
 /**
- * Combien de téléphones sont abonnés aux notifications.
+ * Combien d'appareils sont inscrits aux notifications, et aux retards de chaque bus.
  *
  * Le chiffre existait en base depuis le lot 10 et n'était lisible nulle part : il fallait
  * ouvrir `psql` sur la production pour le connaître. Il est ici, à côté du journal et de
@@ -17,7 +18,7 @@ import type { SessionCompte } from '../lib/comptes'
  */
 export function AbonnesEdition({ session }: { session: SessionCompte }) {
   const { t } = useT()
-  const [abonnes, setAbonnes] = useState<Abonnes | null>(null)
+  const [abonnes, setAbonnes] = useState<AbonnesAvecBus | null>(null)
   const [echec, setEchec] = useState(false)
 
   const charger = async () => {
@@ -96,6 +97,37 @@ export function AbonnesEdition({ session }: { session: SessionCompte }) {
                 <p>{t('abonnes.ayantRecu', { ayantRecu: abonnes.ayantRecu })}</p>
               </div>
             </>
+          )}
+
+          {abonnes.parBus && abonnes.parBus.length > 0 && (
+            <section className="pile pile--serre">
+              <h3 className="titre-carte">{t('retardsCommune.parBusTitre')}</h3>
+              <p className="champ__aide">{t('retardsCommune.parBusAide')}</p>
+              <div className="tableau-conteneur">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('retardsCommune.bus')}</th>
+                      <th scope="col">{t('retardsCommune.appareils')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {abonnes.parBus.map(({ bus, min, max }) => (
+                      <tr key={bus}>
+                        <th scope="row" className="tableau__arret">
+                          {t('retards.bus', { numero: bus.replace('bus-', '') })}
+                        </th>
+                        <td>
+                          {min === 0
+                            ? t('retardsCommune.moinsDe', { max: max + 1 })
+                            : t('retardsCommune.tranche', { min, max })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
         </>
       )}

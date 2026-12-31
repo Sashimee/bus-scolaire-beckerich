@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { useDateDuJour } from '../horloge'
@@ -9,6 +9,7 @@ import {
   eteindreRetards,
   retardsActifs,
   retraitEnAttente,
+  suivreConsentement,
   type IssueEnvoi,
 } from '../lib/retards-appareil'
 
@@ -22,13 +23,13 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
   const date = useDateDuJour()
   const plan = planDeReference(date)
   const calcules = busCalcules(foyer, plan)
-  // Relu à chaque rendu : « Désactiver les notifications » l'éteint hors de ce composant.
-  const actif = retardsActifs()
+  // « Désactiver les notifications » l'éteint hors de ce composant.
+  const actif = useSyncExternalStore(suivreConsentement, retardsActifs)
   const [ouvert, setOuvert] = useState(false)
   const [selection, setSelection] = useState<string[] | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [issue, setIssue] = useState<IssueEnvoi | null>(null)
-  const enAttente = retraitEnAttente()
+  const enAttente = useSyncExternalStore(suivreConsentement, retraitEnAttente)
   // Des notifications réactivées périment ce qui a été dit de l'abonnement précédent.
   const [abonneVu, setAbonneVu] = useState(abonne)
   if (abonne !== abonneVu) {

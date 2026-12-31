@@ -7,7 +7,7 @@ import { ADRESSE_CONTACT, lienContact } from '../lib/contact'
 /** Ce que le site sait faire, et surtout ce qu'il ne sait pas faire. */
 export function Limites() {
   const plan = usePlanDuJour()
-  const { t } = useT()
+  const { t, tListe } = useT()
 
   const sections = [
     'marche',
@@ -41,6 +41,25 @@ export function Limites() {
           <p>{t(`limites.${cle}Corps`, { max: ecoleAPiedMaxMinutesDeclaree() ?? '' })}</p>
         </section>
       ))}
+
+      {(['serveur', 'durees', 'effacement'] as const).map((cle) => (
+        <section className="carte pile pile--serre" key={cle}>
+          <h3 className="titre-carte">{t(`limites.${cle}Titre`)}</h3>
+          <ul className="liste-puces">
+            {tListe(`limites.${cle}Liste`).map((phrase) => (
+              <li key={phrase}>{phrase}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <section className="carte pile pile--serre">
+        <h3 className="titre-carte">{t('limites.responsableTitre')}</h3>
+        <p>{t('limites.responsableCorps')}</p>
+        <a className="bouton bouton--discret" href={`mailto:${ADRESSE_CONTACT}`}>
+          {ADRESSE_CONTACT}
+        </a>
+      </section>
 
       <section className="carte pile pile--serre">
         <h3 className="titre-carte">{t('reglages.donnees')}</h3>

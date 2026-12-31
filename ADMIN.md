@@ -87,7 +87,7 @@ Une capacité = le droit d'éditer **une** nature de donnée. Les six :
 
 | Capacité | Ce qu'elle ouvre |
 | --- | --- |
-| `perturbations` | Annoncer et retirer une perturbation (notification comprise). |
+| `perturbations` | Annoncer et retirer une perturbation (notification comprise) ; voir et retirer les retards signalés par les parents. |
 | `horaires` | Publier un nouveau plan, revalidé côté serveur. |
 | `traductions` | Corriger les textes de l'application, dans les cinq langues. |
 | `arrets` | Corriger la position d'un arrêt sur la carte. |

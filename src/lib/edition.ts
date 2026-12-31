@@ -82,7 +82,7 @@ export class ErreurEdition extends Error {
   }
 }
 
-async function appeler<T>(
+export async function appeler<T>(
   chemin: string,
   session: SessionCompte,
   options: { methode?: string; corps?: unknown } = {},

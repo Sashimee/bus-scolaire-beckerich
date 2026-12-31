@@ -173,6 +173,36 @@ describe('après « Désactiver les notifications »', () => {
   })
 })
 
+describe('retrait rejoué au retour du réseau', () => {
+  it('efface le message d’attente sans recharger la page', async () => {
+    navigateur(ABONNEMENT)
+    localStorage.setItem('bus-beckerich.retards-actif', 'true')
+    localStorage.setItem(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-2'] }),
+    )
+    fetchSimule.mockRejectedValue(new TypeError('hors ligne'))
+    rendre(
+      <>
+        <SynchroRetards />
+        <RetardsConsentement abonne />
+      </>,
+    )
+
+    fireEvent.click(screen.getByRole('checkbox', { name: fr.retards.interrupteur }))
+    await waitFor(() => expect(screen.getByText(fr.retards.retraitEnAttente)).toBeTruthy())
+
+    fetchSimule.mockImplementation(async (_url: string, o?: { body: string }) => ({
+      ok: true,
+      json: async () => ({ bus: o ? JSON.parse(o.body).bus : [] }),
+    }))
+    act(() => void window.dispatchEvent(new Event('online')))
+
+    await waitFor(() => expect(screen.queryByText(fr.retards.retraitEnAttente)).toBeNull())
+    expect(listesEnvoyees().at(-1)).toEqual([])
+  })
+})
+
 describe('interrupteur toujours accessible', () => {
   const allume = () => {
     localStorage.setItem('bus-beckerich.retards-actif', 'true')
