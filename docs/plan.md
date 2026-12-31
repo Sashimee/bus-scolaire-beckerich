@@ -3717,6 +3717,10 @@ dans le bandeau :
   - la langue rangée pour le service worker (§ 4) : une entrée `/langue` du cache
     `bus-beckerich.sw` (Cache Storage), seul stockage que `push-handler.js` lit.
 
+  Depuis #123, hors des retards : `bus-beckerich.notifications-inscrit` (`localStorage`,
+  texte nu), l'endpoint de la dernière inscription que le serveur a acceptée. Identifiant
+  d'appareil, effacé par « Tout effacer » et par la désactivation.
+
   **Leur absence veut dire « interrupteur éteint, rien envoyé »** : un appareil resté sur
   un état ancien n'envoie rien. Toutes cinq sont des données de famille. Une sixième
   clé, `retards-retrait`, survit à « Tout effacer » (voir T22).
@@ -4058,6 +4062,31 @@ Non vérifié :
    ajoute ses propres abonnements et observe le changement de tranche.
 7. **Sauvegardes** : une fois `bus-sauvegarde` en service, écrire « 14 jours au plus » sur
    la page, après l'avoir vérifié.
+
+#### Abonnement remplacé par le navigateur (#123, #124)
+
+*(décidé par l'agent, Alex peut revoir)*
+
+- À l'ouverture, un abonnement dont l'endpoint n'est pas
+  `bus-beckerich.notifications-inscrit` est inscrit avec la préférence de l'appareil, et la
+  liste si les retards sont activés. Les foyers déjà abonnés, sans trace, envoient cette
+  requête une fois. L'ancien endpoint connu (trace ou liste) passe dans `retards-retrait`.
+- Abonnement absent : rien n'est désabonné ni inscrit ; l'interrupteur des retards, s'il
+  est allumé, le dit.
+- **Pas de `pushsubscriptionchange`.** D'après les données de compatibilité de MDN, lues le
+  2026-12-31 : absent de Safari iOS, sans `oldSubscription` ni `newSubscription` dans
+  Firefox, Chrome depuis 138. Sans modifier le serveur, le service worker devrait garder
+  une copie de la préférence (donnée de famille), l'adresse de l'API, et inscrire hors de
+  la file des effacements.
+- **Retour arrière du client** : l'ancien paquet ignore la trace et son « Tout effacer » ne
+  l'efface pas. Au retour du nouveau client, une trace périmée coûte une inscription et un
+  `/desabonner` d'un endpoint déjà mort ou supprimé.
+
+Non vérifié : aucun remplacement réel dans un navigateur (simulé en test), la fréquence du
+cas, les textes de, lb, pt et en de `retards.abonnementPerdu`. Une famille qui n'ouvre pas
+l'application ne reçoit toujours rien. Stockage où rien ne s'écrit : l'inscription repart à
+chaque ouverture. Abonnement absent puis « Tout effacer » : l'ancienne ligne n'est pas
+retirée, le serveur la purge à son prochain envoi.
 8. **Journaux Traefik, PostgreSQL et Docker** : contenu et durée à constater avant T25.
 9. La réponse de `/edition/abonnes`, ouverte à tout compte, contient la **date et l'heure**
    du premier et du dernier abonnement.

@@ -1175,6 +1175,7 @@
     "sansAbonnement": "Activez de nouveau les notifications dans les réglages pour signaler.",
     "miseAJour": "La liste est ensuite mise à jour et renvoyée toute seule si votre foyer ou le plan de bus change. Éteindre l'interrupteur la retire.",
     "envoiSansAbonnement": "La liste n'est pas partie : cet appareil n'a plus d'abonnement aux notifications. Réactivez les notifications, puis réessayez.",
+    "abonnementPerdu": "Cet appareil n'a plus d'abonnement aux notifications : les avis de retard s'arrêtent. Réactivez les notifications.",
     "public": "Votre signalement peut être vu par tous : le trajet, les minutes et l'heure, sans votre nom. Vous ne pourrez pas le retirer.",
     "desabonnementEnAttente": "Le retrait d'un abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
     "ancienAbonnementEnAttente": "Les notifications restent actives. Le retrait d'un ancien abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",

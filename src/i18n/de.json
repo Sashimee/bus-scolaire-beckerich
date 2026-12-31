@@ -1175,6 +1175,7 @@
     "sansAbonnement": "Aktivieren Sie die Benachrichtigungen in den Einstellungen erneut, um zu melden.",
     "miseAJour": "Danach wird die Liste von selbst angepasst und neu gesendet, wenn sich Ihr Haushalt oder der Busfahrplan ändert. Schalten Sie den Schalter aus, wird sie entfernt.",
     "envoiSansAbonnement": "Die Liste wurde nicht gesendet: dieses Gerät hat kein Benachrichtigungsabonnement mehr. Aktivieren Sie die Benachrichtigungen erneut und versuchen Sie es noch einmal.",
+    "abonnementPerdu": "Dieses Gerät hat kein Benachrichtigungsabonnement mehr: die Benachrichtigungen über Verspätungen hören auf. Aktivieren Sie die Benachrichtigungen erneut.",
     "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen.",
     "desabonnementEnAttente": "Die Entfernung eines Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
     "ancienAbonnementEnAttente": "Die Benachrichtigungen bleiben aktiv. Die Entfernung eines alten Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",

@@ -16,7 +16,7 @@ import {
   synchroniserRetards,
 } from './retards-appareil'
 import { toutEffacer } from './stockage'
-import { CLE_RETRAIT, resilier } from './notifications'
+import { CLE_INSCRIT, CLE_PREFERENCE, CLE_RETRAIT, resilier } from './notifications'
 import { ETATS_FOYER } from './fixtures-etat/foyers'
 import { FOYERS_ARRETS_RETIRES } from './fixtures-etat/arrets-retires'
 import { arret } from './donnees'
@@ -136,14 +136,27 @@ const etatsAnciens = [
 describe('consentement', () => {
   it.each(etatsAnciens)('n’envoie rien depuis un état ancien : $nom', async (etat) => {
     for (const { cle, stockage, formes } of CLES_STOCKAGE) {
-      if (stockage === 'local' && !cle.includes('retards')) memoire.set(cle, formes[0].brut)
+      // La trace d'inscription est postérieure à ces états : ils ne la portent pas.
+      if (stockage === 'local' && !cle.includes('retards') && cle !== CLE_INSCRIT) {
+        memoire.set(cle, formes[0].brut)
+      }
     }
     memoire.set('bus-beckerich.foyer', etat.foyer)
     const lu = chargerFoyer()
     await synchroniserRetards(lu, 'fr', rentree)
     expect(await signalerRetard('aller-1-matin', 10)).toBe('echec')
     expect(busPourAbonnement(lu, rentree)).toBeUndefined()
-    expect(fetchSimule).not.toHaveBeenCalled()
+    // Une seule requête, le rattrapage : la préférence de l'appareil et aucune liste.
+    expect(envois()).toEqual([
+      {
+        chemin: '/abonner',
+        corps: {
+          endpoint: ANCIEN,
+          keys: { p256dh: 'p', auth: 'a' },
+          preference: memoire.get(CLE_PREFERENCE),
+        },
+      },
+    ])
     expect(cachePose).not.toHaveBeenCalled()
     expect(memoire.has(CLE_RETRAIT)).toBe(false)
   })
@@ -359,6 +372,7 @@ describe('retrait', () => {
   })
 
   it.each(['true', '{', '"texte"', '[1,null]'])('efface la valeur illisible %s', async (brut) => {
+    memoire.set(CLE_INSCRIT, ANCIEN)
     memoire.set(CLE_RETRAIT, brut)
     await synchroniserRetards(foyer, 'fr', rentree)
     expect(fetchSimule).not.toHaveBeenCalled()
@@ -541,29 +555,40 @@ describe('abonnement remplacé par le navigateur', () => {
     fetchSimule.mockImplementation(serveurDocile)
   }
 
-  it('garde en vue la liste de l’ancienne ligne quand le retrait part sur la nouvelle', async () => {
+  const retires = () =>
+    envois()
+      .filter((e) => e.chemin === '/desabonner')
+      .map((e) => e.corps.endpoint)
+
+  it('retire l’ancienne ligne et elle seule quand le retrait part sur la nouvelle', async () => {
     await eteintHorsLigne()
     navigateurRemplace()
+    fetchSimule.mockClear()
     await synchroniserRetards(foyer, 'de', rentree)
-    expect(etatRetrait()).toBe('impossible')
+    expect(retires()).toEqual([ANCIEN])
+    expect(desabonnement).not.toHaveBeenCalled()
+    expect(etatRetrait()).toBeNull()
   })
 
-  it('la garde aussi quand la liste repart sur un nouvel abonnement', async () => {
+  it('la retire aussi quand la liste repart sur un nouvel abonnement', async () => {
     await consenti()
     await reactiver(NOUVEAU)
     navigateurRemplace()
+    fetchSimule.mockClear()
     await eteindreRetards(rentree)
-    expect(etatRetrait()).toBe('impossible')
+    expect(retires()).toEqual([ANCIEN])
+    expect(desabonnement).not.toHaveBeenCalled()
+    expect(etatRetrait()).toBeNull()
   })
 
-  it('la garde quand « Désactiver » ne supprime que la nouvelle ligne', async () => {
+  it('la retire avec la nouvelle quand « Désactiver » passe avant l’ouverture', async () => {
     await consenti()
-    await desactiverAbonnement({
-      pushManager: {
-        getSubscription: async () => ({ endpoint: NOUVEAU, unsubscribe: desabonnement }),
-      },
-    } as unknown as ServiceWorkerRegistration)
-    expect(etatRetrait()).toBe('impossible')
+    navigateurRemplace()
+    fetchSimule.mockClear()
+    await desactiverAbonnement((await navigator.serviceWorker.getRegistration())!)
+    expect(retires()).toEqual([NOUVEAU, ANCIEN])
+    expect(etatRetrait()).toBeNull()
+    expect(memoire.has(CLE_INSCRIT)).toBe(false)
   })
 
   it('après une suppression confirmée, un renvoi sans réponse compte comme parti', async () => {
@@ -587,5 +612,293 @@ describe('abonnement remplacé par le navigateur', () => {
     await synchroniserRetards(foyer, 'de', rentree)
     await eteindreRetards(rentree)
     expect(etatRetrait()).toBeNull()
+  })
+})
+
+describe('inscription rattrapée à l’ouverture', () => {
+  const abonnementDe = (endpoint: string) => ({
+    endpoint,
+    unsubscribe: desabonnement,
+    toJSON: () => ({ endpoint, keys: { p256dh: 'p', auth: 'a' } }),
+  })
+  const navigateurRend = (endpoint: string | null) =>
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      serviceWorker: {
+        getRegistration: async () => ({
+          pushManager: { getSubscription: async () => endpoint && abonnementDe(endpoint) },
+        }),
+      },
+    })
+  const ouvrir = () => synchroniserRetards(foyer, 'fr', rentree)
+  const inscription = (endpoint: string, plus: object = {}) => ({
+    chemin: '/abonner',
+    corps: { endpoint, keys: { p256dh: 'p', auth: 'a' }, preference: 'urgences', ...plus },
+  })
+
+  beforeEach(() => memoire.set(CLE_PREFERENCE, 'urgences'))
+
+  it('inscrit une fois un foyer sans trace, sans préférence changée ni retards', async () => {
+    expect(await ouvrir()).toBe(true)
+    await ouvrir()
+    expect(envois()).toEqual([inscription(ANCIEN)])
+    expect(memoire.get(CLE_INSCRIT)).toBe(ANCIEN)
+    expect(memoire.get(CLE_PREFERENCE)).toBe('urgences')
+    expect(retardsActifs()).toBe(false)
+  })
+
+  it('ne demande rien quand l’abonnement est celui que le serveur connaît', async () => {
+    memoire.set(CLE_INSCRIT, ANCIEN)
+    expect(await ouvrir()).toBe(true)
+    expect(fetchSimule).not.toHaveBeenCalled()
+  })
+
+  it('après un remplacement, inscrit le nouveau et retire l’ancien, lui seul', async () => {
+    memoire.set(CLE_INSCRIT, ANCIEN)
+    navigateurRend(NOUVEAU)
+    await ouvrir()
+    expect(envois()).toEqual([
+      inscription(NOUVEAU),
+      { chemin: '/desabonner', corps: { endpoint: ANCIEN } },
+    ])
+    expect(desabonnement).not.toHaveBeenCalled()
+    expect(memoire.get(CLE_INSCRIT)).toBe(NOUVEAU)
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+    expect(etatRetrait()).toBeNull()
+  })
+
+  it('joint la liste, retards activés, et retire l’ancienne ligne', async () => {
+    await consenti()
+    navigateurRend(NOUVEAU)
+    fetchSimule.mockClear()
+    await ouvrir()
+    expect(envois()).toEqual([
+      inscription(NOUVEAU, { bus: ['bus-1', 'bus-2'] }),
+      { chemin: '/desabonner', corps: { endpoint: ANCIEN } },
+    ])
+    expect(etatRetrait()).toBeNull()
+    fetchSimule.mockClear()
+    await ouvrir()
+    expect(fetchSimule).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['refusée', () => fetchSimule.mockResolvedValue(reponse({}, 503))],
+    ['coupée', () => horsLigne()],
+  ])('inscription %s : retentée, sans résilier l’abonnement', async (_, echec) => {
+    echec()
+    expect(await ouvrir()).toBe(false)
+    expect(memoire.has(CLE_INSCRIT)).toBe(false)
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+    expect(desabonnement).not.toHaveBeenCalled()
+    fetchSimule.mockReset().mockImplementation(serveurDocile)
+    expect(await ouvrir()).toBe(true)
+    expect(envois()).toEqual([inscription(ANCIEN)])
+  })
+
+  it('ne tient pas la liste pour inscrite sans tableau `bus` dans la réponse', async () => {
+    await consenti()
+    navigateurRend(NOUVEAU)
+    fetchSimule.mockResolvedValue(reponse({ ok: true }))
+    expect(await ouvrir()).toBe(false)
+    expect(memoire.get(CLE_INSCRIT)).toBeUndefined()
+  })
+
+  it('abonnement absent : ne désabonne ni n’inscrit rien', async () => {
+    await consenti()
+    navigateurRend(null)
+    fetchSimule.mockClear()
+    await ouvrir()
+    expect(fetchSimule).not.toHaveBeenCalled()
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+    expect(memoire.get(CLE_INSCRIT)).toBe(ANCIEN)
+  })
+
+  it('n’inscrit pas un abonnement en attente de retrait', async () => {
+    memoire.set(CLE_RETRAIT, JSON.stringify([ANCIEN]))
+    await ouvrir()
+    expect(envois().map((e) => e.chemin)).toEqual(['/desabonner'])
+  })
+
+  it('n’envoie rien quand le stockage ne se lit pas', async () => {
+    vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+    await ouvrir()
+    expect(fetchSimule).not.toHaveBeenCalled()
+  })
+
+  it('un effacement pendant l’inscription ne laisse ni ligne ni trace', async () => {
+    let repondre = () => {}
+    fetchSimule.mockImplementationOnce(
+      (url: string, o: { body: string }) =>
+        new Promise((resoudre) => {
+          repondre = () => resoudre(serveurDocile(url, o))
+        }),
+    )
+    const ouverture = ouvrir()
+    await vi.waitFor(() => expect(fetchSimule).toHaveBeenCalled())
+    const effacement = toutEffacer()
+    await vi.waitFor(() => expect(desabonnement).toHaveBeenCalled())
+    repondre()
+    await Promise.all([ouverture, effacement])
+    // Le rejeu de l'ouverture peut répéter la suppression ; rien ne doit réinscrire.
+    expect(envois().map((e) => e.chemin)).toEqual(['/abonner', '/desabonner', '/desabonner'])
+    expect([...memoire.keys()]).toEqual([])
+  })
+
+  it('un effacement demandé avant l’inscription l’empêche', async () => {
+    const ouverture = ouvrir()
+    const effacement = toutEffacer()
+    await Promise.all([ouverture, effacement])
+    expect(envois().map((e) => e.chemin)).not.toContain('/abonner')
+    expect([...memoire.keys()]).toEqual([])
+  })
+
+  it('une réponse arrivée après un effacement sans abonnement ne laisse pas de trace', async () => {
+    let repondre = () => {}
+    fetchSimule.mockImplementationOnce(
+      (url: string, o: { body: string }) =>
+        new Promise((resoudre) => {
+          repondre = () => resoudre(serveurDocile(url, o))
+        }),
+    )
+    const ouverture = ouvrir()
+    await vi.waitFor(() => expect(fetchSimule).toHaveBeenCalled())
+    navigateurRend(null)
+    await toutEffacer()
+    repondre()
+    await ouverture
+    expect([...memoire.keys()]).toEqual([])
+  })
+
+  it('un effacement survenu pendant la lecture de l’abonnement empêche l’envoi', async () => {
+    let effacement: Promise<void> | undefined
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      serviceWorker: {
+        getRegistration: async () => ({
+          pushManager: {
+            // L'effacement n'en trouve plus : aucun retrait noté ne protège l'envoi.
+            getSubscription: async () => {
+              if (effacement) return null
+              effacement = toutEffacer()
+              return abonnementDe(ANCIEN)
+            },
+          },
+        }),
+      },
+    })
+    await ouvrir()
+    await effacement
+    expect(envois().map((e) => e.chemin)).not.toContain('/abonner')
+    expect([...memoire.keys()]).toEqual([])
+  })
+
+  it('« Désactiver » efface la trace, même sans abonnement', async () => {
+    memoire.set(CLE_INSCRIT, ANCIEN)
+    await desactiverAbonnement({
+      pushManager: { getSubscription: async () => null },
+    } as unknown as ServiceWorkerRegistration)
+    expect(memoire.has(CLE_INSCRIT)).toBe(false)
+  })
+
+  it('« Tout effacer » après un remplacement retire aussi l’ancien, même hors ligne', async () => {
+    memoire.set(CLE_INSCRIT, ANCIEN)
+    navigateurRend(NOUVEAU)
+    horsLigne()
+    await toutEffacer()
+    expect(memoire.has(CLE_INSCRIT)).toBe(false)
+    expect(JSON.parse(memoire.get(CLE_RETRAIT)!)).toEqual([ANCIEN, NOUVEAU])
+  })
+
+  it('« Tout effacer » connaît aussi la ligne notée par la seule liste', async () => {
+    await consenti()
+    memoire.delete(CLE_INSCRIT)
+    navigateurRend(NOUVEAU)
+    horsLigne()
+    await toutEffacer()
+    expect(JSON.parse(memoire.get(CLE_RETRAIT)!)).toEqual([ANCIEN, NOUVEAU])
+  })
+
+  it('une activation laisse la trace, et l’ouverture suivante ne demande rien', async () => {
+    await reactiver(NOUVEAU)
+    expect(memoire.get(CLE_INSCRIT)).toBe(NOUVEAU)
+    navigateurRend(NOUVEAU)
+    fetchSimule.mockClear()
+    await ouvrir()
+    expect(fetchSimule).not.toHaveBeenCalled()
+  })
+
+  it.each([42, { a: 1 }, ''])('ignore un endpoint de liste illisible : %j', async (endpoint) => {
+    memoire.set(
+      CLE_RETARDS_ENVOI,
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-1'], endpoint }),
+    )
+    await ouvrir()
+    expect(memoire.has(CLE_RETRAIT)).toBe(false)
+    expect(envois().every((e) => e.chemin === '/abonner')).toBe(true)
+    expect(envois().length).toBeGreaterThan(0)
+  })
+
+  describe('sur un stockage plein', () => {
+    const suppressionRefusee = () =>
+      fetchSimule.mockImplementation(async (url: string, o: { body: string }) =>
+        url.endsWith('/desabonner') ? reponse({}, 503) : serveurDocile(url, o),
+      )
+
+    const remplir = () => {
+      const taille = () => [...memoire].reduce((n, [c, v]) => n + c.length + v.length, 0)
+      const quota = taille()
+      vi.spyOn(localStorage, 'setItem').mockImplementation((c, v) => {
+        const avant = memoire.has(c) ? c.length + memoire.get(c)!.length : 0
+        if (taille() - avant + c.length + v.length > quota) throw new Error('QuotaExceededError')
+        memoire.set(c, v)
+      })
+    }
+
+    it.each([
+      ['éteindre les retards', () => eteindreRetards(rentree)],
+      [
+        '« Désactiver »',
+        async () => desactiverAbonnement((await navigator.serviceWorker.getRegistration())!),
+      ],
+    ])('%s après un remplacement : rien de perdu en silence', async (_, geste) => {
+      await consenti()
+      navigateurRend(NOUVEAU)
+      remplir()
+      suppressionRefusee()
+      await geste()
+      const note = JSON.parse(memoire.get(CLE_RETRAIT) ?? '[]') as string[]
+      expect(note.includes(ANCIEN) || etatRetrait() === 'impossible').toBe(true)
+    })
+
+    it('dit la liste perdue quand le retrait ne se note pas, même la trace libérée', async () => {
+      await consenti()
+      navigateurRend(NOUVEAU)
+      vi.spyOn(localStorage, 'setItem').mockImplementation((c, v) => {
+        if (c === CLE_RETRAIT) throw new Error('QuotaExceededError')
+        memoire.set(c, v)
+      })
+      suppressionRefusee()
+      await eteindreRetards(rentree)
+      expect(memoire.has(CLE_RETRAIT)).toBe(false)
+      expect(etatRetrait()).toBe('impossible')
+    })
+  })
+
+  it('n’écrit l’endpoint ni dans un journal ni dans le lien de partage', async () => {
+    const journaux = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => undefined),
+    )
+    await ouvrir()
+    horsLigne()
+    navigateurRend(NOUVEAU)
+    await ouvrir()
+    expect(JSON.stringify(journaux.flatMap((j) => j.mock.calls))).not.toContain('push.exemple')
+    const lien = lienPartage(foyer, 'https://app.exemple/')
+    expect(JSON.stringify(foyerDepuisUrl(lien.slice(lien.indexOf('#'))))).not.toContain(
+      'push.exemple',
+    )
   })
 })

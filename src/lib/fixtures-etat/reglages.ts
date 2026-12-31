@@ -58,6 +58,13 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     formes: ['urgences', 'urgences-rappels', 'tout'].map((p) => ({ commit: '600445d', brut: p })),
   },
   {
+    // L'endpoint accepté en dernier par le serveur : un identifiant d'appareil.
+    cle: 'bus-beckerich.notifications-inscrit',
+    stockage: 'local',
+    famille: true,
+    formes: [{ commit: 'e479b4c', brut: 'https://push.exemple/abc' }],
+  },
+  {
     cle: 'bus-beckerich.retards-actif',
     stockage: 'local',
     famille: true,

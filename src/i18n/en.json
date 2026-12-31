@@ -1175,6 +1175,7 @@
     "sansAbonnement": "Turn notifications on again in settings to report.",
     "miseAJour": "The list is then updated and sent again on its own if your household or the bus timetable changes. Turning the switch off removes it.",
     "envoiSansAbonnement": "The list was not sent: this device no longer has a notification subscription. Turn notifications on again, then retry.",
+    "abonnementPerdu": "This device no longer has a notification subscription: delay notices stop. Turn notifications on again.",
     "public": "Anyone can see your report: the journey, the minutes and the time, without your name. You will not be able to withdraw it.",
     "desabonnementEnAttente": "The removal of a subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
     "ancienAbonnementEnAttente": "Notifications remain on. The removal of an old subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",

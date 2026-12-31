@@ -10,7 +10,11 @@ import { isoDate } from './calendrier'
 import {
   annulerRetrait,
   delaiReseau,
+  demanderRetraits,
   enFile,
+  endpointInscrit,
+  noterEndpointInscrit,
+  oublierEndpointInscrit,
   preferenceInitiale,
   prevenirConsentement,
   rejouerRetraits,
@@ -110,19 +114,48 @@ function oublierLigne(endpoint: string): void {
 
 suivreSuppressions(oublierLigne)
 
+/** La ligne qui porte la liste. Le stockage se lit sans confiance : un endpoint est une chaîne. */
+function ligneDeLaListe(): string | undefined {
+  const lu: unknown = dernierEnvoi()?.endpoint
+  return typeof lu === 'string' && lu !== '' ? lu : undefined
+}
+
+const lignesConnues = () => ({ inscrite: endpointInscrit(), liste: ligneDeLaListe() })
+
+/** Les endpoints sous lesquels le serveur connaît peut-être cet appareil. */
+export const endpointsConnus = (): string[] =>
+  Object.values(lignesConnues()).filter((e): e is string => e !== undefined)
+
 /**
- * La liste était sur une autre ligne que celle de cet abonnement, et aucune suppression
- * n'est en route : le navigateur l'a remplacée, l'ancienne garde peut-être sa liste.
+ * Une ligne connue qui n'est pas celle de l'abonnement actuel a été remplacée par le
+ * navigateur : son retrait est demandé. `connues` se lit avant toute suppression, qui
+ * libère la place de le noter sur un stockage plein.
  */
-function noterLigneLaissee(endpoint: string): void {
-  const ancien = dernierEnvoi()?.endpoint
-  if (!ancien || ancien === endpoint || retraitsEnAttente().includes(ancien)) return
+function noterLaissees(courant: string, connues = lignesConnues()): boolean {
+  const { inscrite, liste } = connues
+  const laissees = [...new Set([inscrite, liste])].filter(
+    (e): e is string => !!e && e !== courant && !retraitsEnAttente().includes(e),
+  )
+  if (!laissees.length) return false
+  if (endpointInscrit() !== courant) oublierEndpointInscrit()
+  if (demanderRetraits(laissees)) return true
+  if (!liste || !laissees.includes(liste)) return false
+  oter(CLE_RETARDS_ENVOI)
+  if (demanderRetraits(laissees)) return true
   ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
+  return false
+}
+
+/** Le serveur a accepté cet abonnement, avec la liste s'il y en avait une à porter. */
+function noterAccepte(endpoint: string): void {
+  if (retraitsEnAttente().includes(endpoint)) return
+  noterLaissees(endpoint)
+  noterEndpointInscrit(endpoint)
 }
 
 /** Noté avant l'envoi : la réponse perdue, le serveur détient peut-être la liste. */
 function noterDepart(endpoint: string): void {
-  noterLigneLaissee(endpoint)
+  noterLaissees(endpoint)
   if (!dernierEnvoi()?.supprimee) return
   ecrire(CLE_RETARDS_ENVOI, { jour: '', plan: '', bus: [], endpoint })
 }
@@ -175,8 +208,21 @@ export function oublierRetards(): Promise<void> {
 export function oublierInscription(): void {
   epoque++
   for (const cle of [CLE_RETARDS_ACTIF, CLE_RETARDS_ENVOI]) oter(cle)
+  oublierEndpointInscrit()
   void oublierLangue()
 }
+
+const posterAbonnement = (
+  abonnement: PushSubscription,
+  preference: Preference,
+  bus?: string[],
+) =>
+  fetch(`${URL_API}/abonner`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
+    ...delaiReseau(),
+  })
 
 /**
  * La liste retenue par le serveur, `null` s'il n'a rien accepté. Sans tableau `bus` dans
@@ -185,17 +231,15 @@ export function oublierInscription(): void {
 export async function envoyerListe(
   abonnement: PushSubscription,
   bus: string[],
+  depuis = epoque,
 ): Promise<string[] | null> {
   try {
-    const rep = await fetch(`${URL_API}/abonner`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...abonnement.toJSON(), preference: preferenceInitiale(), bus }),
-      ...delaiReseau(),
-    })
+    const rep = await posterAbonnement(abonnement, preferenceInitiale(), bus)
     if (!rep.ok) return null
     const { bus: retenus } = (await rep.json()) as { bus?: unknown }
-    return Array.isArray(retenus) ? (retenus as string[]) : null
+    if (!Array.isArray(retenus)) return null
+    if (depuis === epoque) noterAccepte(abonnement.endpoint)
+    return retenus as string[]
   } catch {
     return null
   }
@@ -248,12 +292,7 @@ export async function inscrire(
   if (bus) noterDepart(abonnement.endpoint)
   let rep: Response
   try {
-    rep = await fetch(`${URL_API}/abonner`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
-      ...delaiReseau(),
-    })
+    rep = await posterAbonnement(abonnement, preference, bus)
   } catch (erreur) {
     await abandonner()
     throw erreur
@@ -265,9 +304,14 @@ export async function inscrire(
   // Pas avant l'accord, ni après un effacement survenu entre-temps : l'ancienne ligne et
   // sa liste resteraient sans retrait.
   if (depuis === epoque) annulerRetrait(abonnement.endpoint)
-  if (bus) {
-    const { bus: retenus } = (await rep.json()) as { bus?: unknown }
-    if (Array.isArray(retenus) && depuis === epoque) noterEnvoiAccepte(retenus as string[], new Date(), abonnement.endpoint)
+  if (!bus) {
+    if (depuis === epoque) noterAccepte(abonnement.endpoint)
+    return true
+  }
+  const { bus: retenus } = (await rep.json()) as { bus?: unknown }
+  if (Array.isArray(retenus) && depuis === epoque) {
+    noterAccepte(abonnement.endpoint)
+    noterEnvoiAccepte(retenus as string[], new Date(), abonnement.endpoint)
   }
   return true
 }
@@ -276,12 +320,7 @@ export function changerPreferenceServeur(preference: Preference): Promise<void> 
   return enFile(async () => {
     const abonnement = await abonnementCourant()
     if (!abonnement) return
-    await fetch(`${URL_API}/abonner`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...abonnement.toJSON(), preference }),
-      ...delaiReseau(),
-    })
+    await posterAbonnement(abonnement, preference)
   })
 }
 
@@ -289,9 +328,12 @@ export async function desactiverAbonnement(sw: ServiceWorkerRegistration): Promi
   const abonnement = await sw.pushManager.getSubscription()
   // Interrupteur allumé, une liste est partie même si sa trace est illisible.
   if (!abonnement && (dernierEnvoi() || retardsActifs())) abandonnerListe()
-  if (abonnement) noterLigneLaissee(abonnement.endpoint)
+  const connues = lignesConnues()
   oublierInscription()
-  if (abonnement) await resilier(abonnement)
+  if (!abonnement) return
+  const remplacee = noterLaissees(abonnement.endpoint, connues)
+  await resilier(abonnement)
+  if (remplacee) await rejouerRetraits()
 }
 
 /** L'abonnement push, `null` s'il n'y en a pas, `undefined` si on ne peut pas le savoir. */
@@ -300,6 +342,18 @@ async function abonnementCourant(): Promise<PushSubscription | null | undefined>
   const sw = await navigator.serviceWorker.getRegistration()
   if (!sw) return undefined
   return sw.pushManager.getSubscription()
+}
+
+/** Faux dès que le navigateur ne permet pas de le savoir. */
+export async function abonnementAbsent(): Promise<boolean> {
+  try {
+    const abonnement = await abonnementCourant()
+    if (abonnement === undefined) return false
+    return abonnement === null || retraitsEnAttente().includes(abonnement.endpoint)
+  } catch (erreur) {
+    console.error('Abonnement aux notifications illisible', erreur)
+    return false
+  }
 }
 
 export type IssueEnvoi = 'envoye' | 'refuse' | 'sans-abonnement'
@@ -321,9 +375,9 @@ export function consentir(
     noterDepart(endpoint)
     // Noté avant de partir : si la réponse se perd, l'ouverture suivante retire.
     if (!retardsActifs()) ecrire(CLE_RETARDS_ENVOI, { jour, plan, bus: selection, endpoint })
-    let retenus = await envoyerListe(abonnement, selection)
+    let retenus = await envoyerListe(abonnement, selection, depuis)
     if (retenus && !memeListe(retenus, selection) && depuis === epoque) {
-      retenus = (await envoyerListe(abonnement, selection)) ?? retenus
+      retenus = (await envoyerListe(abonnement, selection, depuis)) ?? retenus
     }
     // Un effacement pendant l'envoi l'emporte sur le consentement.
     if (depuis !== epoque) {
@@ -349,8 +403,7 @@ async function retirer(): Promise<boolean> {
     if (depuis === epoque) abandonnerListe()
     return true
   }
-  if (depuis === epoque && !(await envoyerListe(abonnement, []))) return false
-  if (depuis === epoque) noterLigneLaissee(abonnement.endpoint)
+  if (depuis === epoque && !(await envoyerListe(abonnement, [], depuis))) return false
   oter(CLE_RETARDS_ENVOI)
   return true
 }
@@ -360,13 +413,55 @@ export function eteindreRetards(maintenant = new Date()): Promise<boolean> {
   if (retardsActifs() && !dernierEnvoi()) noterEnvoiAccepte([], maintenant)
   oter(CLE_RETARDS_ACTIF)
   void oublierLangue()
-  return enFile(retirer)
+  return enFile(retirer).then((retire) =>
+    retire && retraitsEnAttente().length ? rejouerRetraits() : retire,
+  )
+}
+
+function stockageLisible(): boolean {
+  try {
+    localStorage.getItem(CLE_RETARDS_ACTIF)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
- * À chaque ouverture : rejoue les désabonnements en attente, poursuit un retrait, ou
- * renvoie la liste si le foyer, le plan ou la date l'exigent. Sans rien de tout cela,
- * aucune requête. Rend `false` si quelque chose reste à retenter.
+ * Inscrit un abonnement que le serveur n'a pas encore accepté : celui que le navigateur a
+ * remplacé, ou, une seule fois, celui d'un foyer abonné avant qu'il y ait une trace. Un
+ * échec ne résilie rien. `false` s'il reste à retenter.
+ */
+async function rattraperInscription(foyer: Foyer, maintenant: Date): Promise<boolean> {
+  const depuis = epoque
+  // Sans lecture, ni trace ni préférence : envoyer celle par défaut changerait le choix.
+  if (!stockageLisible()) return true
+  const abonnement = await abonnementCourant()
+  if (!abonnement || depuis !== epoque) return true
+  const { endpoint } = abonnement
+  if (endpointInscrit() === endpoint || retraitsEnAttente().includes(endpoint)) return true
+  noterLaissees(endpoint)
+  const bus = busPourAbonnement(foyer, maintenant)
+  if (bus) noterDepart(endpoint)
+  try {
+    const rep = await posterAbonnement(abonnement, preferenceInitiale(), bus)
+    if (!rep.ok) return false
+    const retenus = bus ? ((await rep.json()) as { bus?: unknown }).bus : undefined
+    if (bus && !Array.isArray(retenus)) return false
+    if (depuis !== epoque) return true
+    noterAccepte(endpoint)
+    if (bus) noterEnvoiAccepte(retenus as string[], maintenant, endpoint)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * À chaque ouverture : inscrit un abonnement inconnu du serveur, rejoue les
+ * désabonnements en attente, poursuit un retrait, ou renvoie la liste si le foyer, le
+ * plan ou la date l'exigent. Sans rien de tout cela, aucune requête. Rend `false` si
+ * quelque chose reste à retenter.
  */
 export async function synchroniserRetards(
   foyer: Foyer,
@@ -375,6 +470,9 @@ export async function synchroniserRetards(
 ): Promise<boolean> {
   if (!URL_API) return true
   const depuis = epoque
+  const inscrit = await enFile(async () =>
+    depuis !== epoque ? true : rattraperInscription(foyer, maintenant),
+  )
   const rejoue = await rejouerRetraits()
   const liste = await enFile(async () => {
     if (depuis !== epoque) return true
@@ -388,15 +486,15 @@ export async function synchroniserRetards(
     const abonnement = await abonnementCourant()
     if (!abonnement || depuis !== epoque) return true
     noterDepart(abonnement.endpoint)
-    let retenus = await envoyerListe(abonnement, bus)
+    let retenus = await envoyerListe(abonnement, bus, depuis)
     // Un seul renvoi : une liste entièrement écartée répondrait `[]` sans fin.
     if (retenus && !memeListe(retenus, bus) && depuis === epoque) {
-      retenus = (await envoyerListe(abonnement, bus)) ?? retenus
+      retenus = (await envoyerListe(abonnement, bus, depuis)) ?? retenus
     }
     if (retenus && depuis === epoque) noterEnvoiAccepte(retenus, maintenant, abonnement.endpoint)
     return retenus !== null
   })
-  return rejoue && liste
+  return inscrit && rejoue && liste
 }
 
 export type IssueSignalement =

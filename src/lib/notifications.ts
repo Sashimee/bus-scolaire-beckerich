@@ -2,6 +2,12 @@ import { URL_API } from '../config'
 
 export const CLE_PREFERENCE = 'bus-beckerich.notifications-preference'
 
+/**
+ * L'endpoint de la dernière inscription que le serveur a acceptée. Le navigateur peut
+ * remplacer l'abonnement de lui-même : sans cette trace, rien ne le montre.
+ */
+export const CLE_INSCRIT = 'bus-beckerich.notifications-inscrit'
+
 const DELAI_RESILIATION_MS = 5000
 
 /** Ce que le parent accepte de recevoir. Le serveur filtre sur cette valeur. */
@@ -15,6 +21,30 @@ export function preferenceInitiale(): Preference {
     return PREFERENCES.includes(v as Preference) ? (v as Preference) : 'urgences-rappels'
   } catch {
     return 'urgences-rappels'
+  }
+}
+
+export function endpointInscrit(): string | undefined {
+  try {
+    return localStorage.getItem(CLE_INSCRIT) || undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function noterEndpointInscrit(endpoint: string): void {
+  try {
+    localStorage.setItem(CLE_INSCRIT, endpoint)
+  } catch {
+    /* stockage indisponible : l'inscription sera renvoyée à la prochaine ouverture */
+  }
+}
+
+export function oublierEndpointInscrit(): void {
+  try {
+    localStorage.removeItem(CLE_INSCRIT)
+  } catch {
+    /* rien à faire */
   }
 }
 
@@ -54,15 +84,22 @@ export function suivreSuppressions(temoin: (endpoint: string) => void): void {
   temoinsSuppression.add(temoin)
 }
 
-function rangerRetraits(endpoints: string[]): void {
+function rangerRetraits(endpoints: string[]): boolean {
+  let range = true
   try {
     if (endpoints.length) localStorage.setItem(CLE_RETRAIT, JSON.stringify(endpoints))
     else localStorage.removeItem(CLE_RETRAIT)
   } catch {
     /* stockage indisponible : le serveur purgera l'endpoint mort à son prochain envoi */
+    range = false
   }
   prevenirConsentement()
+  return range
 }
+
+/** `false` si la demande n'a pas pu être notée : à l'appelant de ne pas la perdre en silence. */
+export const demanderRetraits = (endpoints: string[]): boolean =>
+  rangerRetraits([...new Set([...retraitsEnAttente(), ...endpoints])])
 
 /** La réactivation qui rend le même endpoint annule son retrait. */
 export function annulerRetrait(endpoint: string): void {
@@ -151,7 +188,8 @@ export async function resilier(
   rang: <T>(travail: () => Promise<T>) => Promise<T> = enFile,
 ): Promise<void> {
   const { endpoint } = abonnement
-  rangerRetraits([...new Set([...retraitsEnAttente(), endpoint])])
+  if (endpointInscrit() === endpoint) oublierEndpointInscrit()
+  demanderRetraits([endpoint])
   const local = abonnement.unsubscribe().catch((erreur) => {
     console.error('Désabonnement du navigateur impossible', erreur)
     return false
@@ -168,10 +206,16 @@ export async function resilier(
  *
  * `getRegistration` et non `ready` : `ready` ne se résout jamais sans service worker,
  * et l'effacement qui l'attendrait ne rechargerait jamais la page.
+ *
+ * `connus` : les endpoints inscrits avant l'effacement. Différents de l'actuel, ce sont
+ * ceux que le navigateur a remplacés.
  */
-export async function resilierAbonnementAppareil(): Promise<void> {
+export async function resilierAbonnementAppareil(connus: string[] = []): Promise<void> {
   if (!('serviceWorker' in navigator)) return
   const sw = await navigator.serviceWorker.getRegistration()
   const abonnement = await sw?.pushManager.getSubscription()
-  if (abonnement) await resilier(abonnement)
+  if (!abonnement) return
+  const remplaces = connus.filter((e) => e !== abonnement.endpoint)
+  if (remplaces.length) demanderRetraits(remplaces)
+  await resilier(abonnement)
 }

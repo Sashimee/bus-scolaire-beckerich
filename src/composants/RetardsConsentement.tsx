@@ -1,9 +1,10 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { useDateDuJour } from '../horloge'
 import { busCalcules, busProposes, choixDepuis, listeDesBus, planDeReference } from '../lib/retards'
 import {
+  abonnementAbsent,
   choixBus,
   consentir,
   eteindreRetards,
@@ -37,6 +38,17 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
   const [occupe, setOccupe] = useState(false)
   const [issue, setIssue] = useState<IssueEnvoi | null>(null)
   const retrait = useSyncExternalStore(suivreConsentement, () => etatRetrait(new Date(), abonne))
+  // `abonne` ne suffit pas : il est faux aussi quand le serveur est injoignable.
+  const [absent, setAbsent] = useState(false)
+  useEffect(() => {
+    if (!actif || abonne) return
+    let vivant = true
+    void abonnementAbsent().then((v) => vivant && setAbsent(v))
+    return () => {
+      vivant = false
+    }
+  }, [actif, abonne])
+  const perdu = actif && !abonne && absent
   // Des notifications réactivées périment ce qui a été dit de l'abonnement précédent.
   const [abonneVu, setAbonneVu] = useState(abonne)
   if (abonne !== abonneVu) {
@@ -93,7 +105,9 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
         ? t('retards.envoiEchec')
         : annonce === 'sans-abonnement'
           ? t('retards.envoiSansAbonnement')
-          : retrait && !occupe
+          : perdu
+            ? t('retards.abonnementPerdu')
+            : retrait && !occupe
             ? t(MESSAGES_RETRAIT[retrait])
             : ''
 
@@ -114,7 +128,7 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
 
       <div
         className={
-          annonce === 'refuse' || annonce === 'sans-abonnement'
+          annonce === 'refuse' || annonce === 'sans-abonnement' || perdu
             ? 'encart encart--attention'
             : 'champ__aide region-etat'
         }

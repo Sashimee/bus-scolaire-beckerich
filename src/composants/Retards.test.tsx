@@ -508,3 +508,35 @@ describe('message de retrait selon ce qui attend', () => {
     expect(message).toContain('abonnement précédent')
   })
 })
+
+describe('abonnement disparu, retards allumés', () => {
+  const allume = () => localStorage.setItem('bus-beckerich.retards-actif', 'true')
+
+  it('le dit, sans rien désabonner', async () => {
+    allume()
+    navigateur(null)
+    rendre(<RetardsConsentement abonne={false} />)
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(fr.retards.abonnementPerdu),
+    )
+    expect(fetchSimule.mock.calls.filter(([url]) => String(url).endsWith('abonner'))).toEqual([])
+    expect((screen.getByRole('checkbox') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  it('ne le dit pas quand l’abonnement est là et le serveur injoignable', async () => {
+    allume()
+    navigateur(ABONNEMENT)
+    rendre(<RetardsConsentement abonne={false} />)
+    await act(async () => void (await new Promise((r) => setTimeout(r))))
+    expect(screen.queryByText(fr.retards.abonnementPerdu)).toBeNull()
+  })
+
+  it('cesse de le dire une fois les notifications réactivées', async () => {
+    allume()
+    navigateur(null)
+    const { rerender } = rendre(<RetardsConsentement abonne={false} />)
+    await waitFor(() => expect(screen.getByText(fr.retards.abonnementPerdu)).toBeTruthy())
+    rerender(avecFournisseurs(<RetardsConsentement abonne />))
+    expect(screen.queryByText(fr.retards.abonnementPerdu)).toBeNull()
+  })
+})
