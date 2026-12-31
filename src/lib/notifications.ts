@@ -166,11 +166,27 @@ function rangerRetraits(endpoints: string[]): boolean {
  * fermeture de l'application, plus rien ne les redemande. Une suppression confirmée reste
  * ici tant que le navigateur n'a pas lâché l'abonnement, sans quoi il serait réinscrit.
  */
-const nonNotes = new Map<string, { confirme: boolean; signale: boolean }>()
+const nonNotes = new Map<string, Demande>()
+
+type Demande = {
+  confirme: boolean
+  signale: boolean
+  /** Le navigateur l'a lâché : le revoir ensuite ne peut venir que d'une réactivation. */
+  lache: boolean
+  retient: boolean
+}
+
+/**
+ * Au-delà, des horaires périmés coûtent plus cher qu'une demande perdue au rechargement :
+ * le serveur purge de lui-même un abonnement mort.
+ */
+const DELAI_RETENUE_RECHARGEMENT_MS = 60 * 60_000
 
 const nonConfirmes = () => [...nonNotes].filter(([, demande]) => !demande.confirme)
 
 export const retraitsNonNotes = () => nonConfirmes().length > 0
+
+export const retraitRetientRechargement = () => nonConfirmes().some(([, demande]) => demande.retient)
 
 /** Ne rien dire tant que la demande peut encore aboutir. */
 export const retraitASignaler = () => nonConfirmes().some(([, demande]) => demande.signale)
@@ -193,7 +209,12 @@ export function demanderRetraits(endpoints: string[]): boolean {
   for (const endpoint of endpoints) {
     if (note || gardes.includes(endpoint)) nonNotes.delete(endpoint)
     else if (nonNotes.get(endpoint)?.confirme !== false) {
-      nonNotes.set(endpoint, { confirme: false, signale: false })
+      const demande = { confirme: false, signale: false, lache: false, retient: true }
+      nonNotes.set(endpoint, demande)
+      setTimeout(() => {
+        demande.retient = false
+        prevenirConsentement()
+      }, DELAI_RETENUE_RECHARGEMENT_MS)
       // Une requête, ou le navigateur, peut ne jamais répondre.
       setTimeout(() => signaler(endpoint), DELAI_RESILIATION_TOTAL_MS)
     }
@@ -263,9 +284,28 @@ async function oublierCoteNavigateur(endpoint: string): Promise<boolean> {
   }
 }
 
+/** `undefined` si on ne peut pas le savoir. */
+async function abonneSous(endpoint: string): Promise<boolean | undefined> {
+  if (!('serviceWorker' in navigator)) return false
+  try {
+    const sw = await navigator.serviceWorker.getRegistration()
+    if (!sw) return undefined
+    return (await sw.pushManager.getSubscription())?.endpoint === endpoint
+  } catch (erreur) {
+    console.error('Abonnement aux notifications illisible', erreur)
+    return undefined
+  }
+}
+
+function noterLache(endpoint: string): void {
+  const demande = nonNotes.get(endpoint)
+  if (demande) demande.lache = true
+}
+
 /** La demande reste notée tant que le navigateur et le serveur ne sont pas défaits tous deux. */
 export async function retirerMaintenant(endpoint: string): Promise<boolean> {
   const oublie = await oublierCoteNavigateur(endpoint)
+  if (oublie) noterLache(endpoint)
   const supprime = await desabonnerServeur(endpoint)
   if (oublie && supprime) annulerRetrait(endpoint)
   return oublie && supprime
@@ -286,24 +326,29 @@ export function rejouerRetraits(): Promise<boolean> {
       if (!retraitsEnAttente().includes(endpoint)) continue
       if (!(await retirerMaintenant(endpoint))) tout = false
     }
-    return tout
+    return (await rejouerNonNotes()) && tout
   })
 }
 
-export function reessayerRetraitsNonNotes(): Promise<boolean> {
-  return enFile(async () => {
-    for (const [endpoint] of nonConfirmes()) {
-      // La trace ne revient qu'avec une réactivation, faite ici ou dans un autre onglet.
-      if (endpointInscrit() === endpoint) annulerRetrait(endpoint)
-      else {
-        // La place a pu revenir : rangée, la demande survit à la fermeture.
-        demanderRetraits([endpoint])
-        await retirerMaintenant(endpoint)
-      }
+/**
+ * Un endpoint réactivé n'est jamais retiré. La trace le dit, et à défaut de place pour
+ * elle, le retour d'un abonnement que le navigateur avait lâché.
+ */
+async function rejouerNonNotes(): Promise<boolean> {
+  for (const [endpoint, demande] of nonConfirmes()) {
+    const abonne = await abonneSous(endpoint)
+    if (abonne !== false && (demande.lache || endpointInscrit() === endpoint)) {
+      if (abonne) annulerRetrait(endpoint)
+      continue
     }
-    return !retraitsNonNotes()
-  })
+    // La place a pu revenir : rangée, la demande survit à la fermeture.
+    demanderRetraits([endpoint])
+    await retirerMaintenant(endpoint)
+  }
+  return !retraitsNonNotes()
 }
+
+export const reessayerRetraitsNonNotes = () => enFile(rejouerNonNotes)
 
 /**
  * Le navigateur oublie l'abonnement tout de suite, réseau ou non : c'est ce que les
@@ -324,6 +369,7 @@ export async function resilier(
     console.error('Désabonnement du navigateur impossible', erreur)
     return false
   })
+  void local.then((oublie) => oublie && noterLache(endpoint))
   const [oublie, supprime] = await Promise.all([
     local,
     rang(() => desabonnerServeur(endpoint)),

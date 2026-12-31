@@ -30,6 +30,7 @@ const CLE_RETRAIT = 'bus-beckerich.retards-retrait'
 
 const memoire = new Map<string, string>()
 let plein = true
+let traceRefusee = false
 let reseau = false
 
 const fetchSimule = vi.fn(async (url: string, _?: RequestInit) => {
@@ -50,6 +51,7 @@ let abonnement: unknown
 beforeEach(() => {
   memoire.clear()
   plein = true
+  traceRefusee = false
   reseau = false
   abonnement = {
     endpoint: ENDPOINT,
@@ -64,7 +66,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', {
     getItem: (c: string) => memoire.get(c) ?? null,
     setItem: (c: string, v: string) => {
-      if (plein && c === CLE_RETRAIT) throw new DOMException('plein', 'QuotaExceededError')
+      if ((plein && c === CLE_RETRAIT) || (traceRefusee && c.endsWith('-inscrit'))) throw new DOMException('plein', 'QuotaExceededError')
       memoire.set(c, v)
     },
     removeItem: (c: string) => void memoire.delete(c),
@@ -189,7 +191,12 @@ const foyer = { enfants: [] } as unknown as Parameters<
 >[0]
 
 describe('une réactivation dans un autre onglet', () => {
-  it('l’emporte sur la demande restée en mémoire', async () => {
+  it.each([
+    ['« Réessayer »', false],
+    ['« Réessayer »', true],
+    ['la synchronisation', false],
+    ['la synchronisation', true],
+  ])('l’emporte sur %s (trace refusée : %s)', async (chemin, refusee) => {
     const y = await onglet()
     const x = await onglet()
     const actif = abonnement
@@ -197,6 +204,7 @@ describe('une réactivation dans un autre onglet', () => {
     expect(y.n.retraitsNonNotes()).toBe(true)
 
     reseau = true
+    traceRefusee = refusee
     const pushManager = {
       getSubscription: async () => abonnement,
       subscribe: async () => (abonnement = actif),
@@ -208,11 +216,78 @@ describe('une réactivation dans un autre onglet', () => {
       foyer,
     )
     fetchSimule.mockClear()
-    await y.n.reessayerRetraitsNonNotes()
+    if (chemin === '« Réessayer »') await y.n.reessayerRetraitsNonNotes()
+    else await y.r.synchroniserRetards(foyer, 'fr')
 
     expect(abonnement).toBe(actif)
     expect(suppressions()).toEqual([])
     expect(y.n.retraitsNonNotes()).toBe(false)
+  })
+})
+
+describe('sans geste du parent', () => {
+  it('la synchronisation rejoue la demande restée en mémoire', async () => {
+    const o = await onglet()
+    await o.r.desactiverAbonnement(await sw())
+
+    reseau = true
+    fetchSimule.mockClear()
+    await o.r.synchroniserRetards(foyer, 'fr')
+
+    expect(suppressions()).toEqual([{ endpoint: ENDPOINT }])
+    expect(o.n.retraitsNonNotes()).toBe(false)
+  })
+
+  it('le retour du réseau la rejoue', async () => {
+    await desactiver()
+    reseau = true
+
+    await act(async () => void window.dispatchEvent(new Event('online')))
+
+    await waitFor(() => expect(message()).toBeNull())
+    expect(screen.getByTestId('bloque').textContent).toBe('false')
+  })
+
+  it('le retour au premier plan la rejoue, un quart d’heure plus tard', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await desactiver()
+    reseau = true
+    fetchSimule.mockClear()
+    const revenir = () =>
+      act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+
+    await revenir()
+    expect(suppressions()).toEqual([])
+    vi.setSystemTime(Date.now() + 15 * 60_000)
+    await revenir()
+
+    await waitFor(() => expect(message()).toBeNull())
+    vi.useRealTimers()
+  })
+
+  it('cesse de retenir le rechargement après une heure de refus', async () => {
+    const o = await onglet()
+    vi.useFakeTimers()
+    await o.r.desactiverAbonnement(await sw())
+
+    await vi.advanceTimersByTimeAsync(59 * 60_000)
+    expect(o.n.retraitRetientRechargement()).toBe(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(o.n.retraitRetientRechargement()).toBe(false)
+    expect(o.n.retraitsNonNotes()).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('ne prend pas une trace restée sans abonnement pour une réactivation', async () => {
+    const o = await onglet()
+    await o.r.desactiverAbonnement(await sw())
+    o.n.noterEndpointInscrit(ENDPOINT, '2026-12-31')
+
+    reseau = true
+    fetchSimule.mockClear()
+    await o.n.reessayerRetraitsNonNotes()
+
+    expect(suppressions()).toEqual([{ endpoint: ENDPOINT }])
   })
 })
 
