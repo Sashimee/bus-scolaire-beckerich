@@ -63,9 +63,9 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     stockage: 'local',
     famille: true,
     formes: [
-      { commit: 'ff9a9b7', brut: 'https://push.exemple/abc' },
+      { commit: '402149b', brut: 'https://push.exemple/abc' },
       {
-        commit: '5e9d28f',
+        commit: '402149b',
         brut: JSON.stringify({ endpoint: 'https://push.exemple/abc', jour: '2026-12-31' }),
       },
     ],

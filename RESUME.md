@@ -93,16 +93,20 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   gardien-vie-privee (bbf4093), gardien-donnees-familles (894802f), banc 6/6 (e74c2a4, #116
   compris). verificateur-i18n : un mot refusé sur 894802f, retiré, non relu. Suites : #124
   (avant T25), #125.
-- **#123, présent en production** : un abonnement push remplacé par le navigateur n'est pas
-  réinscrit, les urgences s'arrêtent sans rien dire. Lu dans le code, non reproduit.
-- **Next** : #123 et #124 ensemble (`developpeur-interface`), T24 (#35), #125, #110, #69
-  point 2 (avec R82), T30 (#37), Schoulbus #62.
+- **#123 et #124 corrigées le 2026-12-31 : PR #127 → 402149b** (`dev` seulement, #123
+  **encore présent en production** ; issues ouvertes jusqu'à T25). Un abonnement push
+  remplacé ou perdu est réinscrit ou signalé à l'ouverture ; renvoi après 7 jours. Portes
+  PASS : gardien-vie-privee (88fdfea), gardien-donnees-familles (752b901) ; dernière
+  retouche c5a52f2 (clé d'essai) non relue par elles. Application 1074/1074. Jamais essayé
+  dans un navigateur : à couvrir par T24.
+- **Next** : T24 (#35, deux navigateurs, plus les parcours de #127), #125, #110, #118 à
+  #122, #69 point 2 (avec R82), T30 (#37), Schoulbus #62.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 211abcc, `dev` = e479b4c puis cette note. Retour arrière : images `sha-672ca25`.
+- `main` = 211abcc, `dev` = 402149b puis cette note. Retour arrière : images `sha-672ca25`.
   Issues ouvertes : #23, #35 à #37, #69, #102, #110, #114, #118 à #125.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
