@@ -523,7 +523,7 @@
     ],
     "dureesTitre": "Wie lange",
     "dureesListe": [
-      "Das Abonnement: bis Sie die Benachrichtigungen deaktivieren oder der Zustelldienst es als nicht mehr vorhanden meldet.",
+      "Das Abonnement: bis Sie die Benachrichtigungen deaktivieren oder der Zustelldienst es als nicht mehr vorhanden meldet. Solange sie aktiv sind, sendet die App es beim Öffnen erneut, wenn die letzte angenommene Sendung mehr als eine Woche zurückliegt.",
       "Die Busliste: nach 60 Tagen ohne Lebenszeichen der App gelöscht. Das ist kürzer als die Sommerferien: öffnen Sie die Anwendung zum Schulbeginn.",
       "Eine Meldung: 14 Tage nach Ende des Zeitraums, in dem sie angezeigt wird, gelöscht. Die Verbindung zwischen Ihrem Gerät und der gemeldeten Fahrt: höchstens bis Mitternacht, dann bei der nächsten automatischen Bereinigung gelöscht.",
       "Ein Zurückziehen durch die Gemeinde wird 90 Tage in einem Protokoll vermerkt, ohne Daten über Eltern.",
@@ -536,7 +536,7 @@
       "Der Server hat weder Ihren Namen noch Ihre Adresse: er kann Sie nicht auf Anfrage finden. Gelöscht wird vom Gerät aus, mit „Benachrichtigungen deaktivieren“ oder „Alle meine Daten löschen“. Bereits gemachte Meldungen bleiben bis zu ihrem Ablauf.",
       "Wenn Sie den Schalter für Verspätungen ausschalten, wird nur die Busliste entfernt: das Abonnement bleibt.",
       "Ohne Netz wird die Anfrage beim nächsten Öffnen der App wiederholt. Wird sie nie wieder geöffnet, kann die Busliste 60 Tage bleiben und das Abonnement, bis eine Zustellung es als nicht mehr vorhanden erkennt.",
-      "Hat der Browser das Abonnement von selbst verloren, kann die App die Entfernung nicht mehr anfordern: es gelten dieselben Fristen."
+      "Hat der Browser das Abonnement von selbst ersetzt, meldet die App beim Öffnen das neue an und fordert die Entfernung des alten an. Hat er es nur verloren, wird die Entfernung des alten beim nächsten Öffnen nach dem erneuten Aktivieren der Benachrichtigungen angefordert, oder mit „Alle meine Daten löschen“. In beiden Fällen nur, wenn die App die Kennung notiert hat. Sonst gelten dieselben Fristen."
     ],
     "responsableTitre": "Wer für diese Daten verantwortlich ist",
     "responsableCorps": "Ein Elternteil, privat, ohne Verbindung zur Gemeinde oder zur Schule. Er betreibt den Server und hat Zugriff auf die ganze Datenbank. Für Fragen zu Ihren Daten:"
@@ -653,6 +653,7 @@
     "activer": "Benachrichtigungen aktivieren",
     "desactiver": "Benachrichtigungen deaktivieren",
     "activees": "Benachrichtigungen auf diesem Gerät aktiviert.",
+    "abonnementPerdu": "Dieses Gerät hat kein Benachrichtigungsabonnement mehr: Sie erhalten keine Benachrichtigungen mehr, auch keine Notfälle. Aktivieren Sie die Benachrichtigungen erneut.",
     "refusees": "Benachrichtigungen wurden in Ihren Browsereinstellungen abgelehnt. Sie müssen sie in den Website-Einstellungen wieder erlauben.",
     "nonSupportees": "Dieser Browser unterstützt keine Benachrichtigungen.",
     "nonConfigurees": "Benachrichtigungen sind auf dieser Website noch nicht eingerichtet.",
@@ -1173,12 +1174,13 @@
     "horsLigne": "Zum Melden braucht es Netz. Nichts wird für später aufbewahrt.",
     "echec": "Die Meldung wurde nicht angenommen.",
     "sansAbonnement": "Aktivieren Sie die Benachrichtigungen in den Einstellungen erneut, um zu melden.",
-    "miseAJour": "Danach wird die Liste von selbst angepasst und neu gesendet, wenn sich Ihr Haushalt oder der Busfahrplan ändert. Schalten Sie den Schalter aus, wird sie entfernt.",
+    "miseAJour": "Danach wird die Liste von selbst angepasst und neu gesendet, wenn sich Ihr Haushalt oder der Busfahrplan ändert oder der Browser das Abonnement dieses Geräts ändert. Schalten Sie den Schalter aus, wird sie entfernt.",
     "envoiSansAbonnement": "Die Liste wurde nicht gesendet: dieses Gerät hat kein Benachrichtigungsabonnement mehr. Aktivieren Sie die Benachrichtigungen erneut und versuchen Sie es noch einmal.",
+    "abonnementPerdu": "Dieses Gerät hat kein Benachrichtigungsabonnement mehr: Sie erhalten keine Benachrichtigungen mehr, weder Notfälle noch Verspätungen. Aktivieren Sie die Benachrichtigungen erneut.",
     "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen.",
     "desabonnementEnAttente": "Die Entfernung eines Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
     "ancienAbonnementEnAttente": "Die Benachrichtigungen bleiben aktiv. Die Entfernung eines alten Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
-    "retraitImpossible": "Eine Busliste, die mit einem früheren Abonnement dieses Geräts gesendet wurde, ist vielleicht auf dem Server geblieben: der Browser hat dieses Abonnement verloren, und die Entfernung kann nicht mehr angefordert werden. Sie wird dort spätestens nach 60 Tagen ohne Lebenszeichen gelöscht.",
+    "retraitImpossible": "Eine Busliste, die mit einem früheren Abonnement dieses Geräts gesendet wurde, ist vielleicht auf dem Server geblieben: der Browser hat dieses Abonnement verloren, und die App konnte die Entfernung nicht anfordern. Sie wird dort spätestens nach 60 Tagen ohne Lebenszeichen gelöscht.",
     "effacementListePerdue": "Eine Busliste, die mit einem früheren Abonnement dieses Geräts gesendet wurde, ist vielleicht auf dem Server geblieben. Dieses Löschen entfernt sie dort nicht: sie kann dort bis zu 60 Tage bleiben."
   },
   "retardsCommune": {

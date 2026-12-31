@@ -11,6 +11,7 @@ import {
   type Preference,
 } from '../lib/notifications'
 import {
+  abonnementDisparu,
   changerPreferenceServeur,
   desactiverAbonnement,
   inscrire,
@@ -79,6 +80,7 @@ export function Notifications() {
   const [preference, setPreference] = useState<Preference>(preferenceInitiale)
   const [essai, setEssai] = useState<'envoye' | 'trop-frequent' | 'echec' | null>(null)
   const [cleServeur, setCleServeur] = useState('')
+  const [disparu, setDisparu] = useState(false)
 
   useEffect(() => {
     if (!notificationsConfigurees()) return setEtat('non-configure')
@@ -101,6 +103,7 @@ export function Notifications() {
         const issue = await enFile(async (): Promise<Etat | null> => {
           const abonnement = await sw.pushManager.getSubscription()
           if (!vivant) return null
+          setDisparu(abonnementDisparu(abonnement))
           // Un abonnement en attente de retrait va être résilié : il n'est pas actif.
           if (!abonnement || retraitsEnAttente().includes(abonnement.endpoint)) return 'proposable'
           if (octetsEnCle(abonnement.options.applicationServerKey) === cle) return 'active'
@@ -139,6 +142,7 @@ export function Notifications() {
         inscrire(sw, cleEnOctets(cleServeur), preference, foyer),
       )
       if (!inscrit) throw new Error('abonnement-refuse')
+      setDisparu(false)
       setEtat('active')
     } catch {
       setEtat('erreur')
@@ -250,6 +254,12 @@ export function Notifications() {
         <div className="encart encart--attention">{t('notifications.refusees')}</div>
       )}
       {etat === 'erreur' && <div className="encart encart--alerte">{t('notifications.erreur')}</div>}
+      {/* Retards allumés, leur interrupteur le dit déjà. */}
+      {etat === 'proposable' && disparu && !retardsActifs() && (
+        <div className="encart encart--attention" role="status">
+          {t('notifications.abonnementPerdu')}
+        </div>
+      )}
 
       {etat === 'active' ? (
         <>

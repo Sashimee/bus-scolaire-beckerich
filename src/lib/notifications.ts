@@ -2,6 +2,14 @@ import { URL_API } from '../config'
 
 export const CLE_PREFERENCE = 'bus-beckerich.notifications-preference'
 
+/**
+ * L'endpoint et le jour de la dernière inscription que le serveur a acceptée. Le
+ * navigateur peut remplacer l'abonnement de lui-même : sans l'endpoint, rien ne le montre.
+ * La ligne peut aussi disparaître du serveur sans que rien ne change ici : sans le jour,
+ * l'appareil ne se réinscrirait jamais.
+ */
+export const CLE_INSCRIT = 'bus-beckerich.notifications-inscrit'
+
 const DELAI_RESILIATION_MS = 5000
 
 /** Ce que le parent accepte de recevoir. Le serveur filtre sur cette valeur. */
@@ -15,6 +23,92 @@ export function preferenceInitiale(): Preference {
     return PREFERENCES.includes(v as Preference) ? (v as Preference) : 'urgences-rappels'
   } catch {
     return 'urgences-rappels'
+  }
+}
+
+/** Faux si le choix n'est pas réellement lu : `preferenceInitiale` rend alors une supposition. */
+export function preferenceRangee(): boolean {
+  try {
+    return PREFERENCES.includes(localStorage.getItem(CLE_PREFERENCE) as Preference)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Essaie à la taille d'une trace, avec des blancs qui ne se lisent comme aucune trace,
+ * puis remet ce qui était là.
+ */
+export function traceEcrivable(longueur: number): boolean {
+  try {
+    const avant = localStorage.getItem(CLE_INSCRIT)
+    localStorage.setItem(CLE_INSCRIT, ' '.repeat(longueur))
+    if (avant === null) localStorage.removeItem(CLE_INSCRIT)
+    else localStorage.setItem(CLE_INSCRIT, avant)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Faux quand un choix fait sur cet appareil a pu ne pas tenir, faute de place. L'essai a
+ * sa propre clé : sur la vraie, il effacerait un choix qu'un autre onglet y range.
+ */
+export function preferenceEcrivable(): boolean {
+  const essai = `${CLE_PREFERENCE}-essai`
+  try {
+    localStorage.setItem(essai, 'urgences-rappels')
+    localStorage.removeItem(essai)
+    return true
+  } catch {
+    return false
+  }
+}
+
+type Trace = { endpoint: string; jour?: string }
+
+export const traceDe = (endpoint: string, jour: string) => JSON.stringify({ endpoint, jour })
+
+function lireTrace(): Trace | undefined {
+  try {
+    const brut = localStorage.getItem(CLE_INSCRIT)?.trim()
+    if (!brut) return undefined
+    // La première forme de la trace : l'endpoint seul, sans jour.
+    if (brut.startsWith('https://')) return { endpoint: brut }
+    const lu = JSON.parse(brut) as { endpoint?: unknown; jour?: unknown }
+    if (typeof lu.endpoint !== 'string' || !lu.endpoint) return undefined
+    return { endpoint: lu.endpoint, jour: typeof lu.jour === 'string' ? lu.jour : undefined }
+  } catch {
+    return undefined
+  }
+}
+
+export const endpointInscrit = (): string | undefined => lireTrace()?.endpoint
+
+/** L'accord que le stockage a refusé de noter : sans lui, l'envoi se répéterait sans fin. */
+let nonNote: Trace | undefined
+
+export function jourInscrit(endpoint: string): string | undefined {
+  const connu = nonNote?.endpoint === endpoint ? nonNote : lireTrace()
+  return connu?.endpoint === endpoint ? connu.jour : undefined
+}
+
+export function noterEndpointInscrit(endpoint: string, jour: string): void {
+  try {
+    localStorage.setItem(CLE_INSCRIT, traceDe(endpoint, jour))
+    nonNote = undefined
+  } catch {
+    nonNote = { endpoint, jour }
+  }
+}
+
+export function oublierEndpointInscrit(): void {
+  nonNote = undefined
+  try {
+    localStorage.removeItem(CLE_INSCRIT)
+  } catch {
+    /* rien à faire */
   }
 }
 
@@ -54,15 +148,22 @@ export function suivreSuppressions(temoin: (endpoint: string) => void): void {
   temoinsSuppression.add(temoin)
 }
 
-function rangerRetraits(endpoints: string[]): void {
+function rangerRetraits(endpoints: string[]): boolean {
+  let range = true
   try {
     if (endpoints.length) localStorage.setItem(CLE_RETRAIT, JSON.stringify(endpoints))
     else localStorage.removeItem(CLE_RETRAIT)
   } catch {
     /* stockage indisponible : le serveur purgera l'endpoint mort à son prochain envoi */
+    range = false
   }
   prevenirConsentement()
+  return range
 }
+
+/** `false` si la demande n'a pas pu être notée : à l'appelant de ne pas la perdre en silence. */
+export const demanderRetraits = (endpoints: string[]): boolean =>
+  rangerRetraits([...new Set([...retraitsEnAttente(), ...endpoints])])
 
 /** La réactivation qui rend le même endpoint annule son retrait. */
 export function annulerRetrait(endpoint: string): void {
@@ -116,6 +217,14 @@ async function oublierCoteNavigateur(endpoint: string): Promise<boolean> {
   }
 }
 
+/** La demande reste notée tant que le navigateur et le serveur ne sont pas défaits tous deux. */
+export async function retirerMaintenant(endpoint: string): Promise<boolean> {
+  const oublie = await oublierCoteNavigateur(endpoint)
+  const supprime = await desabonnerServeur(endpoint)
+  if (oublie && supprime) annulerRetrait(endpoint)
+  return oublie && supprime
+}
+
 /**
  * Rejoue les désabonnements en attente. Seul un abonnement dont l'endpoint est en attente
  * est résilié : une réactivation réussie a annulé le sien.
@@ -129,10 +238,7 @@ export function rejouerRetraits(): Promise<boolean> {
     for (const endpoint of enAttente) {
       // Relu à chaque tour : une réactivation peut l'avoir annulé entre-temps.
       if (!retraitsEnAttente().includes(endpoint)) continue
-      const oublie = await oublierCoteNavigateur(endpoint)
-      const supprime = await desabonnerServeur(endpoint)
-      if (oublie && supprime) annulerRetrait(endpoint)
-      else tout = false
+      if (!(await retirerMaintenant(endpoint))) tout = false
     }
     return tout
   })
@@ -151,7 +257,8 @@ export async function resilier(
   rang: <T>(travail: () => Promise<T>) => Promise<T> = enFile,
 ): Promise<void> {
   const { endpoint } = abonnement
-  rangerRetraits([...new Set([...retraitsEnAttente(), endpoint])])
+  if (endpointInscrit() === endpoint) oublierEndpointInscrit()
+  demanderRetraits([endpoint])
   const local = abonnement.unsubscribe().catch((erreur) => {
     console.error('Désabonnement du navigateur impossible', erreur)
     return false
@@ -164,14 +271,26 @@ export async function resilier(
 }
 
 /**
- * Résilie l'abonnement push de cet appareil, s'il y en a un.
+ * Résilie l'abonnement push de cet appareil, et retire les lignes connues. C'est un geste
+ * du parent : sans abonnement dans le navigateur, les endpoints notés sont retirés quand même.
  *
  * `getRegistration` et non `ready` : `ready` ne se résout jamais sans service worker,
  * et l'effacement qui l'attendrait ne rechargerait jamais la page.
+ *
+ * `connus` : les endpoints inscrits avant l'effacement.
  */
-export async function resilierAbonnementAppareil(): Promise<void> {
-  if (!('serviceWorker' in navigator)) return
-  const sw = await navigator.serviceWorker.getRegistration()
-  const abonnement = await sw?.pushManager.getSubscription()
-  if (abonnement) await resilier(abonnement)
+export async function resilierAbonnementAppareil(connus: string[] = []): Promise<void> {
+  // Noté avant d'interroger le navigateur, qui peut ne jamais répondre.
+  if (connus.length) demanderRetraits(connus)
+  let abonnement: PushSubscription | null | undefined
+  try {
+    if ('serviceWorker' in navigator) {
+      const sw = await navigator.serviceWorker.getRegistration()
+      abonnement = await sw?.pushManager?.getSubscription()
+    }
+  } catch (erreur) {
+    console.error('Abonnement aux notifications illisible', erreur)
+  }
+  if (abonnement) return resilier(abonnement)
+  for (const endpoint of new Set(connus)) await enFile(() => retirerMaintenant(endpoint))
 }

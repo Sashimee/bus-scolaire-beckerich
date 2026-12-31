@@ -523,7 +523,7 @@
     ],
     "dureesTitre": "Durante quanto tempo",
     "dureesListe": [
-      "A subscrição: até desativar as notificações, ou até o serviço de envio a declarar desaparecida.",
+      "A subscrição: até desativar as notificações, ou até o serviço de envio a declarar desaparecida. Enquanto estiverem ativas, a aplicação reenvia-a na abertura quando o último envio aceite tiver mais de uma semana.",
       "A lista dos autocarros: apagada após 60 dias sem notícias da aplicação. É menos do que as férias de verão: volte a abrir a aplicação no regresso às aulas.",
       "Uma sinalização: apagada 14 dias após o fim do período em que é apresentada. A ligação entre o seu aparelho e o trajeto assinalado: no máximo até à meia-noite, sendo apagada na próxima limpeza automática.",
       "Uma retirada pelo município fica num registo durante 90 dias, sem dados sobre os pais.",
@@ -536,7 +536,7 @@
       "O servidor não tem o seu nome nem a sua morada: não o pode encontrar a pedido. Apaga-se a partir do aparelho, com «Desativar as notificações» ou «Apagar todos os meus dados». As sinalizações já feitas ficam até ao fim do seu prazo.",
       "Desligar o interruptor dos atrasos retira apenas a lista dos autocarros: a subscrição mantém-se.",
       "Sem rede nesse momento, o pedido é repetido na próxima abertura da aplicação. Se ela nunca mais for aberta, a lista dos autocarros pode ficar 60 dias, e a subscrição até um envio a encontrar desaparecida.",
-      "Se o navegador tiver perdido a subscrição por si próprio, a aplicação já não pode pedir a retirada: aplicam-se os mesmos prazos."
+      "Se o navegador tiver substituído a subscrição por si próprio, a aplicação inscreve a nova e pede a retirada da antiga na abertura. Se apenas a perdeu, a retirada da antiga é pedida na abertura seguinte à reativação das notificações, ou com «Apagar todos os meus dados». Nos dois casos, só se a aplicação tiver anotado o identificador. Caso contrário, aplicam-se os mesmos prazos."
     ],
     "responsableTitre": "Quem responde por estes dados",
     "responsableCorps": "Um pai ou uma mãe, a título privado, sem ligação ao município nem à escola. Gere o servidor e tem acesso a toda a base de dados. Para qualquer questão sobre os seus dados:"
@@ -653,6 +653,7 @@
     "activer": "Ativar as notificações",
     "desactiver": "Desativar as notificações",
     "activees": "Notificações ativadas neste dispositivo.",
+    "abonnementPerdu": "Este aparelho já não tem subscrição de notificações: já não recebe nenhuma, nem as urgências. Volte a ativar as notificações.",
     "refusees": "As notificações foram recusadas nas definições do seu navegador. Terá de as autorizar novamente nas definições do site.",
     "nonSupportees": "Este navegador não suporta notificações.",
     "nonConfigurees": "As notificações ainda não estão configuradas neste site.",
@@ -1173,12 +1174,13 @@
     "horsLigne": "É preciso rede para sinalizar. Nada é guardado para mais tarde.",
     "echec": "A sinalização não foi aceite.",
     "sansAbonnement": "Volte a ativar as notificações nas definições para sinalizar.",
-    "miseAJour": "Depois, a lista é atualizada e reenviada automaticamente se o seu agregado ou o horário dos autocarros mudar. Desligar o interruptor retira-a.",
+    "miseAJour": "Depois, a lista é atualizada e reenviada automaticamente se o seu agregado ou o horário dos autocarros mudar, ou se o navegador mudar a subscrição deste aparelho. Desligar o interruptor retira-a.",
     "envoiSansAbonnement": "A lista não foi enviada: este aparelho já não tem subscrição de notificações. Volte a ativar as notificações e tente de novo.",
+    "abonnementPerdu": "Este aparelho já não tem subscrição de notificações: já não recebe nenhuma, nem as urgências nem os avisos de atraso. Volte a ativar as notificações.",
     "public": "A sua sinalização pode ser vista por todos: o trajeto, os minutos e a hora, sem o seu nome. Não a poderá retirar.",
     "desabonnementEnAttente": "A retirada de uma subscrição deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
     "ancienAbonnementEnAttente": "As notificações continuam ativas. A retirada de uma subscrição antiga deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
-    "retraitImpossible": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor: o navegador perdeu essa subscrição, e já não é possível pedir a sua retirada. É apagada o mais tardar após 60 dias sem notícias.",
+    "retraitImpossible": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor: o navegador perdeu essa subscrição, e a aplicação não pôde pedir a sua retirada. É apagada o mais tardar após 60 dias sem notícias.",
     "effacementListePerdue": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor. Este apagamento não a retira de lá: pode lá ficar até 60 dias."
   },
   "retardsCommune": {

@@ -124,12 +124,19 @@ export function memeListe(a: string[], b: string[]): boolean {
 const joursEntre = (du: string, au: string) =>
   Math.round((Date.parse(au) - Date.parse(du)) / 86_400_000)
 
+/** Une horloge revenue en arrière ou une date illisible ne prouvent aucun envoi récent. */
+export function dateRecente(jour: string | undefined, aujourdhui: string): boolean {
+  const ecart = joursEntre(jour ?? '', aujourdhui)
+  return ecart >= 0 && ecart <= RENVOI_APRES_JOURS
+}
+
 export function doitRenvoyer(envoi: EnvoiListe | null, actuel: EnvoiListe): boolean {
   if (!envoi) return true
-  const ecart = joursEntre(envoi.jour, actuel.jour)
-  // Une horloge revenue en arrière ou une date illisible ne prouvent aucun envoi récent.
-  const recent = ecart >= 0 && ecart <= RENVOI_APRES_JOURS
-  return envoi.plan !== actuel.plan || !memeListe(envoi.bus, actuel.bus) || !recent
+  return (
+    envoi.plan !== actuel.plan ||
+    !memeListe(envoi.bus, actuel.bus) ||
+    !dateRecente(envoi.jour, actuel.jour)
+  )
 }
 
 /** `null` quand la réponse n'est pas la liste attendue : « indisponible », jamais « aucun ». */

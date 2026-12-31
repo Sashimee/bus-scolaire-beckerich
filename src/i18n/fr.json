@@ -523,7 +523,7 @@
     ],
     "dureesTitre": "Combien de temps",
     "dureesListe": [
-      "L'abonnement : jusqu'à ce que vous désactiviez les notifications, ou que le service d'envoi le déclare disparu.",
+      "L'abonnement : jusqu'à ce que vous désactiviez les notifications, ou que le service d'envoi le déclare disparu. Tant qu'elles sont actives, l'application le renvoie à l'ouverture quand le dernier envoi accepté a plus d'une semaine.",
       "La liste des bus : effacée après 60 jours sans nouvelles de l'application. C'est plus court que les vacances d'été : rouvrez l'application à la rentrée.",
       "Un signalement : effacé 14 jours après la fin de la période où il est affiché. Le lien entre votre appareil et le trajet signalé : au plus jusqu'à minuit, puis effacé au prochain nettoyage automatique.",
       "Un retrait par la commune est noté dans un journal pendant 90 jours, sans donnée sur les parents.",
@@ -536,7 +536,7 @@
       "Le serveur n'a ni votre nom ni votre adresse : il ne peut pas vous retrouver sur demande. L'effacement se fait depuis l'appareil, avec « Désactiver les notifications » ou « Effacer toutes mes données ». Les signalements déjà faits restent jusqu'à leur échéance.",
       "Éteindre l'interrupteur des retards retire la liste des bus seule : l'abonnement reste.",
       "Sans réseau à ce moment-là, la demande repart à la prochaine ouverture de l'application. Si elle n'est jamais rouverte, la liste des bus peut rester 60 jours, et l'abonnement jusqu'à ce qu'un envoi le trouve disparu.",
-      "Si le navigateur a perdu de lui-même l'abonnement, l'application ne peut plus demander le retrait : les mêmes délais s'appliquent."
+      "Si le navigateur a remplacé de lui-même l'abonnement, l'application inscrit le nouveau et demande le retrait de l'ancien à l'ouverture. S'il l'a seulement perdu, le retrait de l'ancien est demandé à l'ouverture qui suit la réactivation des notifications, ou avec « Effacer toutes mes données ». Dans les deux cas, seulement si l'application en a noté l'identifiant. Sinon, les mêmes délais s'appliquent."
     ],
     "responsableTitre": "Qui répond de ces données",
     "responsableCorps": "Un parent, à titre privé, sans lien avec la commune ni avec l'école. Il gère le serveur et a accès à toute la base. Pour toute question sur vos données :"
@@ -653,6 +653,7 @@
     "activer": "Activer les notifications",
     "desactiver": "Désactiver les notifications",
     "activees": "Notifications activées sur cet appareil.",
+    "abonnementPerdu": "Cet appareil n'a plus d'abonnement aux notifications : vous n'en recevez plus aucune, urgences comprises. Réactivez les notifications.",
     "refusees": "Les notifications ont été refusées dans les réglages de votre navigateur. Il faut les réautoriser depuis les paramètres du site.",
     "nonSupportees": "Ce navigateur ne prend pas en charge les notifications.",
     "nonConfigurees": "Les notifications ne sont pas encore activées sur ce site.",
@@ -1173,12 +1174,13 @@
     "horsLigne": "Il faut du réseau pour signaler. Rien n'est gardé pour plus tard.",
     "echec": "Le signalement n'a pas été accepté.",
     "sansAbonnement": "Activez de nouveau les notifications dans les réglages pour signaler.",
-    "miseAJour": "La liste est ensuite mise à jour et renvoyée toute seule si votre foyer ou le plan de bus change. Éteindre l'interrupteur la retire.",
+    "miseAJour": "La liste est ensuite mise à jour et renvoyée toute seule si votre foyer ou le plan de bus change, ou si le navigateur change l'abonnement de cet appareil. Éteindre l'interrupteur la retire.",
     "envoiSansAbonnement": "La liste n'est pas partie : cet appareil n'a plus d'abonnement aux notifications. Réactivez les notifications, puis réessayez.",
+    "abonnementPerdu": "Cet appareil n'a plus d'abonnement aux notifications : vous n'en recevez plus aucune, ni les urgences ni les avis de retard. Réactivez les notifications.",
     "public": "Votre signalement peut être vu par tous : le trajet, les minutes et l'heure, sans votre nom. Vous ne pourrez pas le retirer.",
     "desabonnementEnAttente": "Le retrait d'un abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
     "ancienAbonnementEnAttente": "Les notifications restent actives. Le retrait d'un ancien abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
-    "retraitImpossible": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur : le navigateur a perdu cet abonnement, et son retrait ne peut plus être demandé. Elle y est effacée au plus tard après 60 jours sans nouvelles.",
+    "retraitImpossible": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur : le navigateur a perdu cet abonnement, et l'application n'a pas pu en demander le retrait. Elle y est effacée au plus tard après 60 jours sans nouvelles.",
     "effacementListePerdue": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur. Cet effacement ne l'en retire pas : elle peut y rester jusqu'à 60 jours."
   },
   "retardsCommune": {
