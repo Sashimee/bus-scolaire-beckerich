@@ -222,6 +222,113 @@ describe('abonnement en attente de retrait', () => {
   })
 })
 
+describe('inscription que le serveur n’a pas acceptée', () => {
+  const ENDPOINT = 'https://push.exemple/neuf'
+  let courant: unknown
+  let cleConnue = 'AgI'
+  let abonner: () => Promise<unknown>
+
+  const abonnement = (octets: number[]) => ({
+    endpoint: ENDPOINT,
+    options: { applicationServerKey: new Uint8Array(octets).buffer },
+    toJSON: () => ({ endpoint: ENDPOINT }),
+    unsubscribe: async () => {
+      courant = null
+      return true
+    },
+  })
+  const refus = async () => ({ ok: false, status: 503 })
+  const coupure = async () => {
+    throw new TypeError('réseau coupé')
+  }
+  const accord = async () => ({ ok: true, json: async () => ({ ok: true }) })
+  const appels = (chemin: string) =>
+    fetchSimule.mock.calls.filter(([url]) => String(url).endsWith(chemin)).length
+
+  beforeEach(() => {
+    courant = null
+    cleConnue = 'AgI'
+    abonner = accord
+    const registration = {
+      pushManager: {
+        getSubscription: async () => courant,
+        subscribe: async () => (courant ??= abonnement([2, 2])),
+      },
+    }
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      language: 'fr',
+      userAgent: 'test',
+      serviceWorker: {
+        ready: Promise.resolve(registration),
+        getRegistration: async () => registration,
+      },
+    })
+    window.matchMedia = () => ({ matches: false }) as MediaQueryList
+    vi.stubGlobal('PushManager', class {})
+    vi.stubGlobal('Notification', {
+      permission: 'granted',
+      requestPermission: async () => 'granted',
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    fetchSimule.mockImplementation(async (url: string) => {
+      if (url.endsWith('/sante')) {
+        return { ok: true, json: async () => ({ clePubliqueVapid: cleConnue }) }
+      }
+      return url.endsWith('/abonner') ? abonner() : { ok: true }
+    })
+  })
+
+  const ouvrir = async () => {
+    cleanup()
+    fetchSimule.mockClear()
+    rendre(<Notifications />)
+    await waitFor(() => expect(appels('/sante')).toBe(1))
+    await act(async () => void (await new Promise((r) => setTimeout(r))))
+  }
+  const activees = () => screen.queryByText(`✓ ${fr.notifications.activees}`)
+  const boutonActiver = () => screen.queryByRole('button', { name: fr.notifications.activer })
+
+  async function activer() {
+    fireEvent.click(boutonActiver()!)
+    await waitFor(() => expect(appels('/abonner')).toBe(1))
+    await act(async () => void (await new Promise((r) => setTimeout(r))))
+  }
+
+  it.each([
+    ['refusée', refus],
+    ['coupée par le réseau', coupure],
+  ])('activation %s : « Activer » à la réouverture, et la ligne se retire', async (_, echec) => {
+    await ouvrir()
+    abonner = echec
+    await activer()
+    expect(appels('/desabonner')).toBe(1)
+    await ouvrir()
+    expect(activees()).toBeNull()
+    expect(boutonActiver()).toBeTruthy()
+  })
+
+  it('rotation de clé refusée : « Activer » à la réouverture', async () => {
+    courant = abonnement([1])
+    abonner = refus
+    await ouvrir()
+    expect(appels('/abonner')).toBe(1)
+    await ouvrir()
+    expect(activees()).toBeNull()
+    expect(boutonActiver()).toBeTruthy()
+  })
+
+  it('un abonnement déjà connu reste actif après un échec passager', async () => {
+    await ouvrir()
+    courant = abonnement([2, 2])
+    abonner = refus
+    await activer()
+    expect(appels('/desabonner')).toBe(0)
+    await ouvrir()
+    expect(activees()).toBeTruthy()
+  })
+})
+
 describe('retour du réseau', () => {
   const retrait = () =>
     fetchSimule.mock.calls.filter(([url]) => String(url).endsWith('/desabonner')).length

@@ -147,6 +147,10 @@ export function noterEnvoiAccepte(bus: string[], maintenant = new Date()): void 
  * Crée l'abonnement et l'inscrit au serveur. À appeler depuis la file.
  *
  * La liste part dans le même appel : la rotation de clé supprime la ligne.
+ *
+ * Un abonnement créé ici et que le serveur n'accepte pas est résilié : resté dans le
+ * navigateur, il passerait pour actif à l'ouverture suivante. La réponse a pu se perdre
+ * après acceptation, d'où le retrait demandé aussi au serveur.
  */
 export async function inscrire(
   sw: ServiceWorkerRegistration,
@@ -155,24 +159,40 @@ export async function inscrire(
   foyer: Foyer,
 ): Promise<boolean> {
   const depuis = epoque
+  const connu = (await sw.pushManager.getSubscription())?.endpoint
   const abonnement = await sw.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey,
   })
+  // Celui qui existait déjà, le serveur le connaît : un échec passager ne le coupe pas.
+  const abandonner = async () => {
+    if (abonnement.endpoint !== connu) await resilier(abonnement, (travail) => travail())
+  }
   const bus = busPourAbonnement(foyer)
-  const rep = await fetch(`${URL_API}/abonner`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
-    ...delaiReseau(),
-  })
-  // Pas avant : sur un refus, l'ancienne ligne et sa liste resteraient sans retrait.
-  if (rep.ok) annulerRetrait(abonnement.endpoint)
-  if (rep.ok && bus) {
+  let rep: Response
+  try {
+    rep = await fetch(`${URL_API}/abonner`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
+      ...delaiReseau(),
+    })
+  } catch (erreur) {
+    await abandonner()
+    throw erreur
+  }
+  if (!rep.ok) {
+    await abandonner()
+    return false
+  }
+  // Pas avant l'accord, ni après un effacement survenu entre-temps : l'ancienne ligne et
+  // sa liste resteraient sans retrait.
+  if (depuis === epoque) annulerRetrait(abonnement.endpoint)
+  if (bus) {
     const { bus: retenus } = (await rep.json()) as { bus?: unknown }
     if (Array.isArray(retenus) && depuis === epoque) noterEnvoiAccepte(retenus as string[])
   }
-  return rep.ok
+  return true
 }
 
 export function changerPreferenceServeur(preference: Preference): Promise<void> {

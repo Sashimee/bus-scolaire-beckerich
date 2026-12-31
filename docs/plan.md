@@ -3879,14 +3879,17 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     `unsubscribe()` a échoué, le rejeu le retente, et les réglages ne l'affichent pas
     comme actif. Chaque ouverture, et chaque retour du réseau, rejoue la demande
     jusque-là, y compris pour un foyer qui n'a jamais consenti aux retards : sa ligne et
-    son endpoint sont eux aussi sur le serveur. Un foyer qui n'a rien effacé, désactivé ni
-    subi de rotation de clé n'a ni la clé ni la requête. Une réactivation donne un
-    abonnement que ce rejeu ne touche pas ; si le navigateur rend le même endpoint, son
-    retrait est annulé une fois l'inscription acceptée par le serveur, et pas avant. Une
-    valeur illisible est effacée. Si l'application n'est jamais rouverte, la ligne reste
-    jusqu'à ce qu'un envoi à l'endpoint mort la purge, et la liste au plus 60 jours
-    (balayeur du § 7) : la page « Limites » le dit. La rotation de clé suit le même chemin
-    ;
+    son endpoint sont eux aussi sur le serveur. Un foyer qui n'a rien effacé, désactivé,
+    subi de rotation de clé ni d'inscription refusée n'a ni la clé ni la requête. Une
+    réactivation donne un abonnement que ce rejeu ne touche pas ; si le navigateur rend le
+    même endpoint, son retrait est annulé une fois l'inscription acceptée par le serveur,
+    et pas avant. Une valeur illisible est effacée. Si l'application n'est jamais
+    rouverte, la ligne reste jusqu'à ce qu'un envoi à l'endpoint mort la purge, et la
+    liste au plus 60 jours (balayeur du § 7). La page « Limites » ne le dit pas encore :
+    c'est à faire en T23 (#34). La rotation de clé suit le même chemin. *(révisé, #114)*
+    Une inscription que le serveur n'accepte pas, refus ou réseau coupé, résilie
+    l'abonnement qu'elle vient de créer et le note pour retrait, la réponse ayant pu se
+    perdre après acceptation ; un abonnement qui existait déjà reste ;
   - éteindre l'interrupteur seul envoie `bus: []` et garde l'abonnement ; il reste rendu
     et peut s'éteindre hors ligne ou sous un plan publié sans `bus` ;
   - le lien de partage ne porte aucune d'elles : un test d'aller-retour par
@@ -3911,6 +3914,9 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     les journaux de Traefik et les sauvegardes (§ 5) ;
   - *(révisé, portes de T21)* que ces 60 jours sont plus courts que les vacances d'été :
     il faut rouvrir l'application à la rentrée pour retrouver les alertes de retard ;
+  - *(portes de T22)* qu'après « Tout effacer » ou « Désactiver les notifications » sans
+    réseau, si l'application n'est jamais rouverte, la liste de bus peut rester sur le
+    serveur jusqu'à 60 jours ;
   - ce que la liste de bus laisse deviner : le secteur d'habitation (les villages de
     chaque bus), et parfois le nombre d'enfants et des cycles *(révisé, A)* ;
   - ce que les services de push apprennent ;
@@ -3981,7 +3987,10 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     `retards-*` que l'ancien client ignore : il n'envoie ni ne retire plus rien, son
     « Tout effacer » ne les efface pas, un désabonnement en attente dans
     `retards-retrait` n'est rejoué qu'au retour du nouveau client, et la liste déjà
-    inscrite reste sur le serveur jusqu'à 60 jours.
+    inscrite reste sur le serveur jusqu'à 60 jours. Enfin, une réactivation faite sous
+    l'ancien paquet, au même endpoint qu'un retrait en attente, ne l'annule pas : au
+    retour du nouveau client, cet abonnement est coupé, urgences comprises, et les
+    réglages proposent de réactiver.
 13. **IP et endpoint rapprochables un moment** *(portes de T21)* : le compteur par IP
     (hachée, sel du jour) et la voix naissent au même instant dans la même base. Qui la lit
     pendant la fenêtre peut les rapprocher. Accepté : tables hors sauvegarde, purgées par
@@ -4004,6 +4013,10 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
    limite de durée.
 4. **Focus et annonces** des régions d'état : jamais essayés avec un lecteur d'écran.
 5. **Textes de, lb, pt et en** à relire par un locuteur.
+6. **Application fermée pendant `/abonner`** : aucun échec n'est vu, l'abonnement reste
+   et s'affiche « activées », que le serveur l'ait reçu ou non.
+7. **Appareils déjà dans l'état de #114** : ceux dont l'inscription a échoué avant ce
+   correctif affichent toujours « activées », jusqu'à une désactivation puis réactivation.
 
 ### Règle de mise en production pour toute cette série
 

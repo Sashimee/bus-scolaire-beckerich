@@ -100,6 +100,7 @@ const reactiver = (endpoint: string) =>
   inscrire(
     {
       pushManager: {
+        getSubscription: async () => null,
         subscribe: async () => ({
           endpoint,
           unsubscribe: desabonnement,
@@ -321,9 +322,28 @@ describe('retrait', () => {
     expect(await reactiver(ANCIEN)).toBe(false)
     expect(memoire.get(CLE_RETRAIT)).toBe(JSON.stringify([ANCIEN]))
     fetchSimule.mockImplementation(serveurDocile)
+    navigateurAbonne(null)
     await synchroniserRetards(foyer, 'fr', rentree)
     expect(desabonnement).toHaveBeenCalledTimes(1)
     expect(memoire.has(CLE_RETRAIT)).toBe(false)
+  })
+
+  it('une réponse tardive de `/abonner` n’annule pas le retrait noté par un effacement', async () => {
+    let repondre = () => {}
+    fetchSimule.mockImplementation((url: string) =>
+      url.endsWith('/abonner')
+        ? new Promise((resoudre) => {
+            repondre = () => resoudre(reponse({ ok: true, bus: [] }))
+          })
+        : Promise.resolve(reponse({}, 503)),
+    )
+    const activation = reactiver(ANCIEN)
+    await vi.waitFor(() => expect(fetchSimule).toHaveBeenCalled())
+    const effacement = toutEffacer()
+    await vi.waitFor(() => expect(memoire.has(CLE_RETRAIT)).toBe(true))
+    repondre()
+    await Promise.all([activation, effacement])
+    expect(memoire.get(CLE_RETRAIT)).toBe(JSON.stringify([ANCIEN]))
   })
 
   it('garde chaque endpoint quand les échecs se suivent', async () => {
