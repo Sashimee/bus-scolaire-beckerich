@@ -536,7 +536,7 @@
       "De Server huet weder Ären Numm nach Är Adress: hie kann Iech net op Ufro fannen. Geläscht gëtt vum Apparat aus, mat „Notifikatiounen ausschalten“ oder „All meng Donnéeë läschen“. Scho gemaachte Meldunge bleiwe bis zu hirem Enn.",
       "Wann Dir de Schalter fir d'Verspéidungen ausschalt, gëtt nëmmen d'Lëscht vun de Bussen ewechgeholl: den Abonnement bleift.",
       "Ouni Netz gëtt d'Ufro beim nächsten Opmaache vun der App nach eng Kéier geschéckt. Gëtt se ni méi opgemaach, kann d'Lëscht 60 Deeg bleiwen an den Abonnement, bis eng Schécke feststellt, datt et en net méi gëtt.",
-      "Huet de Browser den Abonnement vum selwe verluer, kann d'App d'Ewechhuelen net méi ufroen: déiselwecht Frëschte gëllen."
+      "Huet de Browser den Abonnement vum selwen ersat, mellt d'App beim Opmaachen deen neien un a freet d'Ewechhuele vum alen un. Huet en en nëmme verluer, gëtt d'Ewechhuelen nëmme mat „Notifikatiounen ausschalten“ oder „All meng Donnéeë läschen“ ugefrot, a nëmme wann d'App d'Kennung opgeschriwwen huet. Soss gëllen déiselwecht Frëschten."
     ],
     "responsableTitre": "Wien fir dës Donnéeë verantwortlech ass",
     "responsableCorps": "En Elterendeel, privat, ouni Verbindung mat der Gemeng oder der Schoul. E bedreift de Server an huet Zougang zu der ganzer Datebank. Fir Froen iwwer Är Donnéeën:"
@@ -653,6 +653,7 @@
     "activer": "Notifikatiounen aschalten",
     "desactiver": "Notifikatiounen ausschalten",
     "activees": "Notifikatiounen op dësem Apparat ageschalt.",
+    "abonnementPerdu": "Dësen Apparat huet keen Abonnement fir Notifikatioune méi: Dir kritt keng Notifikatioune méi, och keng Noutfäll. Schalt d'Notifikatiounen nei an.",
     "refusees": "D'Notifikatioune goufen an Ären Browserastellungen refuséiert. Dir musst se an den Astellunge vun der Säit erëm erlaben.",
     "nonSupportees": "Dëse Browser ënnerstëtzt keng Notifikatiounen.",
     "nonConfigurees": "D'Notifikatioune sinn op dëser Säit nach net ariicht.",
@@ -1173,13 +1174,13 @@
     "horsLigne": "Fir ze melle braucht et Netz. Näischt gëtt fir méi spéit gespäichert.",
     "echec": "D'Meldung gouf net ugeholl.",
     "sansAbonnement": "Schalt d'Notifikatiounen an den Astellungen nei an, fir ze mellen.",
-    "miseAJour": "Duerno gëtt d'Lëscht vum selwen ugepasst an nei geschéckt, wann sech Äre Stot oder de Busplang ännert. Wann Dir de Schalter ausschalt, gëtt se ewechgeholl.",
+    "miseAJour": "Duerno gëtt d'Lëscht vum selwen ugepasst an nei geschéckt, wann sech Äre Stot oder de Busplang ännert, oder wann de Browser den Abonnement vun dësem Apparat ännert. Wann Dir de Schalter ausschalt, gëtt se ewechgeholl.",
     "envoiSansAbonnement": "D'Lëscht ass net fortgaang: dësen Apparat huet keen Abonnement fir Notifikatioune méi. Schalt d'Notifikatiounen nei an, a probéiert nach eng Kéier.",
-    "abonnementPerdu": "Dësen Apparat huet keen Abonnement fir Notifikatioune méi: d'Notifikatiounen iwwer Verspéidungen halen op. Schalt d'Notifikatiounen nei an.",
+    "abonnementPerdu": "Dësen Apparat huet keen Abonnement fir Notifikatioune méi: Dir kritt keng Notifikatioune méi, keng Noutfäll a keng iwwer Verspéidungen. Schalt d'Notifikatiounen nei an.",
     "public": "Är Meldung ka vu jidderengem gesi ginn: d'Faart, d'Minutten an d'Auerzäit, ouni Ären Numm. Dir kënnt se net zeréckzéien.",
     "desabonnementEnAttente": "D'Ewechhuele vun engem Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
     "ancienAbonnementEnAttente": "D'Notifikatioune bleiwen aktiv. D'Ewechhuele vun engem alen Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
-    "retraitImpossible": "Eng Lëscht vu Bussen, déi mat engem fréieren Abonnement vun dësem Apparat geschéckt gouf, ass vläicht um Server bliwwen: de Browser huet dësen Abonnement verluer, an d'Ewechhuele kann net méi ugefrot ginn. Si gëtt do spéitstens no 60 Deeg ouni Liewenszeeche geläscht.",
+    "retraitImpossible": "Eng Lëscht vu Bussen, déi mat engem fréieren Abonnement vun dësem Apparat geschéckt gouf, ass vläicht um Server bliwwen: de Browser huet dësen Abonnement verluer, an d'App konnt d'Ewechhuelen net ufroen. Si gëtt do spéitstens no 60 Deeg ouni Liewenszeeche geläscht.",
     "effacementListePerdue": "Eng Lëscht vu Bussen, déi mat engem fréieren Abonnement vun dësem Apparat geschéckt gouf, ass vläicht um Server bliwwen. Dëst Läsche hëlt se do net ewech: si kann do bis zu 60 Deeg bleiwen."
   },
   "retardsCommune": {

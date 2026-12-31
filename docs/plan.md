@@ -4064,31 +4064,6 @@ Non vérifié :
    ajoute ses propres abonnements et observe le changement de tranche.
 7. **Sauvegardes** : une fois `bus-sauvegarde` en service, écrire « 14 jours au plus » sur
    la page, après l'avoir vérifié.
-
-#### Abonnement remplacé par le navigateur (#123, #124)
-
-*(décidé par l'agent, Alex peut revoir)*
-
-- À l'ouverture, un abonnement dont l'endpoint n'est pas
-  `bus-beckerich.notifications-inscrit` est inscrit avec la préférence de l'appareil, et la
-  liste si les retards sont activés. Les foyers déjà abonnés, sans trace, envoient cette
-  requête une fois. L'ancien endpoint connu (trace ou liste) passe dans `retards-retrait`.
-- Abonnement absent : rien n'est désabonné ni inscrit ; l'interrupteur des retards, s'il
-  est allumé, le dit.
-- **Pas de `pushsubscriptionchange`.** D'après les données de compatibilité de MDN, lues le
-  2026-12-31 : absent de Safari iOS, sans `oldSubscription` ni `newSubscription` dans
-  Firefox, Chrome depuis 138. Sans modifier le serveur, le service worker devrait garder
-  une copie de la préférence (donnée de famille), l'adresse de l'API, et inscrire hors de
-  la file des effacements.
-- **Retour arrière du client** : l'ancien paquet ignore la trace et son « Tout effacer » ne
-  l'efface pas. Au retour du nouveau client, une trace périmée coûte une inscription et un
-  `/desabonner` d'un endpoint déjà mort ou supprimé.
-
-Non vérifié : aucun remplacement réel dans un navigateur (simulé en test), la fréquence du
-cas, les textes de, lb, pt et en de `retards.abonnementPerdu`. Une famille qui n'ouvre pas
-l'application ne reçoit toujours rien. Stockage où rien ne s'écrit : l'inscription repart à
-chaque ouverture. Abonnement absent puis « Tout effacer » : l'ancienne ligne n'est pas
-retirée, le serveur la purge à son prochain envoi.
 8. **Journaux Traefik, PostgreSQL et Docker** : contenu et durée à constater avant T25.
 9. La réponse de `/edition/abonnes`, ouverte à tout compte, contient la **date et l'heure**
    du premier et du dernier abonnement.
@@ -4126,6 +4101,57 @@ Relevé par la passe de vérification des langues (textes repris après elle, no
   et en pt « distribuidor de pedidos » sont composées ici : à relire par un locuteur.
 - La date d'un signalement passe par `toLocaleDateString` : un navigateur sans données
   `lb` l'écrira dans sa langue par défaut. Non vérifié à l'écran.
+
+#### Abonnement remplacé par le navigateur (#123, #124)
+
+*(décidé par l'agent, Alex peut revoir)*
+
+- À l'ouverture, un abonnement dont l'endpoint n'est pas
+  `bus-beckerich.notifications-inscrit` est inscrit avec la préférence de l'appareil, et la
+  liste si les retards sont activés. Les foyers déjà abonnés, sans trace, envoient cette
+  requête une fois ; la préférence n'est rangée qu'à son premier changement, son absence
+  n'empêche donc pas le rattrapage. Il n'est abandonné que si la préférence n'est pas lue
+  **et** que la trace ne peut pas s'écrire.
+- Après chaque réponse de `/abonner`, l'abonnement et les retraits notés sont relus : la
+  file et le compteur d'effacement ne valent que pour un onglet. Abonnement remplacé : rien
+  n'est noté ni retiré. Disparu, ou retrait demandé entre-temps : la ligne recréée est
+  retirée.
+- L'ancien endpoint connu (trace ou liste) passe dans `retards-retrait`. « Désactiver » et
+  « Tout effacer » retirent les endpoints connus même sans abonnement dans le navigateur.
+- Abonnement absent à l'ouverture : rien n'est désabonné ni inscrit. L'écran des
+  notifications le dit si la trace atteste une inscription acceptée ; l'interrupteur des
+  retards, s'il est allumé, le dit.
+- Un envoi échoué se retente aussi au retour au premier plan, au plus tous les quarts
+  d'heure.
+- **Pas de `pushsubscriptionchange`.** D'après les données de compatibilité de MDN, lues le
+  2026-12-31 : absent de Safari iOS, sans `oldSubscription` ni `newSubscription` dans
+  Firefox, Chrome depuis 138. Sans modifier le serveur, le service worker devrait garder
+  une copie de la préférence (donnée de famille), l'adresse de l'API, et inscrire hors de
+  la file des effacements.
+- **Retour arrière du client** : l'ancien paquet ignore la trace et son « Tout effacer » ne
+  l'efface pas. Au retour du nouveau client, une trace périmée coûte une inscription et un
+  `/desabonner` d'un endpoint déjà mort ou supprimé.
+
+Réserves :
+
+- Aucun remplacement réel dans un navigateur, ni deux onglets réels (deux instances du
+  module en test). La relecture puis l'écriture ne sont pas atomiques entre onglets.
+- Désactivé puis réactivé ailleurs pendant un envoi : la ligne de l'ancien endpoint que
+  l'envoi a recréée reste jusqu'à ce qu'un envoi du serveur la trouve morte, et sa liste se
+  périme à 60 jours.
+- **Téléphone restauré avec le `localStorage` d'un autre appareil encore utilisé**
+  (hypothèse) : la trace copiée passe pour un abonnement remplacé, et le nouveau téléphone
+  demande le retrait de la ligne de l'autre, qui ne s'en aperçoit pas.
+- **Même endpoint, ligne supprimée côté serveur** : la trace ne peut pas le voir, rien
+  n'est réinscrit et l'écran dit « activées ».
+- `retards-perdu` ne garde qu'une date : un retrait confirmé plus tard ne permet pas
+  d'établir qu'il s'agit de la ligne perdue, l'écran peut encore dire « impossible ». Y
+  ajouter l'endpoint changerait une forme que l'ancien client lit.
+- Sans trace (foyer qui n'a pas rouvert l'application depuis ce correctif), un abonnement
+  disparu ne se signale pas.
+- La fréquence des remplacements est inconnue. Une famille qui n'ouvre pas l'application ne
+  reçoit toujours rien.
+- Les textes de, lb, pt et en ajoutés ou modifiés sont à relire par un locuteur.
 
 ### Règle de mise en production pour toute cette série
 

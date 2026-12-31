@@ -16,11 +16,14 @@ import {
   noterEndpointInscrit,
   oublierEndpointInscrit,
   preferenceInitiale,
+  preferenceRangee,
   prevenirConsentement,
   rejouerRetraits,
   resilier,
+  retirerMaintenant,
   retraitsEnAttente,
   suivreSuppressions,
+  traceEcrivable,
   type Preference,
 } from './notifications'
 import { doitRenvoyer, busCalcules, listeDesBus, memeListe, planDeReference } from './retards'
@@ -212,17 +215,68 @@ export function oublierInscription(): void {
   void oublierLangue()
 }
 
-const posterAbonnement = (
+/** Ce qu'est devenu l'abonnement pendant l'envoi. */
+type Sort = 'le-meme' | 'remplace' | 'retire' | 'inconnu'
+
+/**
+ * La file et `epoque` ne valent que pour un onglet : un autre a pu désactiver, effacer ou
+ * réactiver pendant l'envoi. Seuls le navigateur et le stockage, relus, le disent.
+ *
+ * Une ligne que l'envoi vient de recréer pour un abonnement abandonné est retirée ici. Un
+ * abonnement remplacé n'autorise rien : le nouveau n'est pas une « ancienne ligne ».
+ */
+async function sortDeLAbonnement(
+  endpoint: string,
+  retraitDejaNote: boolean,
+  relire: () => Promise<PushSubscription | null | undefined>,
+): Promise<Sort> {
+  let courant: PushSubscription | null | undefined
+  try {
+    courant = await relire()
+  } catch (erreur) {
+    console.error('Abonnement aux notifications illisible', erreur)
+    return 'inconnu'
+  }
+  if (courant === undefined) return 'inconnu'
+  if (courant && courant.endpoint !== endpoint) return 'remplace'
+  if (courant && (retraitDejaNote || !retraitsEnAttente().includes(endpoint))) return 'le-meme'
+  demanderRetraits([endpoint])
+  await retirerMaintenant(endpoint)
+  return 'retire'
+}
+
+async function posterAbonnement(
   abonnement: PushSubscription,
   preference: Preference,
   bus?: string[],
-) =>
-  fetch(`${URL_API}/abonner`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
-    ...delaiReseau(),
-  })
+  relire = abonnementCourant,
+): Promise<{ ok: boolean; retenus?: unknown; sort: Sort }> {
+  const { endpoint } = abonnement
+  const retraitDejaNote = retraitsEnAttente().includes(endpoint)
+  const verifier = () => sortDeLAbonnement(endpoint, retraitDejaNote, relire)
+  let ok: boolean
+  let retenus: unknown
+  try {
+    const rep = await fetch(`${URL_API}/abonner`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...abonnement.toJSON(), preference, bus }),
+      ...delaiReseau(),
+    })
+    ok = rep.ok
+    if (ok && bus) {
+      retenus = await rep.json().then(
+        (corps: { bus?: unknown }) => corps.bus,
+        () => undefined,
+      )
+    }
+  } catch (erreur) {
+    // La réponse perdue, le serveur a pu recréer la ligne.
+    await verifier()
+    throw erreur
+  }
+  return { ok, retenus, sort: await verifier() }
+}
 
 /**
  * La liste retenue par le serveur, `null` s'il n'a rien accepté. Sans tableau `bus` dans
@@ -234,10 +288,8 @@ export async function envoyerListe(
   depuis = epoque,
 ): Promise<string[] | null> {
   try {
-    const rep = await posterAbonnement(abonnement, preferenceInitiale(), bus)
-    if (!rep.ok) return null
-    const { bus: retenus } = (await rep.json()) as { bus?: unknown }
-    if (!Array.isArray(retenus)) return null
+    const { ok, retenus, sort } = await posterAbonnement(abonnement, preferenceInitiale(), bus)
+    if (!ok || sort !== 'le-meme' || !Array.isArray(retenus)) return null
     if (depuis === epoque) noterAccepte(abonnement.endpoint)
     return retenus as string[]
   } catch {
@@ -290,26 +342,27 @@ export async function inscrire(
   }
   const bus = busPourAbonnement(foyer)
   if (bus) noterDepart(abonnement.endpoint)
-  let rep: Response
+  let reponse: Awaited<ReturnType<typeof posterAbonnement>>
   try {
-    rep = await posterAbonnement(abonnement, preference, bus)
+    reponse = await posterAbonnement(abonnement, preference, bus, () =>
+      sw.pushManager.getSubscription(),
+    )
   } catch (erreur) {
     await abandonner()
     throw erreur
   }
-  if (!rep.ok) {
+  const { ok, retenus, sort } = reponse
+  if (!ok) {
     await abandonner()
     return false
   }
-  // Pas avant l'accord, ni après un effacement survenu entre-temps : l'ancienne ligne et
-  // sa liste resteraient sans retrait.
-  if (depuis === epoque) annulerRetrait(abonnement.endpoint)
-  if (!bus) {
-    if (depuis === epoque) noterAccepte(abonnement.endpoint)
-    return true
-  }
-  const { bus: retenus } = (await rep.json()) as { bus?: unknown }
-  if (Array.isArray(retenus) && depuis === epoque) {
+  if (sort === 'retire') return false
+  // Remplacé : un abonnement est bien actif, mais ce n'est pas celui qui vient de partir.
+  // Effacé dans cet onglet : l'ancienne ligne et sa liste resteraient sans retrait.
+  if (sort !== 'le-meme' || depuis !== epoque) return true
+  annulerRetrait(abonnement.endpoint)
+  if (!bus) noterAccepte(abonnement.endpoint)
+  else if (Array.isArray(retenus)) {
     noterAccepte(abonnement.endpoint)
     noterEnvoiAccepte(retenus as string[], new Date(), abonnement.endpoint)
   }
@@ -326,14 +379,25 @@ export function changerPreferenceServeur(preference: Preference): Promise<void> 
 
 export async function desactiverAbonnement(sw: ServiceWorkerRegistration): Promise<void> {
   const abonnement = await sw.pushManager.getSubscription()
-  // Interrupteur allumé, une liste est partie même si sa trace est illisible.
-  if (!abonnement && (dernierEnvoi() || retardsActifs())) abandonnerListe()
   const connues = lignesConnues()
+  // Interrupteur allumé, une liste est partie même si sa trace est illisible.
+  if (!abonnement && !connues.liste && (dernierEnvoi() || retardsActifs())) abandonnerListe()
   oublierInscription()
-  if (!abonnement) return
+  if (!abonnement) return retirerLignesConnues(connues)
   const remplacee = noterLaissees(abonnement.endpoint, connues)
   await resilier(abonnement)
   if (remplacee) await rejouerRetraits()
+}
+
+/** Le parent désactive : les lignes notées partent même sans abonnement dans le navigateur. */
+async function retirerLignesConnues({ inscrite, liste }: ReturnType<typeof lignesConnues>) {
+  const connus = [...new Set([inscrite, liste])].filter((e): e is string => !!e)
+  if (!connus.length) return
+  const note = demanderRetraits(connus)
+  for (const endpoint of connus) {
+    const fait = await enFile(() => retirerMaintenant(endpoint))
+    if (!fait && !note && endpoint === liste) ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
+  }
 }
 
 /** L'abonnement push, `null` s'il n'y en a pas, `undefined` si on ne peut pas le savoir. */
@@ -341,8 +405,20 @@ async function abonnementCourant(): Promise<PushSubscription | null | undefined>
   if (!('serviceWorker' in navigator)) return undefined
   const sw = await navigator.serviceWorker.getRegistration()
   if (!sw) return undefined
-  return sw.pushManager.getSubscription()
+  return sw.pushManager?.getSubscription()
 }
+
+/**
+ * Accepté un jour par le serveur, jamais désactivé ni effacé depuis (la trace en
+ * témoigne), et plus là : le navigateur l'a perdu.
+ */
+export const abonnementDisparu = (abonnement: PushSubscription | null) =>
+  !abonnement && endpointInscrit() !== undefined
+
+/** Une application restée en mémoire retente à son retour au premier plan, sans rafale. */
+const DELAI_NOUVEL_ESSAI_MS = 15 * 60_000
+export const essaiPermis = (dernier: number, maintenant: number) =>
+  maintenant - dernier >= DELAI_NOUVEL_ESSAI_MS
 
 /** Faux dès que le navigateur ne permet pas de le savoir. */
 export async function abonnementAbsent(): Promise<boolean> {
@@ -436,17 +512,20 @@ async function rattraperInscription(foyer: Foyer, maintenant: Date): Promise<boo
   const depuis = epoque
   // Sans lecture, ni trace ni préférence : envoyer celle par défaut changerait le choix.
   if (!stockageLisible()) return true
-  const abonnement = await abonnementCourant()
-  if (!abonnement || depuis !== epoque) return true
-  const { endpoint } = abonnement
-  if (endpointInscrit() === endpoint || retraitsEnAttente().includes(endpoint)) return true
-  noterLaissees(endpoint)
-  const bus = busPourAbonnement(foyer, maintenant)
-  if (bus) noterDepart(endpoint)
   try {
-    const rep = await posterAbonnement(abonnement, preferenceInitiale(), bus)
-    if (!rep.ok) return false
-    const retenus = bus ? ((await rep.json()) as { bus?: unknown }).bus : undefined
+    const abonnement = await abonnementCourant()
+    if (!abonnement || depuis !== epoque) return true
+    const { endpoint } = abonnement
+    if (endpointInscrit() === endpoint || retraitsEnAttente().includes(endpoint)) return true
+    noterLaissees(endpoint)
+    // Sans trace possible, l'envoi reviendrait à chaque ouverture : une préférence
+    // supposée y écraserait le choix que le serveur détient.
+    if (!preferenceRangee() && !traceEcrivable(endpoint.length)) return true
+    const bus = busPourAbonnement(foyer, maintenant)
+    if (bus) noterDepart(endpoint)
+    const { ok, retenus, sort } = await posterAbonnement(abonnement, preferenceInitiale(), bus)
+    if (!ok) return false
+    if (sort !== 'le-meme') return sort === 'retire'
     if (bus && !Array.isArray(retenus)) return false
     if (depuis !== epoque) return true
     noterAccepte(endpoint)

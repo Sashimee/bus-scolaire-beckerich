@@ -396,6 +396,44 @@ describe('inscription que le serveur n’a pas acceptée', () => {
     expect(boutonActiver()).toBeTruthy()
   })
 
+  const perdu = () => screen.queryByText(fr.notifications.abonnementPerdu)
+  const dejaAccepte = () =>
+    localStorage.setItem('bus-beckerich.notifications-inscrit', ENDPOINT)
+
+  it('dit qu’un abonnement accepté a disparu, puis plus rien une fois réactivé', async () => {
+    dejaAccepte()
+    await ouvrir()
+    expect(perdu()).toBeTruthy()
+    fireEvent.click(boutonActiver()!)
+    await waitFor(() => expect(activees()).toBeTruthy())
+    expect(perdu()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: fr.notifications.desactiver }))
+    await waitFor(() => expect(boutonActiver()).toBeTruthy())
+    expect(perdu()).toBeNull()
+  })
+
+  it('ne le dit pas sans trace d’une inscription acceptée', async () => {
+    await ouvrir()
+    expect(boutonActiver()).toBeTruthy()
+    expect(perdu()).toBeNull()
+  })
+
+  it('ne le dit pas quand l’abonnement est là', async () => {
+    dejaAccepte()
+    courant = abonnement([2, 2])
+    await ouvrir()
+    expect(activees()).toBeTruthy()
+    expect(perdu()).toBeNull()
+  })
+
+  it('retards allumés, le laisse dire à leur interrupteur seul', async () => {
+    dejaAccepte()
+    localStorage.setItem('bus-beckerich.retards-actif', 'true')
+    await ouvrir()
+    expect(await screen.findByText(fr.retards.abonnementPerdu)).toBeTruthy()
+    expect(perdu()).toBeNull()
+  })
+
   it('un abonnement déjà connu reste actif après un échec passager', async () => {
     await ouvrir()
     courant = abonnement([2, 2])
@@ -423,6 +461,39 @@ describe('retour du réseau', () => {
     await waitFor(() => expect(retrait()).toBe(2))
     await act(async () => void window.dispatchEvent(new Event('online')))
     expect(retrait()).toBe(2)
+  })
+
+  const revenir = () =>
+    act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+  const apres = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000)
+
+  it('retente au retour au premier plan, un quart d’heure plus tard, une seule fois', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-05T08:00:00') })
+    try {
+      localStorage.setItem('bus-beckerich.retards-retrait', '["https://push.exemple/ancien"]')
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      fetchSimule.mockResolvedValue({ ok: false, status: 503 })
+      rendre(<SynchroRetards />)
+      await waitFor(() => expect(retrait()).toBe(1))
+      await act(async () => {})
+      apres(14)
+      await revenir()
+      expect(retrait()).toBe(1)
+      apres(1)
+      fetchSimule.mockResolvedValue({ ok: true })
+      await revenir()
+      await revenir()
+      await waitFor(() => expect(retrait()).toBe(2))
+      await act(async () => {})
+      // Rien n'a échoué : une demande notée depuis n'est pas l'affaire de ce retour.
+      localStorage.setItem('bus-beckerich.retards-retrait', '["https://push.exemple/autre"]')
+      apres(60)
+      await revenir()
+      await act(async () => {})
+      expect(retrait()).toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('rejoue un désabonnement resté en attente depuis l’ouverture', async () => {

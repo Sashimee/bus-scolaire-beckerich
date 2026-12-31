@@ -3,22 +3,31 @@ import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { isoDate } from '../lib/calendrier'
 import { retraitsEnAttente } from '../lib/notifications'
-import { rangerLangue, retardsActifs, synchroniserRetards, retraitEnAttente } from '../lib/retards-appareil'
+import {
+  essaiPermis,
+  rangerLangue,
+  retardsActifs,
+  synchroniserRetards,
+  retraitEnAttente,
+} from '../lib/retards-appareil'
 
 /**
  * Une synchronisation par ouverture ; la langue suit ensuite, sans réseau. Une
  * application restée en mémoire ne se recharge pas : y revenir un autre jour compte
- * comme une ouverture, sans quoi la liste expirerait malgré un usage quotidien.
+ * comme une ouverture, sans quoi la liste expirerait malgré un usage quotidien. Ce qui a
+ * échoué s'y retente aussi, à intervalle borné.
  */
 export function SynchroRetards() {
   const { langue } = useT()
   const { foyer } = useFoyer()
   const faiteLe = useRef('')
   const aRetenter = useRef(false)
+  const essayeeA = useRef(0)
 
   useEffect(() => {
     const synchroniser = () => {
       faiteLe.current = isoDate(new Date())
+      essayeeA.current = Date.now()
       aRetenter.current = false
       synchroniserRetards(foyer, langue).then(
         (tout) => {
@@ -30,19 +39,22 @@ export function SynchroRetards() {
         },
       )
     }
-    const siNouveauJour = () => {
+    const auPremierPlan = () => {
       if (document.visibilityState !== 'visible') return
-      if (faiteLe.current !== isoDate(new Date())) synchroniser()
+      const nouveauJour = faiteLe.current !== isoDate(new Date())
+      if (nouveauJour || (aRetenter.current && essaiPermis(essayeeA.current, Date.now()))) {
+        synchroniser()
+      }
     }
     // Une tentative par retour du réseau, et seulement s'il reste quelque chose à défaire.
     const auReseau = () => {
       if (aRetenter.current || retraitsEnAttente().length || retraitEnAttente()) synchroniser()
     }
-    siNouveauJour()
-    document.addEventListener('visibilitychange', siNouveauJour)
+    auPremierPlan()
+    document.addEventListener('visibilitychange', auPremierPlan)
     window.addEventListener('online', auReseau)
     return () => {
-      document.removeEventListener('visibilitychange', siNouveauJour)
+      document.removeEventListener('visibilitychange', auPremierPlan)
       window.removeEventListener('online', auReseau)
     }
   }, [foyer, langue])

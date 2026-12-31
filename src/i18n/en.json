@@ -536,7 +536,7 @@
       "The server has neither your name nor your address: it cannot find you on request. Erasing is done from the device, with “Turn off notifications” or “Erase all my data”. Reports already made stay until they expire.",
       "Turning the delays switch off removes only the bus list: the subscription stays.",
       "Without a network at that moment, the request is sent again the next time you open the app. If it is never reopened, the bus list can stay for 60 days, and the subscription until a delivery finds it gone.",
-      "If the browser lost the subscription on its own, the app can no longer ask for the removal: the same periods apply."
+      "If the browser replaced the subscription on its own, the app registers the new one and asks for the removal of the old one when it opens. If it only lost it, the removal is only requested with “Turn off notifications” or “Erase all my data”, and only if the app has noted the identifier. Otherwise the same periods apply."
     ],
     "responsableTitre": "Who is responsible for this data",
     "responsableCorps": "A parent, privately, with no link to the municipality or the school. They run the server and have access to the whole database. For any question about your data:"
@@ -653,6 +653,7 @@
     "activer": "Turn on notifications",
     "desactiver": "Turn off notifications",
     "activees": "Notifications are on for this device.",
+    "abonnementPerdu": "This device no longer has a notification subscription: you no longer receive any notification, emergencies included. Turn notifications on again.",
     "refusees": "Notifications were blocked in your browser settings. You need to allow them again from the site settings.",
     "nonSupportees": "This browser does not support notifications.",
     "nonConfigurees": "Notifications are not set up on this site yet.",
@@ -1173,13 +1174,13 @@
     "horsLigne": "Reporting needs a network. Nothing is kept for later.",
     "echec": "The report was not accepted.",
     "sansAbonnement": "Turn notifications on again in settings to report.",
-    "miseAJour": "The list is then updated and sent again on its own if your household or the bus timetable changes. Turning the switch off removes it.",
+    "miseAJour": "The list is then updated and sent again on its own if your household or the bus timetable changes, or if the browser changes this device's subscription. Turning the switch off removes it.",
     "envoiSansAbonnement": "The list was not sent: this device no longer has a notification subscription. Turn notifications on again, then retry.",
-    "abonnementPerdu": "This device no longer has a notification subscription: delay notices stop. Turn notifications on again.",
+    "abonnementPerdu": "This device no longer has a notification subscription: you no longer receive any notification, neither emergencies nor delay notices. Turn notifications on again.",
     "public": "Anyone can see your report: the journey, the minutes and the time, without your name. You will not be able to withdraw it.",
     "desabonnementEnAttente": "The removal of a subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
     "ancienAbonnementEnAttente": "Notifications remain on. The removal of an old subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
-    "retraitImpossible": "A bus list sent with a previous subscription of this device may have stayed on the server: the browser has lost that subscription, and its removal can no longer be requested. It is erased there after 60 days without news at the latest.",
+    "retraitImpossible": "A bus list sent with a previous subscription of this device may have stayed on the server: the browser has lost that subscription, and the app could not ask for its removal. It is erased there after 60 days without news at the latest.",
     "effacementListePerdue": "A bus list sent with a previous subscription of this device may have stayed on the server. This erasure does not remove it from there: it can stay there for up to 60 days."
   },
   "retardsCommune": {

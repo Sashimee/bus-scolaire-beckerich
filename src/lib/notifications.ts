@@ -24,9 +24,34 @@ export function preferenceInitiale(): Preference {
   }
 }
 
+/** Faux si le choix n'est pas réellement lu : `preferenceInitiale` rend alors une supposition. */
+export function preferenceRangee(): boolean {
+  try {
+    return PREFERENCES.includes(localStorage.getItem(CLE_PREFERENCE) as Preference)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Essaie à la taille d'un endpoint, avec des blancs qui ne se lisent comme aucune trace,
+ * puis remet ce qui était là.
+ */
+export function traceEcrivable(longueur: number): boolean {
+  try {
+    const avant = localStorage.getItem(CLE_INSCRIT)
+    localStorage.setItem(CLE_INSCRIT, ' '.repeat(longueur))
+    if (avant === null) localStorage.removeItem(CLE_INSCRIT)
+    else localStorage.setItem(CLE_INSCRIT, avant)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function endpointInscrit(): string | undefined {
   try {
-    return localStorage.getItem(CLE_INSCRIT) || undefined
+    return localStorage.getItem(CLE_INSCRIT)?.trim() || undefined
   } catch {
     return undefined
   }
@@ -153,6 +178,14 @@ async function oublierCoteNavigateur(endpoint: string): Promise<boolean> {
   }
 }
 
+/** La demande reste notée tant que le navigateur et le serveur ne sont pas défaits tous deux. */
+export async function retirerMaintenant(endpoint: string): Promise<boolean> {
+  const oublie = await oublierCoteNavigateur(endpoint)
+  const supprime = await desabonnerServeur(endpoint)
+  if (oublie && supprime) annulerRetrait(endpoint)
+  return oublie && supprime
+}
+
 /**
  * Rejoue les désabonnements en attente. Seul un abonnement dont l'endpoint est en attente
  * est résilié : une réactivation réussie a annulé le sien.
@@ -166,10 +199,7 @@ export function rejouerRetraits(): Promise<boolean> {
     for (const endpoint of enAttente) {
       // Relu à chaque tour : une réactivation peut l'avoir annulé entre-temps.
       if (!retraitsEnAttente().includes(endpoint)) continue
-      const oublie = await oublierCoteNavigateur(endpoint)
-      const supprime = await desabonnerServeur(endpoint)
-      if (oublie && supprime) annulerRetrait(endpoint)
-      else tout = false
+      if (!(await retirerMaintenant(endpoint))) tout = false
     }
     return tout
   })
@@ -202,20 +232,26 @@ export async function resilier(
 }
 
 /**
- * Résilie l'abonnement push de cet appareil, s'il y en a un.
+ * Résilie l'abonnement push de cet appareil, et retire les lignes connues. C'est un geste
+ * du parent : sans abonnement dans le navigateur, les endpoints notés sont retirés quand même.
  *
  * `getRegistration` et non `ready` : `ready` ne se résout jamais sans service worker,
  * et l'effacement qui l'attendrait ne rechargerait jamais la page.
  *
- * `connus` : les endpoints inscrits avant l'effacement. Différents de l'actuel, ce sont
- * ceux que le navigateur a remplacés.
+ * `connus` : les endpoints inscrits avant l'effacement.
  */
 export async function resilierAbonnementAppareil(connus: string[] = []): Promise<void> {
-  if (!('serviceWorker' in navigator)) return
-  const sw = await navigator.serviceWorker.getRegistration()
-  const abonnement = await sw?.pushManager.getSubscription()
-  if (!abonnement) return
-  const remplaces = connus.filter((e) => e !== abonnement.endpoint)
-  if (remplaces.length) demanderRetraits(remplaces)
-  await resilier(abonnement)
+  // Noté avant d'interroger le navigateur, qui peut ne jamais répondre.
+  if (connus.length) demanderRetraits(connus)
+  let abonnement: PushSubscription | null | undefined
+  try {
+    if ('serviceWorker' in navigator) {
+      const sw = await navigator.serviceWorker.getRegistration()
+      abonnement = await sw?.pushManager?.getSubscription()
+    }
+  } catch (erreur) {
+    console.error('Abonnement aux notifications illisible', erreur)
+  }
+  if (abonnement) return resilier(abonnement)
+  for (const endpoint of new Set(connus)) await enFile(() => retirerMaintenant(endpoint))
 }
