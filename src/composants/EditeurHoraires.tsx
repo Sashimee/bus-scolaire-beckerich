@@ -351,8 +351,8 @@ function Saisie({
       )}
 
       <div className="champ">
-        <label htmlFor="ligne">{t('commune.ligne')}</label>
-        <select id="ligne" value={ligneId} onChange={(e) => setLigneId(e.target.value)}>
+        <label htmlFor="horaires-ligne">{t('commune.ligne')}</label>
+        <select id="horaires-ligne" value={ligneId} onChange={(e) => setLigneId(e.target.value)}>
           {plan.lignes.map((l) => (
             <option key={l.id} value={l.id}>
               {l.nom}

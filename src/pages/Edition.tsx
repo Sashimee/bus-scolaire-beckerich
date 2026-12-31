@@ -29,6 +29,7 @@ import { publierTraductions } from '../lib/edition'
 export function Edition() {
   const { t, surcouche } = useT()
   const [session] = useState(chargerSession)
+  const [creditsModifies, setCreditsModifies] = useState(false)
 
   if (!comptesConfigures()) {
     return (
@@ -59,6 +60,7 @@ export function Edition() {
       cle: 'perturbations',
       libelle: t('comptes.capacite.perturbations'),
       contenu: <EditeurPerturbations session={session} />,
+      garder: true,
     })
     onglets.push({
       cle: 'retards',
@@ -71,12 +73,14 @@ export function Edition() {
       cle: 'horaires',
       libelle: t('comptes.capacite.horaires'),
       contenu: <EditeurHoraires session={session} />,
+      garder: true,
     })
   }
   if (session.capacites.includes('traductions')) {
     onglets.push({
       cle: 'traductions',
       libelle: t('comptes.capacite.traductions'),
+      garder: true,
       contenu: (
         <EditeurTraductions
           surcouche={surcouche}
@@ -89,8 +93,12 @@ export function Edition() {
     onglets.push({
       cle: 'credits',
       libelle: t('comptes.capacite.credits'),
+      // La publication des crédits écrase sans contrôle de version : une liste intacte se
+      // relit au retour, au lieu de garder un état dépassé.
+      garder: creditsModifies,
       contenu: (
         <EditeurCredits
+          onModifie={setCreditsModifies}
           charger={lireCreditsEnLigne}
           publier={(credits) => publierCredits(session, credits)}
         />
@@ -102,6 +110,7 @@ export function Edition() {
       cle: 'arrets',
       libelle: t('comptes.capacite.arrets'),
       contenu: <EditeurArrets session={session} />,
+      garder: true,
     })
   }
   // Le journal est ouvert à TOUTE session, sans capacité — voir qui a publié quoi (et ce
