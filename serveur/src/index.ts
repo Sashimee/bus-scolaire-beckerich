@@ -133,7 +133,8 @@ async function demarrer(): Promise<void> {
     arreterPlanificateur()
     await arreterProprement({
       fermerServeur: () => new Promise((resolve) => serveur.close(() => resolve())),
-      viderEnvois: attendreEnvoisRetards,
+      viderEnvois: () =>
+        attendreEnvoisRetards(() => console.log('arrêt : envois en cours, attente.')),
       fermerBase,
     })
     process.exit(0)

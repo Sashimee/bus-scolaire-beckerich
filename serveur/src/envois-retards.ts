@@ -104,7 +104,8 @@ export function enArrierePlan(service: string, travail: () => Promise<void>): vo
   travaux.add(suivi)
 }
 
-export async function attendreEnvoisRetards(): Promise<void> {
+export async function attendreEnvoisRetards(annoncer?: () => void): Promise<void> {
+  if (travaux.size || files.size) annoncer?.()
   // En boucle : un travail terminé peut avoir mis un envoi en file.
   while (travaux.size || files.size) await Promise.all([...travaux, ...files.values()])
 }
