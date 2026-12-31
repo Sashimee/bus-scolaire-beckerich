@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useT } from '../i18n'
 import { URL_API, notificationsConfigurees } from '../config'
 import {
@@ -17,6 +17,7 @@ import {
   inscrire,
   etatRetrait,
   retardsActifs,
+  suivreConsentement,
 } from '../lib/retards-appareil'
 import { useFoyer } from '../etat'
 import { RetardsConsentement } from './RetardsConsentement'
@@ -81,6 +82,7 @@ export function Notifications() {
   const [essai, setEssai] = useState<'envoye' | 'trop-frequent' | 'echec' | null>(null)
   const [cleServeur, setCleServeur] = useState('')
   const [disparu, setDisparu] = useState(false)
+  const retards = useSyncExternalStore(suivreConsentement, retardsActifs)
 
   useEffect(() => {
     if (!notificationsConfigurees()) return setEtat('non-configure')
@@ -255,7 +257,7 @@ export function Notifications() {
       )}
       {etat === 'erreur' && <div className="encart encart--alerte">{t('notifications.erreur')}</div>}
       {/* Retards allumés, leur interrupteur le dit déjà. */}
-      {etat === 'proposable' && disparu && !retardsActifs() && (
+      {etat === 'proposable' && disparu && !retards && (
         <div className="encart encart--attention" role="status">
           {t('notifications.abonnementPerdu')}
         </div>
