@@ -111,7 +111,8 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - **#137 corrigée** (branche `fix/137-corps-illisible`, PR vers `dev`) : corps trop gros 413,
   illisible 400 ; un corps refusé n'efface plus les crédits ; `%` dans un courriel.
   Côté client, ces refus restent « La publication a échoué. Réessayez ».
-- **Next** : banc navigateur de `/edition` et du message de #135, Schoulbus #62 (boucle
+- **#139, #140** (branche `fix/139-finitions-edition`, rendu non vu). Banc du 2026-12-31 PASS sur 39170bb : #135, `/edition` avec vrai 429, 360 px, #136 ; push et permission simulés.
+- **Next** : Schoulbus #62 (boucle
   en pause, attend Alex), #63 (T26, à publier avec T25), #69 point 2 (avec R82). T25 (#36) attend Alex, T30 (#37) attend T25.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.

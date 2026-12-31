@@ -893,6 +893,7 @@
       "capaciteRefusee": "Dir hutt net méi d'Recht, dëst ze verëffentlechen.",
       "conflit": "Iergendeen huet an der Tëschenzäit publizéiert. Luet d'Säit nei a fänkt nach eng Kéier un.",
       "reseau": "De Server ass net erreechbar. Kuckt Är Verbindung no.",
+      "corpsTropGros": "D'Verëffentlechung ass feelgeschloen: d'Sendung ass ze grouss.",
       "inconnu": "D'Verëffentlechung ass feelgeschloen. Probéiert gläich nach eng Kéier.",
       "nonActivee": "Dëse Beräich ass um Server nach net aktivéiert. Sot der Persoun Bescheed, déi d'Applikatioun bedreit: hir feelt e Konfiguratiounsschlëssel.",
       "exception": "Um Server ass e Feeler geschitt. Mellt e mat dem Detail hei ënnen."
@@ -1104,6 +1105,7 @@
       "auto-verrouillage-refuse": "Dir kënnt Iech d’Konteverwaltung net selwer ewechhuelen an Iech net selwer desaktivéieren.",
       "charge-invalide": "E puer Informatioune sinn onvollstänneg oder ongülteg.",
       "reseau": "De Server ass net erreechbar. Kuckt Är Verbindung.",
+      "corps-trop-gros": "D'Verëffentlechung ass feelgeschloen: d'Sendung ass ze grouss.",
       "inconnu": "E Feeler ass geschitt."
     }
   },

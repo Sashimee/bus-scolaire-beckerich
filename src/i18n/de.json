@@ -893,6 +893,7 @@
       "capaciteRefusee": "Sie haben keine Berechtigung mehr, dies zu veröffentlichen.",
       "conflit": "Jemand hat zwischenzeitlich veröffentlicht. Seite neu laden und noch einmal versuchen.",
       "reseau": "Der Server ist nicht erreichbar. Bitte Verbindung prüfen.",
+      "corpsTropGros": "Die Veröffentlichung ist fehlgeschlagen: Die Sendung ist zu groß.",
       "inconnu": "Die Veröffentlichung ist fehlgeschlagen. Bitte gleich noch einmal versuchen.",
       "nonActivee": "Dieser Bereich ist auf dem Server noch nicht aktiviert. Sagen Sie der Person Bescheid, die die Anwendung betreut: ihr fehlt ein Konfigurationsschlüssel.",
       "exception": "Auf dem Server ist ein Fehler aufgetreten. Melden Sie ihn mit dem Detail unten."
@@ -1104,6 +1105,7 @@
       "auto-verrouillage-refuse": "Sie können sich die Kontenverwaltung nicht selbst entziehen und sich nicht selbst deaktivieren.",
       "charge-invalide": "Einige Angaben sind unvollständig oder ungültig.",
       "reseau": "Server nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+      "corps-trop-gros": "Die Veröffentlichung ist fehlgeschlagen: Die Sendung ist zu groß.",
       "inconnu": "Ein Fehler ist aufgetreten."
     }
   },

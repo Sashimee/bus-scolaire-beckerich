@@ -276,6 +276,73 @@ describe('plafond de publication', () => {
     expect(alerte()).toBe(fr.commune.erreur.tropDePublicationsSansDuree)
   })
 
+  const trouverTropGros = () => {
+    expect(alerte()).toContain(fr.commune.erreur.corpsTropGros)
+    expect(panneau().textContent).not.toContain('corps-trop-gros')
+    expect(within(panneau()).getByRole('alert').querySelector('code')).toBeNull()
+  }
+
+  describe('envoi trop volumineux (413)', () => {
+    beforeEach(() => {
+      refus = { statut: 413, corps: { erreur: 'corps-trop-gros' } }
+    })
+
+    it('perturbations : publication', async () => {
+      await monter(onglet.perturbations)
+      await redigerPerturbation('Bus en panne')
+      await cliquer(fr.commune.publier)
+      trouverTropGros()
+    })
+
+    it('perturbations : retrait', async () => {
+      await monter(onglet.perturbations)
+      await cliquer(fr.commune.retirer)
+      trouverTropGros()
+    })
+
+    it('horaires', async () => {
+      await monter(onglet.horaires)
+      fireEvent.change(panneau().querySelector('input[type="time"]')!, { target: { value: '03:33' } })
+      await cliquer(fr.commune.publierPlan)
+      trouverTropGros()
+    })
+
+    it('traductions', async () => {
+      await monter(onglet.traductions)
+      fireEvent.change(within(panneau()).getByLabelText(fr.traductions.recherche), {
+        target: { value: 'assistant.terminer' },
+      })
+      const repli = panneau().querySelector('details')!
+      act(() => {
+        repli.open = true
+        repli.dispatchEvent(new Event('toggle'))
+      })
+      fireEvent.change(document.getElementById('assistant.terminer')!, {
+        target: { value: 'Erledigt' },
+      })
+      await cliquer(fr.traductions.publier)
+      trouverTropGros()
+    })
+
+    it('crédits', async () => {
+      await monter(onglet.credits)
+      await cliquer(fr.credits.ajouter)
+      fireEvent.change(within(panneau()).getByRole('textbox', { name: fr.credits.nom }), {
+        target: { value: 'Nouvelle' },
+      })
+      await cliquer(fr.credits.publier)
+      trouverTropGros()
+    })
+
+    it('arrêts : publication, même sans corps lisible', async () => {
+      await monter(onglet.arrets)
+      await deplacerUnArret()
+      refus = { statut: 413, corps: {} }
+      await cliquer(fr.adminArrets.temporaire)
+      trouverTropGros()
+    })
+  })
+
   it.each([
     ['charge-invalide', 400, fr.commune.erreur.inconnu],
     ['arret-invalide', 400, fr.commune.erreur.inconnu],

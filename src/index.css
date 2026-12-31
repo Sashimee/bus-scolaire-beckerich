@@ -536,7 +536,8 @@
     z-index: 20;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    /* Une case à la mesure de son libellé : à parts égales, un mot long se coupait. */
+    grid-auto-columns: auto;
     background: var(--rail);
     backdrop-filter: var(--flou-rail);
     -webkit-backdrop-filter: var(--flou-rail);
@@ -554,7 +555,10 @@
     justify-content: center;
     gap: var(--espace-1);
     min-block-size: var(--rail-hauteur);
+    min-inline-size: var(--cible);
     padding-block: var(--espace-1);
+    padding-inline: var(--espace-1);
+    overflow-wrap: normal;
     color: var(--encre-douce);
     text-decoration: none;
     font-size: var(--texte-xs);
