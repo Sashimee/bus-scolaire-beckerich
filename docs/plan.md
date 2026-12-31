@@ -4145,8 +4145,8 @@ Relevé par la passe de vérification des langues (textes repris après elle, no
 
 Réserves :
 
-- Aucun remplacement réel dans un navigateur, ni deux onglets réels (deux instances du
-  module en test). La relecture puis l'écriture ne sont pas atomiques entre onglets.
+- Aucun remplacement fait par un vrai navigateur (T24 l'a simulé sous Chromium), et un seul
+  ordre d'arrivée joué entre deux vrais onglets. La relecture puis l'écriture ne sont pas atomiques entre onglets.
 - Désactivé puis réactivé ailleurs pendant un envoi : la ligne de l'ancien endpoint que
   l'envoi a recréée reste jusqu'à ce qu'un envoi du serveur la trouve morte, et sa liste se
   périme à 60 jours.
@@ -4337,6 +4337,28 @@ Ce qui n'a pas pu être vérifié, ou reste à faire :
 - **L'écran n'a été vu ni dans un navigateur ni sous Safari** : seuls les tests de rendu
   (jsdom) couvrent l'avis aux familles et les heures hors limites.
 - **Rien n'a été vu dans un navigateur** : banc en T14.
+
+## Banc T24 des retards signalés (#35)
+
+Fait le 2026-12-31 sur 56d3984, sous Chromium, avec un faux distributeur local. Signalement
+de A reçu par B, rien chez C ; plafonds par appareil et par adresse ; neuf foyers passés de
+211abcc à ce `dev`, `foyer` identique à l'octet près ; suites de #127 ; aucune adresse,
+coordonnée, prénom ni cycle dans les requêtes, le journal du serveur ou la base. Un défaut
+mineur, corrigé après le banc et vérifié par test seulement : le message d'abonnement perdu
+manquait quand on éteignait l'interrupteur des retards.
+
+Ce que le banc ne prouve pas :
+
+- **Aucun vrai service de push** (Google, Apple, Mozilla) : ni l'acceptation, ni la
+  livraison, ni les délais, ni la réception application fermée ou téléphone en veille.
+  L'essai réel sur un abonnement de test reste à faire en T25.
+- `subscribe`, `getSubscription` et la permission étaient simulés ; le retour au premier
+  plan est déclenché par script.
+- Rien sur Safari, iOS, Firefox ni un vrai téléphone.
+- Un seul des neuf foyers était abonné aux notifications avant la mise à jour.
+- **Une ligne recréée repart de zéro pour la règle des 24 heures** : après un abonnement
+  remplacé ou perdu, les signalements de ce parent ne préviennent personne pendant un jour
+  sans confirmation. L'écran dit que cela peut arriver, pas pourquoi.
 
 ## Publications concurrentes des horaires (#65)
 

@@ -97,17 +97,18 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   **encore présent en production** ; issues ouvertes jusqu'à T25). Un abonnement push
   remplacé ou perdu est réinscrit ou signalé à l'ouverture ; renvoi après 7 jours. Portes
   PASS : gardien-vie-privee (88fdfea), gardien-donnees-familles (752b901) ; dernière
-  retouche c5a52f2 (clé d'essai) non relue par elles. Application 1074/1074. Jamais essayé
-  dans un navigateur : à couvrir par T24.
-- **Next** : T24 (#35, deux navigateurs, plus les parcours de #127), #125, #110, #118 à
-  #122, #69 point 2 (avec R82), T30 (#37), Schoulbus #62.
+  retouche c5a52f2 (clé d'essai) non relue par elles. Application 1074/1074.
+- **T24 (#35) faite le 2026-12-31 sur 56d3984** : PASS, un défaut mineur corrigé par la PR
+  de cette note. Chromium et faux distributeur : aucun vrai service de push éprouvé.
+- **Next** : Schoulbus #62 et préparation de #63 (T26, à publier avec T25), #125, #110,
+  #118 à #122, #69 point 2 (avec R82). T25 (#36) attend Alex, T30 (#37) attend T25.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 211abcc, `dev` = 402149b puis cette note. Retour arrière : images `sha-672ca25`.
-  Issues ouvertes : #23, #35 à #37, #69, #102, #110, #114, #118 à #125.
+- `main` = 211abcc, `dev` = 56d3984 puis la PR de cette note. Retour arrière : images `sha-672ca25`.
+  Issues ouvertes : #23, #36, #37, #69, #102, #110, #114, #118 à #125.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :

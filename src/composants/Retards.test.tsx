@@ -434,6 +434,16 @@ describe('inscription que le serveur n’a pas acceptée', () => {
     expect(perdu()).toBeNull()
   })
 
+  it('le dit à son tour dès que l’interrupteur des retards s’éteint', async () => {
+    dejaAccepte()
+    localStorage.setItem('bus-beckerich.retards-actif', 'true')
+    await ouvrir()
+    await screen.findByText(fr.retards.abonnementPerdu)
+    fireEvent.click(screen.getByRole('checkbox'))
+    await waitFor(() => expect(perdu()).toBeTruthy())
+    expect(screen.queryByText(fr.retards.abonnementPerdu)).toBeNull()
+  })
+
   it('un abonnement déjà connu reste actif après un échec passager', async () => {
     await ouvrir()
     courant = abonnement([2, 2])
