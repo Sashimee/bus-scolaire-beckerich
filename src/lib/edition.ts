@@ -12,7 +12,7 @@
  * refus du serveur en motifs affichables.
  */
 import { URL_API } from '../config'
-import { oublierSession, type SessionCompte } from './comptes'
+import { ErreurCompte, oublierSession, type SessionCompte } from './comptes'
 import type { Modifications, Surcouche } from './traductions'
 import type { Perturbation } from './urgences'
 import { validerPlan } from './validation'
@@ -48,6 +48,8 @@ export type MotifEdition =
   | 'horaires-modifies'
   /** Le plan en ligne ne passe pas la validation : l'éditeur ne peut pas l'ouvrir. */
   | 'plan-publie-invalide'
+  /** Plafond de publication du compte atteint ; `detail` porte les minutes à attendre. */
+  | 'trop-de-publications'
   | 'reseau'
   | 'inconnu'
 
@@ -70,6 +72,31 @@ export function cleErreur(motif: MotifEdition): string {
     default:
       return 'inconnu'
   }
+}
+
+export interface Phrase {
+  cle: string
+  params?: Record<string, number>
+}
+
+/**
+ * Ce qu'on dit à l'agent d'un refus, qu'il vienne de ce client ou de `lib/comptes` : les
+ * crédits et les corrections d'arrêts passent par ce dernier.
+ */
+export function phraseRefus(erreur: unknown): Phrase {
+  const { motif, detail } =
+    erreur instanceof ErreurEdition || erreur instanceof ErreurCompte
+      ? erreur
+      : {
+          motif: erreur instanceof Error && erreur.message === 'conflit' ? 'conflit' : 'inconnu',
+          detail: undefined,
+        }
+  if (motif === 'trop-de-publications') {
+    return typeof detail === 'number' && Number.isFinite(detail) && detail > 0
+      ? { cle: 'commune.erreur.tropDePublications', params: { minutes: Math.ceil(detail) } }
+      : { cle: 'commune.erreur.tropDePublicationsSansDuree' }
+  }
+  return { cle: `commune.erreur.${cleErreur(motif === 'non-configure' ? 'non-activee' : (motif as MotifEdition))}` }
 }
 
 /** Détail d'un `plan-different-publie` : les dates de début (AAAA-MM-JJ) des deux plans. */
@@ -142,6 +169,9 @@ export async function appeler<T>(
       publieDepuis: String(donnees.publieDepuis ?? ''),
       recu: String(donnees.recu ?? ''),
     } satisfies PlanAutrePeriode)
+  }
+  if (motif === 'trop-de-publications') {
+    throw new ErreurEdition('trop-de-publications', donnees.minutes)
   }
   if (motif === 'horaires-modifies') throw new ErreurEdition('horaires-modifies')
   if (reponse.status === 409) throw new ErreurEdition('conflit')

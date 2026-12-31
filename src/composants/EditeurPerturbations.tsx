@@ -9,8 +9,9 @@ import { arrets } from '../lib/donnees'
 import { usePlanDuJour } from '../horloge'
 import { nomArret } from '../lib/affichage'
 import {
-  cleErreur,
+  phraseRefus,
   ErreurEdition,
+  type Phrase,
   publierPerturbation,
   retirerPerturbation,
   type MotifEdition,
@@ -68,10 +69,13 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
   const [rappels, setRappels] = useState(3)
   const [message, setMessage] = useState('')
   const [occupe, setOccupe] = useState(false)
-  const [motif, setMotif] = useState<MotifEdition | null>(null)
+  const [refus, setRefus] = useState<{ motif: MotifEdition; phrase: Phrase } | null>(null)
   // Ce que le serveur dit de sa propre panne. Sans lui, une erreur reste indiagnosticable.
   const [detail, setDetail] = useState<string | null>(null)
   const [publiee, setPubliee] = useState(false)
+  // Le refus d'un retrait se dit sous la liste : celui de la publication n'est visible
+  // qu'à la dernière étape de l'assistant.
+  const [refusRetrait, setRefusRetrait] = useState<Phrase | null>(null)
 
   // Une saisie en cours ne doit pas disparaître sous un rechargement automatique.
   useBlocageRechargement(message.trim().length > 0 && !publiee, 'commune-alerte')
@@ -110,14 +114,17 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
 
   const publier = async () => {
     setOccupe(true)
-    setMotif(null)
+    setRefus(null)
     try {
       await publierPerturbation(session, brouillon())
       setPubliee(true)
       rafraichir()
     } catch (erreur) {
-      setMotif(erreur instanceof ErreurEdition ? erreur.motif : 'inconnu')
-      setDetail(erreur instanceof ErreurEdition && erreur.detail ? String(erreur.detail) : null)
+      const motif = erreur instanceof ErreurEdition ? erreur.motif : 'inconnu'
+      setRefus({ motif, phrase: phraseRefus(erreur) })
+      // Les minutes d'attente sont déjà dans la phrase.
+      const brut = erreur instanceof ErreurEdition && motif !== 'trop-de-publications' && erreur.detail
+      setDetail(brut ? String(brut) : null)
     } finally {
       setOccupe(false)
     }
@@ -126,12 +133,12 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
   const retirer = async (id: string) => {
     if (!confirm(t('commune.retirerConfirmation'))) return
     setOccupe(true)
+    setRefusRetrait(null)
     try {
       await retirerPerturbation(session, id)
       rafraichir()
     } catch (erreur) {
-      setMotif(erreur instanceof ErreurEdition ? erreur.motif : 'inconnu')
-      setDetail(erreur instanceof ErreurEdition && erreur.detail ? String(erreur.detail) : null)
+      setRefusRetrait(phraseRefus(erreur))
     } finally {
       setOccupe(false)
     }
@@ -378,9 +385,9 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
           </div>
           <p className="champ__aide">{t('commune.delai')}</p>
           {publiee && <div className="encart encart--info">{t('commune.publiee')}</div>}
-          {motif && (
+          {refus && (
             <div className="encart encart--alerte" role="alert">
-              {t(`commune.erreur.${cleErreur(motif)}`)}
+              {t(refus.phrase.cle, refus.phrase.params)}
               {detail && (
                 <p className="champ__aide">
                   <code>{detail}</code>
@@ -391,7 +398,7 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
                   session vient d'être effacée, et le brouillon en cours ne survivrait
                   pas à une navigation à l'aveugle dans le menu.
               */}
-              {motif === 'session-expiree' && (
+              {refus.motif === 'session-expiree' && (
                 <Link to="/connexion" className="bouton">
                   {t('comptes.allerConnexion')}
                 </Link>
@@ -432,6 +439,16 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
         </h3>
         {urgences.perturbations.length === 0 && (
           <p className="champ__aide">{t('commune.aucune')}</p>
+        )}
+        {refusRetrait && (
+          <div className="encart encart--alerte" role="alert">
+            {t(refusRetrait.cle, refusRetrait.params)}
+            {refusRetrait.cle === 'commune.erreur.sessionExpiree' && (
+              <Link to="/connexion" className="bouton">
+                {t('comptes.allerConnexion')}
+              </Link>
+            )}
+          </div>
         )}
         {urgences.perturbations.map((p) => (
           <div className="carte pile pile--serre" key={p.id}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { phraseRefus, type Phrase } from '../lib/edition'
 import { LANGUES, NOMS_LANGUES, useT, type Langue } from '../i18n'
 import { lienSur, relireCredits, type Credit, type Credits } from '../lib/credits'
 import type { CreditsEnLigne } from '../lib/comptes'
@@ -137,7 +138,7 @@ export function EditeurCredits({
   const [brouillon, setBrouillon] = useState<Credits | null>(null)
   const [langue, setLangue] = useState<Langue>('de')
   const [occupe, setOccupe] = useState(false)
-  const [erreur, setErreur] = useState<'conflit' | 'autre' | null>(null)
+  const [erreur, setErreur] = useState<Phrase | null>(null)
   const [publiee, setPubliee] = useState(false)
 
   // On part de ce qui est dans le dépôt, pas de ce qui était dans la dernière
@@ -150,7 +151,7 @@ export function EditeurCredits({
         setEnLigne(x)
         setBrouillon(x.credits)
       })
-      .catch(() => !annule && setErreur('autre'))
+      .catch((e: unknown) => !annule && setErreur(phraseRefus(e)))
     return () => {
       annule = true
     }
@@ -199,7 +200,9 @@ export function EditeurCredits({
       setBrouillon(suite.credits)
       setPubliee(true)
     } catch (e) {
-      setErreur(e instanceof Error && e.message === 'conflit' ? 'conflit' : 'autre')
+      const phrase = phraseRefus(e)
+      // « Conflit » a ici sa propre formulation.
+      setErreur(phrase.cle === 'commune.erreur.conflit' ? { cle: 'credits.conflit' } : phrase)
     } finally {
       setOccupe(false)
     }
@@ -270,11 +273,10 @@ export function EditeurCredits({
         {sansNom > 0 && (
           <div className="encart encart--attention">{t('credits.sansNom', { nombre: sansNom })}</div>
         )}
-        {erreur === 'conflit' && (
-          <div className="encart encart--alerte">{t('credits.conflit')}</div>
-        )}
-        {erreur === 'autre' && (
-          <div className="encart encart--alerte">{t('commune.erreur.inconnu')}</div>
+        {erreur && (
+          <div className="encart encart--alerte" role="alert">
+            {t(erreur.cle, erreur.params)}
+          </div>
         )}
         {publiee && <p>✓ {t('credits.publiee')}</p>}
 

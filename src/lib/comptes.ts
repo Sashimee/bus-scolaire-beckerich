@@ -89,6 +89,7 @@ export type MotifCompte =
   | 'identifiants-invalides'
   | 'courriel-non-verifie'
   | 'trop-de-tentatives'
+  | 'trop-de-publications'
   | 'session-expiree'
   | 'capacite-refusee'
   | 'non-configure'
@@ -117,6 +118,7 @@ const MOTIFS: Record<string, MotifCompte> = {
   'identifiants-invalides': 'identifiants-invalides',
   'courriel-non-verifie': 'courriel-non-verifie',
   'trop-de-tentatives': 'trop-de-tentatives',
+  'trop-de-publications': 'trop-de-publications',
   'session-expiree': 'session-expiree',
   'capacite-refusee': 'capacite-refusee',
   'comptes-non-configures': 'non-configure',
@@ -152,7 +154,8 @@ async function appeler<T>(
 
   const brut = String(donnees.erreur ?? '')
   const motif = MOTIFS[brut] ?? 'inconnu'
-  throw new ErreurCompte(motif, motif === 'trop-de-tentatives' ? donnees.minutes : donnees)
+  const attente = motif === 'trop-de-tentatives' || motif === 'trop-de-publications'
+  throw new ErreurCompte(motif, attente ? donnees.minutes : donnees)
 }
 
 export interface Compte {

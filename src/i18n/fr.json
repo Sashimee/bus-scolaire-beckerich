@@ -885,6 +885,8 @@
       "codeInconnu": "Ce code n'est pas reconnu. Vérifiez-le, ou demandez-en un nouveau.",
       "tropDeTentatives": "Trop de tentatives. Réessayez dans {minutes} minutes.",
       "sessionExpiree": "Votre session a expiré. Reconnectez-vous.",
+      "tropDePublications": "Trop de publications. Réessayez dans {minutes} minutes. Votre saisie est conservée.",
+      "tropDePublicationsSansDuree": "Trop de publications. Réessayez dans quelques minutes. Votre saisie est conservée.",
       "capaciteRefusee": "Vous n'avez plus le droit de publier ceci.",
       "conflit": "Quelqu'un a publié entre-temps. Rechargez la page et recommencez.",
       "reseau": "Impossible de joindre le serveur. Vérifiez votre connexion.",

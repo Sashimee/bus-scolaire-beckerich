@@ -885,6 +885,8 @@
       "codeInconnu": "Dieser Code wird nicht erkannt. Bitte prüfen oder einen neuen anfordern.",
       "tropDeTentatives": "Zu viele Versuche. Bitte in {minutes} Minuten erneut versuchen.",
       "sessionExpiree": "Ihre Sitzung ist abgelaufen. Bitte erneut anmelden.",
+      "tropDePublications": "Zu viele Veröffentlichungen. Bitte in {minutes} Minuten erneut versuchen. Ihre Eingabe bleibt erhalten.",
+      "tropDePublicationsSansDuree": "Zu viele Veröffentlichungen. Bitte in ein paar Minuten erneut versuchen. Ihre Eingabe bleibt erhalten.",
       "capaciteRefusee": "Sie haben keine Berechtigung mehr, dies zu veröffentlichen.",
       "conflit": "Jemand hat zwischenzeitlich veröffentlicht. Seite neu laden und noch einmal versuchen.",
       "reseau": "Der Server ist nicht erreichbar. Bitte Verbindung prüfen.",

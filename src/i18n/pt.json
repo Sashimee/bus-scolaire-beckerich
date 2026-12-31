@@ -885,6 +885,8 @@
       "codeInconnu": "Este código não é reconhecido. Verifique-o ou peça um novo.",
       "tropDeTentatives": "Demasiadas tentativas. Tente novamente dentro de {minutes} minutos.",
       "sessionExpiree": "A sua sessão expirou. Volte a iniciar sessão.",
+      "tropDePublications": "Demasiadas publicações. Tente novamente dentro de {minutes} minutos. O que escreveu é mantido.",
+      "tropDePublicationsSansDuree": "Demasiadas publicações. Tente novamente dentro de alguns minutos. O que escreveu é mantido.",
       "capaciteRefusee": "Já não tem permissão para publicar isto.",
       "conflit": "Alguém publicou entretanto. Recarregue a página e recomece.",
       "reseau": "Não foi possível contactar o servidor. Verifique a sua ligação.",

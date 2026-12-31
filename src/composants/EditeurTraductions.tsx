@@ -8,7 +8,7 @@ import {
   type Modifications,
   type Surcouche,
 } from '../lib/traductions'
-import { cleErreur, ErreurEdition } from '../lib/edition'
+import { ErreurEdition, phraseRefus, type Phrase } from '../lib/edition'
 import { useBlocageRechargement } from '../rechargement-contexte'
 
 /**
@@ -39,6 +39,12 @@ const SECTIONS: { nom: string; cles: string[] }[] = Object.entries(
 
 const TOTAL_CLES = SECTIONS.reduce((n, s) => n + s.cles.length, 0)
 
+interface Refus extends Phrase {
+  detail?: string
+  /** La phrase se suffit : pas de rappel en plus sur le brouillon. */
+  complete?: boolean
+}
+
 /**
  * Traduit un échec de publication en clé de message.
  *
@@ -47,14 +53,14 @@ const TOTAL_CLES = SECTIONS.reduce((n, s) => n + s.cles.length, 0)
  * lettres. Devant un échec, il doit savoir ce qui s'est passé et si son travail est
  * perdu — ici, il ne l'est jamais, le brouillon reste en mémoire.
  */
-function motifAffichable(e: unknown): { cle: string; detail?: string } {
-  if (e instanceof ErreurEdition) {
-    return { cle: cleErreur(e.motif), detail: e.detail ? String(e.detail) : undefined }
+function motifAffichable(e: unknown): Refus {
+  const phrase = phraseRefus(e)
+  if (!(e instanceof ErreurEdition)) {
+    return { ...phrase, detail: e instanceof Error ? e.message : String(e) }
   }
-  // `/admin` passe par l'API GitHub, qui lève des `Error` ordinaires.
-  if (e instanceof Error && e.message === 'conflit') return { cle: 'conflit' }
-  if (e instanceof Error) return { cle: 'inconnu', detail: e.message }
-  return { cle: 'inconnu' }
+  // La phrase du plafond dit déjà les minutes, et que la saisie est gardée.
+  if (e.motif === 'trop-de-publications') return { ...phrase, complete: true }
+  return { ...phrase, detail: e.detail ? String(e.detail) : undefined }
 }
 
 type Brouillon = Record<string, string | string[]>
@@ -100,7 +106,7 @@ export function EditeurTraductions({ surcouche, publier }: Props) {
    */
   const [brouillons, setBrouillons] = useState<Partial<Record<Langue, Brouillon>>>({})
   const [occupe, setOccupe] = useState(false)
-  const [erreur, setErreur] = useState<{ cle: string; detail?: string } | null>(null)
+  const [erreur, setErreur] = useState<Refus | null>(null)
   const [publiee, setPubliee] = useState(false)
 
   // Le `?? {}` créait un objet neuf à chaque rendu, ce qui rejouait le `useMemo` des
@@ -388,9 +394,9 @@ export function EditeurTraductions({ surcouche, publier }: Props) {
         )}
         {erreur && (
           <div className="encart encart--alerte" role="alert">
-            <div className="encart__titre">{t(`commune.erreur.${erreur.cle}`)}</div>
+            <div className="encart__titre">{t(erreur.cle, erreur.params)}</div>
             {/* Le point qui compte : rien n'est perdu tant que l'onglet reste ouvert. */}
-            <p>{t('traductions.brouillonConserve')}</p>
+            {!erreur.complete && <p>{t('traductions.brouillonConserve')}</p>}
             {erreur.detail && <p className="champ__aide"><code>{erreur.detail}</code></p>}
           </div>
         )}
