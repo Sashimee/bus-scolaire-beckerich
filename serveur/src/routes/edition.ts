@@ -23,6 +23,7 @@ import { validerPlan } from '../../../src/lib/validation.ts'
 import { appliquerModifications, relireSurcouche } from '../../../src/lib/traductions.ts'
 import { corpsJson } from '../http.ts'
 import { exigerCapacite, exigerSession } from './comptes.ts'
+import type { Capacite } from '../comptes/capacites.ts'
 import { VERSION_PLAN_EMBARQUE } from './publiques.ts'
 import {
   ecrireDocument,
@@ -36,6 +37,7 @@ import {
 import { base, type Sql } from '../stockage/client.ts'
 import { envoyerATous } from '../envois.ts'
 import { journaliser, lireJournal } from '../stockage/journal.ts'
+import { FENETRE_DEBIT_S, publicationBloquee } from '../stockage/debit.ts'
 import { lireMesures } from '../stockage/mesure.ts'
 import { resume as resumeAbonnements, tranchesParBus } from '../stockage/abonnements.ts'
 import { busConnus } from '../service-retard.ts'
@@ -44,6 +46,17 @@ import { LANGUES, perturbationPropre, validerPerturbation } from '../validation-
 
 const TAILLE_CORPS_MAX = 64 * 1024
 const TAILLE_PLAN_MAX = 512 * 1024
+
+/** La capacité, puis le plafond du compte : un refus n'écrit et n'envoie rien. */
+async function exigerPublication(c: Context, capacite: Capacite) {
+  const r = await exigerCapacite(c, capacite)
+  if ('refus' in r) return r
+  if (await publicationBloquee(r.compte.courriel)) {
+    const minutes = Math.ceil(FENETRE_DEBIT_S / 60)
+    return { refus: c.json({ erreur: 'trop-de-publications', minutes }, 429) }
+  }
+  return r
+}
 
 /**
  * Une publication et sa ligne de journal ne font qu'une : sans journal, rien n'est publié.
@@ -57,7 +70,7 @@ const enTransaction = <T>(ecrire: (tx: Sql) => Promise<T>) =>
   base().begin((tx) => ecrire(tx as unknown as Sql)) as Promise<T>
 
 async function publierCredits(c: Context) {
-  const r = await exigerCapacite(c, 'credits')
+  const r = await exigerPublication(c, 'credits')
   if ('refus' in r) return r.refus
 
   const charge = await corpsJson<{ credits?: unknown }>(c, TAILLE_CORPS_MAX).catch(() => null)
@@ -80,7 +93,7 @@ async function publierCredits(c: Context) {
  * prétend.
  */
 async function publierCorrection(c: Context) {
-  const r = await exigerCapacite(c, 'arrets')
+  const r = await exigerPublication(c, 'arrets')
   if ('refus' in r) return r.refus
 
   const charge = await corpsJson<{ correction?: Record<string, unknown> }>(c, TAILLE_CORPS_MAX).catch(
@@ -107,7 +120,7 @@ async function publierCorrection(c: Context) {
 }
 
 async function retirerCorrection(c: Context) {
-  const r = await exigerCapacite(c, 'arrets')
+  const r = await exigerPublication(c, 'arrets')
   if ('refus' in r) return r.refus
   const arret = texteSur(decodeURIComponent(c.req.param('arret') ?? ''), 64)
   if (!arret) return c.json({ erreur: 'arret-invalide' }, 400)
@@ -132,7 +145,7 @@ const TITRES: Record<string, string> = {
 
 /** Publication d'une perturbation (capacité `perturbations`), avec notification à la première pose. */
 async function publierPerturbation(c: Context) {
-  const r = await exigerCapacite(c, 'perturbations')
+  const r = await exigerPublication(c, 'perturbations')
   if ('refus' in r) return r.refus
 
   const charge = await corpsJson<{ perturbation?: Record<string, unknown> }>(c, TAILLE_CORPS_MAX)
@@ -176,7 +189,7 @@ async function publierPerturbation(c: Context) {
 }
 
 async function retirerPerturbation(c: Context) {
-  const r = await exigerCapacite(c, 'perturbations')
+  const r = await exigerPublication(c, 'perturbations')
   if ('refus' in r) return r.refus
   const id = decodeURIComponent(c.req.param('id') ?? '')
   if (!texteSur(id, 64)) return c.json({ erreur: 'id-invalide' }, 400)
@@ -198,7 +211,7 @@ async function retirerPerturbation(c: Context) {
  * règle, et c'est justement ici qu'une divergence coûterait le plus cher.
  */
 async function publierHoraires(c: Context) {
-  const r = await exigerCapacite(c, 'horaires')
+  const r = await exigerPublication(c, 'horaires')
   if ('refus' in r) return r.refus
 
   const charge = await corpsJson<{
@@ -303,7 +316,7 @@ async function publierHoraires(c: Context) {
  * écartée, les autres passent — le fichier publié ne contient jamais que du recevable.
  */
 async function publierTraductions(c: Context) {
-  const r = await exigerCapacite(c, 'traductions')
+  const r = await exigerPublication(c, 'traductions')
   if ('refus' in r) return r.refus
 
   const charge = await corpsJson<{ langue?: string; modifications?: Record<string, unknown> }>(

@@ -48,6 +48,18 @@ export async function connexionBloquee(ip: string, db: Sql = base()): Promise<bo
   return debitDepasse(await empreinte(ip), TENTATIVES_MAX, FENETRE_DEBIT_S, db)
 }
 
+/**
+ * Publications par quart d'heure et par compte. L'éditeur envoie une requête par bouton
+ * « Publier » (un plan entier, toute une langue, un arrêt) : une retouche de tous les arrêts
+ * à la suite reste très en dessous, un script qui boucle non.
+ */
+export const PUBLICATIONS_MAX = 300
+
+export async function publicationBloquee(courriel: string, db: Sql = base()): Promise<boolean> {
+  const cle = `publication:${await empreinte(courriel)}`
+  return debitDepasse(cle, PUBLICATIONS_MAX, FENETRE_DEBIT_S, db)
+}
+
 /** Une connexion réussie efface le compteur : c'est le comportement d'avant. */
 export async function reussite(ip: string, db: Sql = base()): Promise<void> {
   await db`delete from debit where ip_hash = ${await empreinte(ip)}`

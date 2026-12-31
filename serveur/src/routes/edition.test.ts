@@ -1,5 +1,6 @@
 /**
- * La publication et son journal (#118), contre la vraie application Hono et une vraie base.
+ * La publication et son journal (#118), puis le plafond par compte (#119), contre la
+ * vraie application Hono et une vraie base.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import postgres from 'postgres'
@@ -210,4 +211,41 @@ describe.skipIf(!avecBase)('publication et journal', () => {
     expect(await rep.json()).toMatchObject({ ok: true, total: 1, notifiee: true })
     expect(push).toHaveBeenCalledTimes(1)
   })
+})
+
+describe.skipIf(!avecBase)('plafond de publication par compte', () => {
+  const PLAFOND = 300
+  const credits = PUBLICATIONS[0]
+
+  it('refuse au-delà, sur toutes les routes, sans rien publier ni envoyer', async () => {
+    const jeton = await agent()
+    await semer()
+    await abonner()
+    const push = espionnerPush()
+    for (let i = 0; i < PLAFOND; i++) {
+      expect((await executer(credits, jeton)).status).toBe(200)
+    }
+    const avant = await publie()
+
+    for (const p of PUBLICATIONS) {
+      const rep = await executer(p, jeton)
+      expect(rep.status, p.nom).toBe(429)
+      expect(await rep.json()).toEqual({ erreur: 'trop-de-publications', minutes: 15 })
+    }
+    expect(await publie()).toEqual(avant)
+    expect(push).not.toHaveBeenCalled()
+    expect((await requete('GET', '/edition/journal', undefined, jeton)).status).toBe(200)
+  }, 60_000)
+
+  it('compte par compte, et la fenêtre passée rouvre', async () => {
+    const premier = await agent()
+    const second = await agent('autre@ville.lu')
+    for (let i = 0; i <= PLAFOND; i++) await executer(credits, premier)
+
+    expect((await executer(credits, premier)).status).toBe(429)
+    expect((await executer(credits, second)).status).toBe(200)
+
+    await db`update debit set fenetre_fin = now() - interval '1 second'`
+    expect((await executer(credits, premier)).status).toBe(200)
+  }, 60_000)
 })
