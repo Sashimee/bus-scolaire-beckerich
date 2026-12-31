@@ -23,6 +23,7 @@ import {
   rejouerRetraits,
   resilier,
   retirerMaintenant,
+  retraitDemande,
   retraitsEnAttente,
   suivreSuppressions,
   traceDe,
@@ -112,7 +113,15 @@ function abandonnerListe(): void {
   if (!supprimee) ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
 }
 
+/** La perte notée pour ce seul retrait, encore en mémoire : sa réussite la dément. */
+let perduPour: string | undefined
+
 function oublierLigne(endpoint: string): void {
+  if (endpoint === perduPour) {
+    perduPour = undefined
+    oter(CLE_RETARDS_PERDU)
+    prevenirConsentement()
+  }
   if (dernierEnvoi()?.endpoint !== endpoint) return
   if (!retardsActifs()) return oter(CLE_RETARDS_ENVOI)
   ecrire(CLE_RETARDS_ENVOI, { jour: '', plan: '', bus: [], supprimee: true })
@@ -154,7 +163,7 @@ function noterLaissees(courant: string, connues = lignesConnues()): boolean {
 
 /** Le serveur a accepté cet abonnement, avec la liste s'il y en avait une à porter. */
 function noterAccepte(endpoint: string, maintenant: Date): void {
-  if (retraitsEnAttente().includes(endpoint)) return
+  if (retraitDemande(endpoint)) return
   noterLaissees(endpoint)
   noterEndpointInscrit(endpoint, isoDate(maintenant))
 }
@@ -242,7 +251,7 @@ async function sortDeLAbonnement(
   }
   if (courant === undefined) return 'inconnu'
   if (courant && courant.endpoint !== endpoint) return 'remplace'
-  if (courant && (retraitDejaNote || !retraitsEnAttente().includes(endpoint))) return 'le-meme'
+  if (courant && (retraitDejaNote || !retraitDemande(endpoint))) return 'le-meme'
   demanderRetraits([endpoint])
   await retirerMaintenant(endpoint)
   return 'retire'
@@ -255,7 +264,7 @@ async function posterAbonnement(
   relire = abonnementCourant,
 ): Promise<{ ok: boolean; retenus?: unknown; sort: Sort }> {
   const { endpoint } = abonnement
-  const retraitDejaNote = retraitsEnAttente().includes(endpoint)
+  const retraitDejaNote = retraitDemande(endpoint)
   const verifier = () => sortDeLAbonnement(endpoint, retraitDejaNote, relire)
   let ok: boolean
   let retenus: unknown
@@ -401,7 +410,11 @@ async function retirerLignesConnues({ inscrite, liste }: ReturnType<typeof ligne
   const note = demanderRetraits(connus)
   for (const endpoint of connus) {
     const fait = await enFile(() => retirerMaintenant(endpoint))
-    if (!fait && !note && endpoint === liste) ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
+    if (!fait && !note && endpoint === liste) {
+      // Une perte plus ancienne reste vraie : celle-là ne se dément pas.
+      if (!listePeutRester()) perduPour = endpoint
+      ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
+    }
   }
 }
 
@@ -430,7 +443,7 @@ export async function abonnementAbsent(): Promise<boolean> {
   try {
     const abonnement = await abonnementCourant()
     if (abonnement === undefined) return false
-    return abonnement === null || retraitsEnAttente().includes(abonnement.endpoint)
+    return abonnement === null || retraitDemande(abonnement.endpoint)
   } catch (erreur) {
     console.error('Abonnement aux notifications illisible', erreur)
     return false
@@ -526,7 +539,7 @@ async function rattraperInscription(foyer: Foyer, maintenant: Date): Promise<boo
     const { endpoint } = abonnement
     const jour = isoDate(maintenant)
     if (dateRecente(jourInscrit(endpoint), jour)) return true
-    if (retraitsEnAttente().includes(endpoint)) return true
+    if (retraitDemande(endpoint)) return true
     noterLaissees(endpoint)
     // Là où le stockage refuse d'écrire, un choix a pu se perdre et l'envoi reviendrait à
     // chaque ouverture : une préférence supposée écraserait celle que le serveur détient.
