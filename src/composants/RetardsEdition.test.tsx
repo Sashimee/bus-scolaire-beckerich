@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { FournisseurTraduction } from '../i18n'
 import fr from '../i18n/fr.json'
+import { chargerDictionnaire } from '../i18n/dictionnaires'
+import { enregistrerLangue } from '../lib/stockage'
 
 Object.defineProperty(navigator, 'languages', { value: ['fr'], configurable: true })
 
@@ -36,7 +38,7 @@ const monter = () =>
     </MemoryRouter>,
   )
 
-const boutonRetirer = () => screen.queryByRole('button', { name: fr.commune.retirer })
+const boutonRetirer = () => screen.queryByRole('button', { name: textes.retirer })
 const suppressions = () => fetchSimule.mock.calls.filter(([, o]) => o?.method === 'DELETE')
 
 beforeEach(() => {
@@ -75,8 +77,18 @@ describe('RetardsEdition', () => {
     expect(screen.getByText('Retiré par Agent')).toBeTruthy()
     expect(screen.getByText(fr.retards.signaleUn)).toBeTruthy()
     expect(screen.getByText(fr.retards.signalePlusieurs)).toBeTruthy()
-    expect(screen.getByText('2027-01-04 : signalé à 07:40, mis à jour à 07:42')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: fr.commune.retirer })).toHaveLength(1)
+    expect(screen.getByText('4 janvier 2027 : signalé à 07:40, mis à jour à 07:42')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: textes.retirer })).toHaveLength(1)
+  })
+
+  it('écrit le jour dans la langue de l’application, pas au format de la machine', async () => {
+    enregistrerLangue('de')
+    await chargerDictionnaire('de')
+    fetchSimule.mockResolvedValue(reponse({ retards: [signalement] }))
+    monter()
+
+    expect(await screen.findByText(/^4\. Januar 2027/)).toBeTruthy()
+    expect(screen.queryByText(/2027-01-04/)).toBeNull()
   })
 
   it('dit quand aucun signalement n’est gardé', async () => {

@@ -511,13 +511,13 @@
     "notificationsCorps": "Sie melden eine Absage oder Verspätung, aber nichts garantiert, dass sie ankommen: Telefon aus, Nicht stören, Ausfall des Push-Dienstes. Eine Webanwendung kann sich auch nicht selbst als vorrangig einstufen. Schule und Gemeinde bleiben der offizielle Informationsweg; diese Anwendung ersetzt sie nicht.",
     "serveurTitre": "Benachrichtigungen und Verspätungen: was der Server speichert",
     "serveurListe": [
-      "Für ein Abonnement: die Zustelladresse vom Benachrichtigungsdienst Ihres Browsers (sie kennzeichnet dieses Gerät dauerhaft), ihre Schlüssel, Ihre Wahl der Meldungen, das Datum der Anmeldung und das der letzten erfolgreichen Zustellung (ohne Verspätungsmeldungen).",
-      "Wenn Sie Verspätungen anfordern: die Liste Ihrer Busse und das Datum, an dem sie zuletzt ankam. Die Dörfer jedes Busses sind bekannt: die Liste verrät, wo der Haushalt wohnt, und manchmal, dass es mehrere Kinder gibt, und ihren Zyklus.",
+      "Für ein Abonnement: ein technischer Zustelllink vom Zustelldienst Ihres Browsers (er kennzeichnet dieses Gerät dauerhaft), seine Schlüssel, Ihre Wahl der Meldungen, das Datum der Anmeldung und das der letzten erfolgreichen Zustellung (ohne Verspätungsmeldungen).",
+      "Wenn Sie Verspätungen anfordern: die Liste Ihrer Busse und das Datum, an dem sie zuletzt ankam. Die Dörfer jedes Busses sind bekannt: die Liste lässt erraten, wo der Haushalt wohnt, und manchmal, dass es mehrere Kinder gibt, und ihren Zyklus.",
       "Eine Meldung sendet diese Gerätekennung, die Fahrt und die Minuten; der Server vermerkt Tag und Uhrzeit. Keine Haltestelle, kein Standort, kein Name.",
       "Eine Meldung kann von allen gesehen werden, mit der Uhrzeit auf die Minute, bis 45 Minuten nach der letzten geplanten Haltestelle der Fahrt. Sie können sie nicht zurückziehen, auch wenn sie falsch ist.",
-      "Die Gemeinde kann sie nur in dieser Zeit zurückziehen. Wurden Benachrichtigungen verschickt, ersetzt eine Berichtigung sie auf den Geräten, die sie erhalten; anderswo bleibt sie angezeigt.",
+      "Die Gemeinde kann sie nur in dieser Zeit zurückziehen. Wurden schon Benachrichtigungen verschickt, ersetzt eine Berichtigungsnachricht sie auf den Geräten, die diese erhalten; auf den anderen bleiben sie angezeigt.",
       "Die Gemeinde sieht die Meldungen und je Bus Gerätezahlen in Fünferschritten. Gezählt werden nur Geräte, die schon eine Benachrichtigung erhalten haben (ohne Verspätungsmeldungen).",
-      "Jedes Bearbeitungskonto sieht die Gesamtzahl der Abonnements, ihre Verteilung nach gewählten Meldungen und das Datum des ersten und des letzten.",
+      "Jedes Bearbeitungskonto sieht die Gesamtzahl der Abonnements, ihre Verteilung nach gewählten Meldungen, die Zahl der Geräte, die schon eine Benachrichtigung erhalten haben (ohne Verspätungsmeldungen), und das Datum des ersten und des letzten Abonnements.",
       "Der Elternteil, der den Server betreibt, hat Zugriff auf die ganze Datenbank, samt Gerätekennung und Busliste.",
       "Die Meldungen laufen über den Zustelldienst von Apple, Google oder eines anderen Browserherstellers. Der Inhalt ist verschlüsselt, aber dieser Dienst sieht, welches Gerät wann eine Nachricht erhält und wie groß sie ist: bei einer Verspätung kann er daraus schließen, dass dieses Gerät betroffen ist."
     ],
@@ -525,10 +525,10 @@
     "dureesListe": [
       "Das Abonnement: bis Sie die Benachrichtigungen deaktivieren oder der Zustelldienst es als nicht mehr vorhanden meldet.",
       "Die Busliste: nach 60 Tagen ohne Lebenszeichen der App gelöscht. Das ist kürzer als die Sommerferien: öffnen Sie die Anwendung zum Schulbeginn.",
-      "Eine Meldung: 14 Tage nach Ende ihres Zeitfensters gelöscht. Die Verbindung zwischen Ihrem Gerät und der gemeldeten Fahrt: höchstens bis Mitternacht, dann bei der nächsten Bereinigung gelöscht.",
+      "Eine Meldung: 14 Tage nach Ende des Zeitraums, in dem sie angezeigt wird, gelöscht. Die Verbindung zwischen Ihrem Gerät und der gemeldeten Fahrt: höchstens bis Mitternacht, dann bei der nächsten automatischen Bereinigung gelöscht.",
       "Ein Zurückziehen durch die Gemeinde wird 90 Tage in einem Protokoll vermerkt, ohne Daten über Eltern.",
-      "Ihre IP-Adresse: der Server sieht sie bei jeder Verbindung, auch beim Abonnieren und Melden. Die Anwendung speichert sie weder beim einen noch beim anderen. Gegen Missbrauch beim Melden hält sie einen Fingerabdruck davon, jeden Tag ein anderer, eine Stunde lang gezählt und dann gelöscht.",
-      "Die technischen Protokolle (Server, Traefik, PostgreSQL) können Ihre IP-Adresse, die Uhrzeit und die Anfrage enthalten. Die des Servers können nach einer fehlgeschlagenen Zustellung (ohne Verspätungsmeldungen) auch den Fingerabdruck Ihres Geräts enthalten. Wie lange sie aufbewahrt werden, wurde nicht geprüft.",
+      "Ihre IP-Adresse: der Server sieht sie bei jeder Verbindung, auch beim Abonnieren und Melden. Die Anwendung speichert sie weder beim einen noch beim anderen. Gegen Missbrauch beim Melden hält sie einen Fingerabdruck davon, (einen Code, berechnet aus der Adresse und einem geheimen Schlüssel des Servers), jeden Tag ein anderer, eine Stunde lang gezählt und dann gelöscht. Das ist keine Anonymisierung: mit dem Schlüssel lässt sich die Adresse wiederfinden.",
+      "Die technischen Protokolle (der Server, sein Verteiler und die Datenbank) können Ihre IP-Adresse, die Uhrzeit und die Anfrage enthalten. Die des Servers können nach einer fehlgeschlagenen Zustellung (ohne Verspätungsmeldungen) auch einen Fingerabdruck Ihres Geräts enthalten: einen aus dem Zustelllink berechneten Code, für dieses Gerät immer derselbe, an dem es also wiedererkannt werden kann. Wie lange sie aufbewahrt werden, wurde nicht geprüft.",
       "Sicherungen: soweit wir wissen, läuft derzeit keine tägliche Sicherung der Datenbank. Falls es Kopien gibt, wurde ihre Aufbewahrungsdauer nicht geprüft."
     ],
     "effacementTitre": "Löschen",
@@ -657,7 +657,7 @@
     "nonSupportees": "Dieser Browser unterstützt keine Benachrichtigungen.",
     "nonConfigurees": "Benachrichtigungen sind auf dieser Website noch nicht eingerichtet.",
     "iosNote": "Auf iPhone und iPad funktionieren Benachrichtigungen nur, wenn die App zum Home-Bildschirm hinzugefügt wurde.",
-    "confidentialite": "Das Aktivieren speichert auf einem Server eine Kennung, die dieses Gerät dauerhaft bezeichnet, solange das Abonnement besteht. Sie wird beim Abmelden gelöscht; ohne Netz beim nächsten Öffnen der App mit Netz. Alles andere verlässt Ihr Telefon nur, wenn Sie es verlangen: die Liste Ihrer Busse und Ihre Verspätungsmeldungen, die Wegkarte, die sich erst auf Ihren Griff hin lädt, und das Schreiben in Google Kalender, wenn Sie Ihr Konto dort verbinden. Die Seite „Grenzen der Website“ sagt, was der Server speichert und wie lange.",
+    "confidentialite": "Das Aktivieren speichert auf einem Server eine Kennung, die dieses Gerät dauerhaft bezeichnet, solange das Abonnement besteht. Sie wird beim Abmelden gelöscht; ohne Netz beim nächsten Öffnen der App mit Netz. Was Sie eingeben, verlässt Ihr Telefon nur, wenn Sie es verlangen: die Liste Ihrer Busse und Ihre Verspätungsmeldungen, die Wegkarte, die sich erst auf Ihren Griff hin lädt, und das Schreiben in Google Kalender, wenn Sie Ihr Konto dort verbinden. Die Seite „Grenzen der Website“ sagt, was der Server speichert und wie lange.",
     "erreur": "Das Abonnement ist fehlgeschlagen. Bitte später erneut versuchen.",
     "recevoir": "Was ich erhalten möchte",
     "preference": {
@@ -1109,7 +1109,7 @@
     "nombre": "Anmeldungen",
     "periode": "Erste Anmeldung am {premier}, letzte am {dernier}.",
     "pasDesPersonnes": "Eine Anmeldung ist ein Browser, keine Person: derselbe Elternteil mit Telefon und Computer zählt zweimal.",
-    "ayantRecu": "{ayantRecu} haben bereits eine Benachrichtigung erhalten. Die übrigen haben nie etwas erhalten — eine Anmeldung bleibt gespeichert, bis der Push-Dienst sie für beendet erklärt."
+    "ayantRecu": "{ayantRecu} haben bereits eine Benachrichtigung erhalten. Die übrigen haben nie etwas erhalten — eine Anmeldung bleibt gespeichert, bis der Zustelldienst sie für beendet erklärt."
   },
   "changement": {
     "ficheFoyer": "Die Zeiten ändern sich am {date} für {prenoms}. Details in der App.",
@@ -1176,7 +1176,7 @@
     "miseAJour": "Danach wird die Liste von selbst angepasst und neu gesendet, wenn sich Ihr Haushalt oder der Busfahrplan ändert. Schalten Sie den Schalter aus, wird sie entfernt.",
     "envoiSansAbonnement": "Die Liste wurde nicht gesendet: dieses Gerät hat kein Benachrichtigungsabonnement mehr. Aktivieren Sie die Benachrichtigungen erneut und versuchen Sie es noch einmal.",
     "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen.",
-    "desabonnementEnAttente": "Die Entfernung Ihres Abonnements ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
+    "desabonnementEnAttente": "Die Entfernung eines Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
     "retraitImpossible": "Eine Busliste ist vielleicht auf dem Server geblieben: dieser Browser hat das Abonnement verloren, mit dem die Entfernung angefordert werden konnte. Sie wird dort spätestens nach 60 Tagen ohne Lebenszeichen gelöscht."
   },
   "retardsCommune": {
@@ -1202,6 +1202,7 @@
     "bus": "Bus",
     "appareils": "Geräte",
     "moinsDe": "weniger als {max}",
-    "tranche": "{min} bis {max}"
+    "tranche": "{min} bis {max}",
+    "retirer": "Zurückziehen"
   }
 }

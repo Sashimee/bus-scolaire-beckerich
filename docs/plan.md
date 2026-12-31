@@ -4064,6 +4064,14 @@ Non vérifié :
 `plusieurs` et non plus le nombre de voix : le public n'en reçoit rien, la commune n'en a
 pas besoin.
 
+Relevé par la passe de vérification des langues (textes repris après elle, non revus) :
+
+- En lb, « erfollegräicher Schécke » et « fortgaang » : à relire par un locuteur.
+- En lb, les tournures ajoutées (« Korrekturnoriicht », « Verdeeler », « erëmerkannt »)
+  et en pt « distribuidor de pedidos » sont composées ici : à relire par un locuteur.
+- La date d'un signalement passe par `toLocaleDateString` : un navigateur sans données
+  `lb` l'écrira dans sa langue par défaut. Non vérifié à l'écran.
+
 ### Règle de mise en production pour toute cette série
 
 Rien ne passe `dev → main` sans : CI verte sur la PR ; `npm run test:tout` avec

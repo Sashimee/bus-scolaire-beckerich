@@ -511,24 +511,24 @@
     "notificationsCorps": "Si mellen eng Annulatioun oder e Retard, mä näischt garantéiert, datt se ukommen: Telefon aus, Net stéieren, Panne beim Push-Déngscht. Eng Web-Applikatioun kann sech och net selwer als prioritär deklaréieren. D'Schoul an d'Gemeng bleiwen den offiziellen Informatiounswee; dës Applikatioun ersetzt se net.",
     "serveurTitre": "Notifikatiounen a Verspéidungen: wat de Server späichert",
     "serveurListe": [
-      "Fir en Abonnement: d'Adress fir d'Schécken, déi den Notifikatiounsdéngscht vun Ärem Browser gëtt (si kennzeechent dësen Apparat dauerhaft), hir Schlësselen, Är Wiel vun de Meldungen, den Datum vun der Umeldung an deen vun der leschter erfollegräicher Schécke (ouni Verspéidungsmeldungen).",
+      "Fir en Abonnement: en technesche Link fir d'Schécken, deen den Notifikatiounsdéngscht vun Ärem Browser gëtt (hie kennzeechent dësen Apparat dauerhaft), seng Schlësselen, Är Wiel vun de Meldungen, den Datum vun der Umeldung an deen vun der leschter erfollegräicher Schécke (ouni Verspéidungsmeldungen).",
       "Wann Dir d'Verspéidungen ufrot: d'Lëscht vun Äre Bussen an den Datum, wou se fir d'lescht ukomm ass. D'Dierfer vun all Bus si bekannt: d'Lëscht léisst roden, wou de Stot wunnt, an heiansdo datt et méi Kanner sinn, an hiren Zyklus.",
       "Eng Meldung schéckt dës Apparatkennung, d'Faart an d'Minutten; de Server notéiert den Dag an d'Auerzäit. Keen Arrêt, keng Positioun, keen Numm.",
       "Eng Meldung ka vu jidderengem gesi ginn, mat der Auerzäit op d'Minutt, bis 45 Minutten nom leschte geplangten Arrêt vun der Faart. Dir kënnt se net zeréckzéien, och wann se falsch ass.",
-      "D'Gemeng kann se nëmmen an dëser Zäit zeréckzéien. Si Notifikatioune fortgaang, ersetzt eng Korrektur se op den Apparater, déi se kréien; soss bleift se ugewisen.",
+      "D'Gemeng kann se nëmmen an dëser Zäit zeréckzéien. Sinn Notifikatioune schonn fortgaang, ersetzt eng Korrekturnoriicht se op den Apparater, déi se kréien; op deenen anere bleiwe se ugewisen.",
       "D'Gemeng gesäit d'Meldungen a pro Bus Zuele vun Apparater a Schrëtt vu 5. Et zielen nëmmen déi, déi schonn eng Notifikatioun kritt hunn (ouni Verspéidungsmeldungen).",
-      "All Konto fir d'Beaarbechten gesäit d'Gesamtzuel vun den Abonnementen, hir Verdeelung no de gewielte Meldungen an den Datum vum éischten a vum leschten.",
+      "All Konto fir d'Beaarbechten gesäit d'Gesamtzuel vun den Abonnementen, hir Verdeelung no de gewielte Meldungen, d'Zuel vun den Apparater, déi schonn eng Notifikatioun kritt hunn (ouni Verspéidungsmeldungen), an den Datum vum éischten a vum leschten Abonnement.",
       "Den Elterendeel, deen de Server bedreift, huet Zougang zu der ganzer Datebank, mat der Apparatkennung an der Lëscht vun de Bussen.",
-      "D'Meldunge lafen iwwer den Déngscht vun Apple, Google oder engem anere Browserhiersteller. Den Inhalt ass verschlësselt, mee dësen Déngscht gesäit, wéi en Apparat wéini eng Noriicht kritt a wéi grouss se ass: bei enger Verspéidung kann en doraus schléissen, datt dësen Apparat betraff ass."
+      "D'Meldunge lafen iwwer den Notifikatiounsdéngscht vun Apple, Google oder engem anere Browserhiersteller. Den Inhalt ass verschlësselt, mee dësen Déngscht gesäit, wéi en Apparat wéini eng Noriicht kritt a wéi grouss se ass: bei enger Verspéidung kann en doraus schléissen, datt dësen Apparat betraff ass."
     ],
     "dureesTitre": "Wéi laang",
     "dureesListe": [
-      "Den Abonnement: bis Dir d'Notifikatiounen ausschalt oder den Déngscht seet, datt et en net méi gëtt.",
+      "Den Abonnement: bis Dir d'Notifikatiounen ausschalt oder de Notifikatiounsdéngscht mellt, datt et en net méi gëtt.",
       "D'Lëscht vun de Bussen: no 60 Deeg ouni Liewenszeeche vun der App geläscht. Dat ass méi kuerz wéi d'Summervakanz: maacht d'Applikatioun beim Schoulufank op.",
-      "Eng Meldung: 14 Deeg nom Enn vun hirer Zäitfënster geläscht. D'Verbindung tëscht Ärem Apparat an der gemellter Faart: héchstens bis Hallefnuecht, dann beim nächste Botz geläscht.",
+      "Eng Meldung: 14 Deeg nom Enn vun der Zäit, an där se ugewise gëtt, geläscht. D'Verbindung tëscht Ärem Apparat an der gemellter Faart: héchstens bis Hallefnuecht, dann beim nächsten automateschen Botz geläscht.",
       "En Zeréckzéien duerch d'Gemeng gëtt 90 Deeg an engem Journal notéiert, ouni Donnéeën iwwer d'Elteren.",
-      "Är IP-Adress: de Server gesäit se bei all Verbindung, och beim Abonnéieren a beim Mellen. D'Applikatioun späichert se weder beim engen nach beim aneren. Géint Mëssbrauch beim Melle behält se en Ofdrock dovun, all Dag en aneren, eng Stonn gezielt an dann geläscht.",
-      "Déi technesch Journaler (Server, Traefik, PostgreSQL) kënnen Är IP-Adress, d'Auerzäit an d'Ufro enthalen. Déi vum Server kënnen nom enger Schécke, déi net geklappt huet (ouni Verspéidungsmeldungen), och den Ofdrock vun Ärem Apparat enthalen. Wéi laang se behale ginn, gouf net iwwerpréift.",
+      "Är IP-Adress: de Server gesäit se bei all Verbindung, och beim Abonnéieren a beim Mellen. D'Applikatioun späichert se weder beim engen nach beim aneren. Géint Mëssbrauch beim Melle behält se en Ofdrock dovun, (e Code, aus der Adress an engem geheime Schlëssel vum Server berechent), all Dag en aneren, eng Stonn gezielt an dann geläscht. Dat ass keng Anonymiséierung: mam Schlëssel kann een d'Adress erëmfannen.",
+      "Déi technesch Journaler (de Server, säi Verdeeler an d'Datebank) kënnen Är IP-Adress, d'Auerzäit an d'Ufro enthalen. Déi vum Server kënnen nom enger Schécke, déi net geklappt huet (ouni Verspéidungsmeldungen), och en Ofdrock vun Ärem Apparat enthalen: e Code, aus dem Link fir d'Schécken berechent, fir dësen Apparat ëmmer deeselwechten, un deem en also erëmerkannt ka ginn. Wéi laang se behale ginn, gouf net iwwerpréift.",
       "Backupen: souwäit mir wëssen, leeft de Moment kee Backup vun der Datebank all Dag. Wann et Kopië gëtt, gouf net iwwerpréift, wéi laang se behale ginn."
     ],
     "effacementTitre": "Läschen",
@@ -657,7 +657,7 @@
     "nonSupportees": "Dëse Browser ënnerstëtzt keng Notifikatiounen.",
     "nonConfigurees": "D'Notifikatioune sinn op dëser Säit nach net ariicht.",
     "iosNote": "Um iPhone an iPad funktionéieren d'Notifikatioune nëmmen, wann d'App op den Home-Bildschierm gesat gouf.",
-    "confidentialite": "D'Aschalte späichert op engem Server eng Kennung, déi dësen Apparat dauerhaft bezeechent, sou laang wéi den Abonnement dauert. Si gëtt beim Ofmelle geläscht; ouni Netz beim nächsten Opmaache vun der App mat Netz. Alles anert verléisst Äert Telefon nëmme wann Dir et ufrot: d'Lëscht vun Äre Bussen an Är Verspéidungsmeldungen, d'Weekaart, déi sech eréischt op Äre Grëff lued, an d'Schreiwen an de Google Agenda, wann Dir Äre Konto do verbënnt. D'Säit „Grenze vun der Säit“ seet, wat de Server späichert a wéi laang.",
+    "confidentialite": "D'Aschalte späichert op engem Server eng Kennung, déi dësen Apparat dauerhaft bezeechent, sou laang wéi den Abonnement dauert. Si gëtt beim Ofmelle geläscht; ouni Netz beim nächsten Opmaache vun der App mat Netz. Wat Dir agitt, verléisst Äert Telefon nëmme wann Dir et ufrot: d'Lëscht vun Äre Bussen an Är Verspéidungsmeldungen, d'Weekaart, déi sech eréischt op Äre Grëff lued, an d'Schreiwen an de Google Agenda, wann Dir Äre Konto do verbënnt. D'Säit „Grenze vun der Säit“ seet, wat de Server späichert a wéi laang.",
     "erreur": "Den Abonnement huet net geklappt. Probéiert w.e.g. méi spéit nach eng Kéier.",
     "recevoir": "Wat ech kréie wëll",
     "preference": {
@@ -1109,7 +1109,7 @@
     "nombre": "Umeldungen",
     "periode": "Éischt Umeldung den {premier}, lescht den {dernier}.",
     "pasDesPersonnes": "Eng Umeldung ass e Browser, keng Persoun: deeselwechten Elterendeel mat sengem Telefon an sengem Computer zielt zweemol.",
-    "ayantRecu": "{ayantRecu} hu scho eng Notifikatioun kritt. Déi aner hunn nach ni eppes kritt — eng Umeldung bleift gespäichert, bis de Push-Déngscht se fir fort erkläert."
+    "ayantRecu": "{ayantRecu} hu scho eng Notifikatioun kritt. Déi aner hunn nach ni eppes kritt — eng Umeldung bleift gespäichert, bis den Notifikatiounsdéngscht se fir fort erkläert."
   },
   "changement": {
     "ficheFoyer": "D'Zäite ännere sech den {date} fir {prenoms}. Detailer an der App.",
@@ -1176,7 +1176,7 @@
     "miseAJour": "Duerno gëtt d'Lëscht vum selwen ugepasst an nei geschéckt, wann sech Äre Stot oder de Busplang ännert. Wann Dir de Schalter ausschalt, gëtt se ewechgeholl.",
     "envoiSansAbonnement": "D'Lëscht ass net fortgaang: dësen Apparat huet keen Abonnement fir Notifikatioune méi. Schalt d'Notifikatiounen nei an, a probéiert nach eng Kéier.",
     "public": "Är Meldung ka vu jidderengem gesi ginn: d'Faart, d'Minutten an d'Auerzäit, ouni Ären Numm. Dir kënnt se net zeréckzéien.",
-    "desabonnementEnAttente": "D'Ewechhuele vun Ärem Abonnement ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
+    "desabonnementEnAttente": "D'Ewechhuele vun engem Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
     "retraitImpossible": "Eng Lëscht vu Bussen ass vläicht um Server bliwwen: dëse Browser huet den Abonnement verluer, mat deem d'Ewechhuele konnt ugefrot ginn. Si gëtt do spéitstens no 60 Deeg ouni Liewenszeeche geläscht."
   },
   "retardsCommune": {
@@ -1202,6 +1202,7 @@
     "bus": "Bus",
     "appareils": "Apparater",
     "moinsDe": "manner wéi {max}",
-    "tranche": "{min} bis {max}"
+    "tranche": "{min} bis {max}",
+    "retirer": "Zeréckzéien"
   }
 }

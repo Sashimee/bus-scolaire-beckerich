@@ -8,6 +8,7 @@ import {
   retirerRetard,
   type SignalementCommune,
 } from '../lib/retards-edition'
+import { dateLisible } from '../lib/affichage'
 import type { SessionCompte } from '../lib/comptes'
 
 const heure = (instant: string) =>
@@ -23,7 +24,7 @@ const heure = (instant: string) =>
  * en ouvrant cet onglet, et peut en retirer un tant que son créneau court.
  */
 export function RetardsEdition({ session }: { session: SessionCompte }) {
-  const { t } = useT()
+  const { t, langue } = useT()
   const [retards, setRetards] = useState<SignalementCommune[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
@@ -105,7 +106,7 @@ export function RetardsEdition({ session }: { session: SessionCompte }) {
           <p>{t(s.plusieurs ? 'retards.signalePlusieurs' : 'retards.signaleUn')}</p>
           <p className="champ__aide">
             {t('retardsCommune.heures', {
-              jour: s.jour,
+              jour: dateLisible(s.jour, langue),
               premier: heure(s.signale_le),
               dernier: heure(s.mis_a_jour_le),
             })}
@@ -123,7 +124,7 @@ export function RetardsEdition({ session }: { session: SessionCompte }) {
               disabled={occupe}
               onClick={() => void retirer(s)}
             >
-              {t('commune.retirer')}
+              {t('retardsCommune.retirer')}
             </button>
           )}
         </article>
