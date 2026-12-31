@@ -230,6 +230,42 @@ Critères de retour arrière : `/api/sante` qui ne répond pas tout à `true`, `
 ne sert pas le plan attendu, ou le courriel réel « mot de passe oublié » qui n'arrive pas
 (`nodemailer` passe de 9 à 10 avec T15, R86).
 
+### Mise en production de T25 (retards signalés) : ordre et retour arrière
+
+À ne lancer que sur demande d'Alex. Ordre :
+
+1. Sauvegarde `avant-deploiement` affichant `OK`, puis restauration éprouvée dans une base
+   jetable. Sans `bus-sauvegarde` en production, la recette de T15 ci-dessus sert encore.
+2. Fusionner `dev → main`, attendre les deux images, puis mettre à jour **le serveur avant le
+   site** : l'éditeur d'horaires envoie `versionBase`, que l'ancien serveur ignore.
+3. Constater `migrations appliquées : 006-retards.sql` dans le journal de `bus-api`, et
+   `/api/sante` tout à `true`.
+
+**Retour arrière.** Poser `IMAGE_SERVEUR=ghcr.io/sashimee/bus-api:sha-211abcc` et
+`IMAGE_SITE=ghcr.io/sashimee/bus-site:sha-211abcc`, puis redéployer. **Ne pas défaire la
+migration 006** : l'ancienne image s'en accommode. Éprouvé le 2026-12-31 avec cette image de
+serveur sur une base jetable migrée par `dev` : démarrage, inscription, réinscription,
+désinscription, `/api/urgences` et `/api/horaires` répondent, aucune ligne perdue.
+
+Ce que l'ancienne image ne fait plus, et qui demande un geste :
+
+- **Elle ne périme pas les listes de bus** (60 jours) et ignore une demande de retrait de la
+  liste (`bus: []`) tout en répondant `ok`. Seule la désinscription complète efface la ligne.
+  Un retour arrière qui dure plus de quelques jours doit donc vider les listes. C'est un
+  effacement de données : décision d'Alex, après une sauvegarde. Les abonnements aux urgences
+  restent ; les parents devront réactiver les retards.
+
+  ```sql
+  update abonnement set bus = '[]', bus_vus_le = null where bus <> '[]';
+  ```
+
+- **Elle ne purge pas `signalement_retard`** et n'affiche plus aucun retard. La table ne nomme
+  personne ; le balayage reprend dans l'heure qui suit le retour de la nouvelle version.
+
+La condition sur `/edition` énoncée plus haut vaut aussi ici : pas de plan d'horaires publié
+tant que la nouvelle version n'est pas gardée. Non éprouvés : l'ancien **site** face à un
+appareil qui a déjà ouvert le nouveau, et l'envoi push réel après un retour arrière.
+
 ### Restaurer
 
 Toujours **d'abord dans une base jetable**, pour vérifier que le dump se relit :
