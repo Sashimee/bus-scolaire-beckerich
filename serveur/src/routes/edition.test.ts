@@ -40,7 +40,7 @@ beforeAll(async () => {
     $$ begin raise exception 'journal en panne'; end $$
   `)
   stock = await import('../stockage/abonnements.ts')
-  app = (await import('../index.ts')).creerApplication() as never
+  app = (await import('../index.ts')).creerApplication(() => new Date('2027-01-11T06:00:00Z')) as never
 }, 30_000)
 
 afterAll(async () => {

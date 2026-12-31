@@ -7,7 +7,7 @@
  * réinitialisation s'empilent en mémoire, ce qui permet de vérifier tout le parcours —
  * création, activation, connexion — sans relai.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest'
 import postgres from 'postgres'
 
 const SCHEMA = 'essai_comptes'
@@ -45,7 +45,7 @@ beforeAll(async () => {
   hacherMotDePasse = (await import('../comptes/argon.ts')).hacherMotDePasse
   courrielsCaptures = (await import('../courriel.ts')).courrielsCaptures
 
-  app = (await import('../index.ts')).creerApplication() as never
+  app = (await import('../index.ts')).creerApplication(() => new Date('2026-08-10T06:00:00Z')) as never
 }, 30_000)
 
 afterAll(async () => {
@@ -585,6 +585,15 @@ describe.skipIf(!avecBase)('édition — perturbations gardées par capacité', 
     const jeton = await connecter('pert@ville.lu', 'motdepasse-solide')
     const pub = (p: Record<string, unknown>) =>
       poster('/edition/perturbations', { perturbation: p }, avecJeton(jeton))
+    // Sans clé, la première annonce ne partirait pas et resterait due.
+    const paire = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+      'sign',
+      'verify',
+    ])
+    vi.stubEnv('VAPID_JWK', JSON.stringify(await crypto.subtle.exportKey('jwk', paire.privateKey)))
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
 
     expect(((await (await pub(perturbation())).json()) as any).notifiee).toBe(true)
     const deux = await pub(perturbation({ message: { fr: 'Correction : le bus circule.' } }))

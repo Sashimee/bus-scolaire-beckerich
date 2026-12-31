@@ -26,6 +26,7 @@ import { monterEdition } from './routes/edition.ts'
 import { monterMesure } from './routes/mesure.ts'
 import { monterRetards } from './routes/retards.ts'
 import { attendreEnvoisRetards } from './envois-retards.ts'
+import { attendreNotifications } from './notifications-dues.ts'
 import { arreterProprement } from './arret.ts'
 import { demarrerPlanificateur } from './planificateur.ts'
 import { baseConfiguree, fermerBase, migrer } from './stockage/client.ts'
@@ -88,7 +89,7 @@ export function creerApplication(horloge: () => Date = () => new Date()): Hono {
   monterGoogle(api)
   monterComptes(api)
   monterPubliques(api)
-  monterEdition(api)
+  monterEdition(api, horloge)
   monterMesure(api)
   monterRetards(api, horloge)
 
@@ -133,8 +134,10 @@ async function demarrer(): Promise<void> {
     arreterPlanificateur()
     await arreterProprement({
       fermerServeur: () => new Promise((resolve) => serveur.close(() => resolve())),
-      viderEnvois: () =>
-        attendreEnvoisRetards(() => console.log('arrêt : envois en cours, attente.')),
+      viderEnvois: async () => {
+        const annoncer = () => console.log('arrêt : envois en cours, attente.')
+        await Promise.all([attendreEnvoisRetards(annoncer), attendreNotifications(annoncer)])
+      },
       fermerBase,
     })
     process.exit(0)
