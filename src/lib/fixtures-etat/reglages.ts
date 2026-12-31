@@ -86,7 +86,7 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
         brut: JSON.stringify({ jour: '2027-01-04', plan: '2027-01-04', bus: ['bus-1'] }),
       },
       {
-        commit: '2bd606f',
+        commit: 'e479b4c',
         brut: JSON.stringify({
           jour: '2027-01-04',
           plan: '2027-01-04',
@@ -95,7 +95,7 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
         }),
       },
       {
-        commit: '2bd606f',
+        commit: 'e479b4c',
         brut: JSON.stringify({ jour: '', plan: '', bus: [], supprimee: true }),
       },
     ],
@@ -111,7 +111,7 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     cle: 'bus-beckerich.retards-perdu',
     stockage: 'local',
     famille: true,
-    formes: [{ commit: '2e554dd', brut: JSON.stringify('2027-01-04') }],
+    formes: [{ commit: 'e479b4c', brut: JSON.stringify('2027-01-04') }],
   },
   { cle: 'bus-beckerich.sw', stockage: 'cache', famille: true, formes: [] },
   {
