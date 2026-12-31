@@ -194,7 +194,7 @@ async function publierHoraires(c: Context) {
 
   const charge = await corpsJson<{
     plan?: unknown
-    resume?: string
+    resume?: unknown
     remplacerPlanDu?: unknown
     versionBase?: unknown
   }>(c, TAILLE_PLAN_MAX)
@@ -214,6 +214,11 @@ async function publierHoraires(c: Context) {
   const confirme = charge.remplacerPlanDu
   if (confirme !== undefined && typeof confirme !== 'string') {
     return c.json({ erreur: 'charge-invalide', motifs: ['remplacerPlanDu'] }, 400)
+  }
+  // PostgreSQL refuse le caractère nul dans un texte : sans ce contrôle, un 500.
+  const resume: unknown = charge.resume ?? ''
+  if (typeof resume !== 'string' || resume.includes('\0')) {
+    return c.json({ erreur: 'charge-invalide', motifs: ['resume'] }, 400)
   }
   // Aucune version du tout : un onglet resté sur l'ancien éditeur. Il ne sait dire la vraie
   // cause qu'en affichant tels quels les motifs d'un « plan-invalide » ; le 409 ordinaire
@@ -248,7 +253,7 @@ async function publierHoraires(c: Context) {
     }
     const version = new Date().toISOString()
     await ecrireDocument('horaires', charge.plan, version, tx)
-    await journaliser(r.compte, 'horaires', charge?.resume ?? '', tx)
+    await journaliser(r.compte, 'horaires', resume, tx)
     return { version }
   })
   if ('perime' in issue) {
