@@ -18,7 +18,8 @@ export interface FormeStockee {
 
 export interface CleStockage {
   cle: string
-  stockage: 'local' | 'session'
+  /** `cache` : Cache Storage, le seul que le service worker sache lire. */
+  stockage: 'local' | 'session' | 'cache'
   /** La clé porte-t-elle une donnée de famille, ou une mémoire de l'appareil ? */
   famille: boolean
   formes: readonly FormeStockee[]
@@ -56,6 +57,37 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     famille: true,
     formes: ['urgences', 'urgences-rappels', 'tout'].map((p) => ({ commit: '600445d', brut: p })),
   },
+  {
+    cle: 'bus-beckerich.retards-actif',
+    stockage: 'local',
+    famille: true,
+    formes: [{ commit: 'T22', brut: 'true' }],
+  },
+  {
+    cle: 'bus-beckerich.retards-choix',
+    stockage: 'local',
+    famille: true,
+    formes: [{ commit: 'T22', brut: JSON.stringify({ coches: ['bus-2'], decoches: [] }) }],
+  },
+  {
+    cle: 'bus-beckerich.retards-envoi',
+    stockage: 'local',
+    famille: true,
+    formes: [
+      {
+        commit: 'T22',
+        brut: JSON.stringify({ jour: '2027-01-04', plan: '2027-01-04', bus: ['bus-1'] }),
+      },
+    ],
+  },
+  {
+    // Les endpoints à désabonner : elle doit survivre à « Tout effacer », qui l'écrit.
+    cle: 'bus-beckerich.retards-retrait',
+    stockage: 'local',
+    famille: false,
+    formes: [{ commit: 'T22', brut: JSON.stringify(['https://push.exemple/ancien']) }],
+  },
+  { cle: 'bus-beckerich.sw', stockage: 'cache', famille: true, formes: [] },
   {
     cle: 'bus-beckerich.visites',
     stockage: 'local',

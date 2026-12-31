@@ -6,6 +6,28 @@
  */
 /* global self, clients */
 
+const LANGUES = ['fr', 'de', 'lb', 'pt', 'en']
+
+/** La langue choisie dans l'application, sinon celle du navigateur, sinon le français. */
+async function langueDesNotifications() {
+  try {
+    const cache = await self.caches.open('bus-beckerich.sw')
+    const reponse = await cache.match('/langue')
+    const rangee = reponse ? await reponse.text() : ''
+    if (LANGUES.includes(rangee)) return rangee
+  } catch {
+    // Cache indisponible : la langue du navigateur fait l'affaire.
+  }
+  const navigateur = (self.navigator.language || '').slice(0, 2).toLowerCase()
+  return LANGUES.includes(navigateur) ? navigateur : 'fr'
+}
+
+async function afficher(donnees) {
+  // Seules les annonces de retard portent leurs textes dans les cinq langues.
+  const textes = donnees.textes ? donnees.textes[await langueDesNotifications()] : null
+  return montrer({ ...donnees, ...textes })
+}
+
 self.addEventListener('push', (evenement) => {
   let donnees = {}
   try {
@@ -14,6 +36,10 @@ self.addEventListener('push', (evenement) => {
     donnees = { corps: evenement.data ? evenement.data.text() : '' }
   }
 
+  evenement.waitUntil(afficher(donnees))
+})
+
+function montrer(donnees) {
   const titre = donnees.titre || 'Bus scolaire Beckerich'
   const alerte = donnees.gravite === 'alerte'
   const options = {
@@ -32,8 +58,8 @@ self.addEventListener('push', (evenement) => {
     data: { url: donnees.url || './' },
   }
 
-  evenement.waitUntil(self.registration.showNotification(titre, options))
-})
+  return self.registration.showNotification(titre, options)
+}
 
 self.addEventListener('notificationclick', (evenement) => {
   evenement.notification.close()

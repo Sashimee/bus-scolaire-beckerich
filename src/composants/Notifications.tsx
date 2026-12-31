@@ -1,23 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../i18n'
 import { URL_API, notificationsConfigurees } from '../config'
-import { CLE_PREFERENCE, resilier } from '../lib/notifications'
+import {
+  CLE_PREFERENCE,
+  PREFERENCES,
+  enFile,
+  preferenceInitiale,
+  resilier,
+  retraitsEnAttente,
+  type Preference,
+} from '../lib/notifications'
+import {
+  changerPreferenceServeur,
+  desactiverAbonnement,
+  inscrire,
+  retardsActifs,
+  retraitEnAttente,
+} from '../lib/retards-appareil'
+import { useFoyer } from '../etat'
+import { RetardsConsentement } from './RetardsConsentement'
 
 type Etat = 'indisponible' | 'non-configure' | 'proposable' | 'active' | 'refusee' | 'erreur'
-
-/** Ce que le parent accepte de recevoir. Le serveur filtre sur cette valeur. */
-type Preference = 'urgences' | 'urgences-rappels' | 'tout'
-
-const PREFERENCES: Preference[] = ['urgences', 'urgences-rappels', 'tout']
-
-function preferenceInitiale(): Preference {
-  try {
-    const v = localStorage.getItem(CLE_PREFERENCE)
-    return PREFERENCES.includes(v as Preference) ? (v as Preference) : 'urgences-rappels'
-  } catch {
-    return 'urgences-rappels'
-  }
-}
 
 /**
  * Convertit la clé VAPID base64url en tableau d'octets, format exigé par l'API Push.
@@ -61,23 +64,6 @@ async function lireCleServeur(): Promise<string> {
   }
 }
 
-async function abonner(
-  sw: ServiceWorkerRegistration,
-  cle: string,
-  preference: Preference,
-): Promise<boolean> {
-  const abonnement = await sw.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: cleEnOctets(cle),
-  })
-  const rep = await fetch(`${URL_API}/abonner`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...abonnement.toJSON(), preference }),
-  })
-  return rep.ok
-}
-
 /**
  * Abonnement aux notifications de perturbation.
  *
@@ -87,6 +73,7 @@ async function abonner(
  */
 export function Notifications() {
   const { t, tListe } = useT()
+  const { foyer } = useFoyer()
   const [etat, setEtat] = useState<Etat>('proposable')
   const [occupe, setOccupe] = useState(false)
   const [preference, setPreference] = useState<Preference>(preferenceInitiale)
@@ -111,20 +98,22 @@ export function Notifications() {
 
       try {
         const sw = await navigator.serviceWorker.ready
-        const abonnement = await sw.pushManager.getSubscription()
-        if (!vivant) return
-        if (!abonnement) return setEtat('proposable')
-        if (octetsEnCle(abonnement.options.applicationServerKey) === cle) {
-          return setEtat('active')
-        }
+        const issue = await enFile(async (): Promise<Etat | null> => {
+          const abonnement = await sw.pushManager.getSubscription()
+          if (!vivant) return null
+          // Un abonnement en attente de retrait va être résilié : il n'est pas actif.
+          if (!abonnement || retraitsEnAttente().includes(abonnement.endpoint)) return 'proposable'
+          if (octetsEnCle(abonnement.options.applicationServerKey) === cle) return 'active'
 
-        // Abonnement lié à une clé que le serveur n'a plus : il ne recevra jamais rien,
-        // et rien ne le signale — ni erreur, ni changement d'état. On le refait sur
-        // place. La permission est déjà accordée, donc rien n'est redemandé au parent,
-        // qui autrement se croirait couvert jusqu'au matin où il ne le serait pas.
-        await resilier(abonnement)
-        const refait = await abonner(sw, cle, preferenceInitiale())
-        if (vivant) setEtat(refait ? 'active' : 'proposable')
+          // Abonnement lié à une clé que le serveur n'a plus : il ne recevra jamais rien,
+          // et rien ne le signale — ni erreur, ni changement d'état. On le refait sur
+          // place. La permission est déjà accordée, donc rien n'est redemandé au parent,
+          // qui autrement se croirait couvert jusqu'au matin où il ne le serait pas.
+          await resilier(abonnement, (travail) => travail())
+          const refait = await inscrire(sw, cleEnOctets(cle), preferenceInitiale(), foyer)
+          return refait ? 'active' : 'proposable'
+        })
+        if (vivant && issue) setEtat(issue)
       } catch {
         if (vivant) setEtat('indisponible')
       }
@@ -133,6 +122,8 @@ export function Notifications() {
     return () => {
       vivant = false
     }
+    // Une seule vérification à l'ouverture : le foyer n'y sert qu'à la réinscription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function activer() {
@@ -144,7 +135,10 @@ export function Notifications() {
         return
       }
       const sw = await navigator.serviceWorker.ready
-      if (!(await abonner(sw, cleServeur, preference))) throw new Error('abonnement-refuse')
+      const inscrit = await enFile(() =>
+        inscrire(sw, cleEnOctets(cleServeur), preference, foyer),
+      )
+      if (!inscrit) throw new Error('abonnement-refuse')
       setEtat('active')
     } catch {
       setEtat('erreur')
@@ -193,9 +187,7 @@ export function Notifications() {
   async function desactiver() {
     setOccupe(true)
     try {
-      const sw = await navigator.serviceWorker.ready
-      const abonnement = await sw.pushManager.getSubscription()
-      if (abonnement) await resilier(abonnement)
+      await desactiverAbonnement(await navigator.serviceWorker.ready)
       setEtat('proposable')
     } finally {
       setOccupe(false)
@@ -218,20 +210,23 @@ export function Notifications() {
     }
     if (etat !== 'active') return
     try {
-      const sw = await navigator.serviceWorker.ready
-      const abonnement = await sw.pushManager.getSubscription()
-      if (!abonnement) return
-      await fetch(`${URL_API}/abonner`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...abonnement.toJSON(), preference: nouvelle }),
-      })
+      await changerPreferenceServeur(nouvelle)
     } catch {
       // Le réglage local est déjà enregistré : il repartira au prochain abonnement.
     }
   }
 
-  if (etat === 'non-configure') return null
+  if (etat === 'non-configure') {
+    // Serveur injoignable : l'interrupteur déjà allumé doit rester de quoi éteindre.
+    if (!retardsActifs() && !retraitEnAttente()) return null
+    return (
+      <section className="carte pile pile--serre">
+        <h3 className="titre-carte">{t('notifications.titre')}</h3>
+        <RetardsConsentement abonne={false} />
+        <p className="champ__aide">{t('notifications.confidentialite')}</p>
+      </section>
+    )
+  }
 
   const estIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
   const installee = window.matchMedia('(display-mode: standalone)').matches
@@ -340,6 +335,8 @@ export function Notifications() {
         <p>{t('notifications.pasUneGarantieDetail')}</p>
         <p className="texte-fort">{t('notifications.ecoleReste')}</p>
       </div>
+
+      <RetardsConsentement abonne={etat === 'active'} />
 
       <p className="champ__aide">{t('notifications.confidentialite')}</p>
     </section>

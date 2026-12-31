@@ -3,31 +3,145 @@ import { URL_API } from '../config'
 export const CLE_PREFERENCE = 'bus-beckerich.notifications-preference'
 
 const DELAI_RESILIATION_MS = 5000
+
+/** Ce que le parent accepte de recevoir. Le serveur filtre sur cette valeur. */
+export type Preference = 'urgences' | 'urgences-rappels' | 'tout'
+
+export const PREFERENCES: Preference[] = ['urgences', 'urgences-rappels', 'tout']
+
+export function preferenceInitiale(): Preference {
+  try {
+    const v = localStorage.getItem(CLE_PREFERENCE)
+    return PREFERENCES.includes(v as Preference) ? (v as Preference) : 'urgences-rappels'
+  } catch {
+    return 'urgences-rappels'
+  }
+}
+
 /** Borne de tout le désabonnement lors d'un effacement : le rechargement qui suit ne doit jamais l'attendre indéfiniment. */
 export const DELAI_RESILIATION_TOTAL_MS = 8000
 
 /**
- * Résilie côté serveur PUIS côté navigateur : l'ordre inverse perdrait l'identifiant à supprimer.
- *
- * Un serveur injoignable ne doit pas empêcher le navigateur d'oublier l'abonnement : on
- * le consigne et on poursuit. L'enregistrement resté côté serveur ne sert plus à rien,
- * et le prochain envoi qui échoue le purgera.
+ * Les endpoints que le serveur n'a pas encore confirmé avoir supprimés. Un endpoint
+ * identifie un appareil : il ne reste que jusqu'à cette confirmation.
  */
-export async function resilier(abonnement: PushSubscription): Promise<void> {
+export const CLE_RETRAIT = 'bus-beckerich.retards-retrait'
+
+/** Valeur illisible : rien à rejouer, faute de savoir quoi. */
+export function retraitsEnAttente(): string[] {
   try {
-    await fetch(`${URL_API}/desabonner`, {
+    const lu: unknown = JSON.parse(localStorage.getItem(CLE_RETRAIT) ?? '[]')
+    return Array.isArray(lu) ? lu.filter((e): e is string => typeof e === 'string' && e !== '') : []
+  } catch {
+    return []
+  }
+}
+
+function rangerRetraits(endpoints: string[]): void {
+  try {
+    if (endpoints.length) localStorage.setItem(CLE_RETRAIT, JSON.stringify(endpoints))
+    else localStorage.removeItem(CLE_RETRAIT)
+  } catch {
+    /* stockage indisponible : le serveur purgera l'endpoint mort à son prochain envoi */
+  }
+}
+
+/** La réactivation qui rend le même endpoint annule son retrait. */
+export function annulerRetrait(endpoint: string): void {
+  rangerRetraits(retraitsEnAttente().filter((e) => e !== endpoint))
+}
+
+/**
+ * Un échange à la fois : un envoi d'ouverture encore en route ne doit pas recréer une
+ * ligne que le parent vient de supprimer.
+ */
+let file: Promise<unknown> = Promise.resolve()
+export function enFile<T>(travail: () => Promise<T>): Promise<T> {
+  const suite = file.then(travail)
+  file = suite.catch(() => undefined)
+  return suite
+}
+
+/** Absent des navigateurs plus anciens : sans lui, le délai global de l'effacement borne l'attente. */
+export const delaiReseau = () =>
+  typeof AbortSignal.timeout === 'function'
+    ? { signal: AbortSignal.timeout(DELAI_RESILIATION_MS) }
+    : {}
+
+async function desabonnerServeur(endpoint: string): Promise<boolean> {
+  try {
+    const rep = await fetch(`${URL_API}/desabonner`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ endpoint: abonnement.endpoint }),
-      // Absent des navigateurs plus anciens : sans lui, le délai global de l'effacement borne l'attente.
-      ...(typeof AbortSignal.timeout === 'function' && {
-        signal: AbortSignal.timeout(DELAI_RESILIATION_MS),
-      }),
+      body: JSON.stringify({ endpoint }),
+      ...delaiReseau(),
     })
+    return rep.ok
   } catch (erreur) {
     console.error('Désabonnement serveur impossible', erreur)
+    return false
   }
-  await abonnement.unsubscribe()
+}
+
+/** `false` si le navigateur garde l'abonnement, ou si rien ne permet de le savoir. */
+async function oublierCoteNavigateur(endpoint: string): Promise<boolean> {
+  if (!('serviceWorker' in navigator)) return true
+  try {
+    const sw = await navigator.serviceWorker.getRegistration()
+    if (!sw) return false
+    const abonnement = await sw.pushManager.getSubscription()
+    return abonnement?.endpoint !== endpoint || (await abonnement.unsubscribe())
+  } catch (erreur) {
+    console.error('Désabonnement du navigateur impossible', erreur)
+    return false
+  }
+}
+
+/**
+ * Rejoue les désabonnements en attente. Seul un abonnement dont l'endpoint est en attente
+ * est résilié : une réactivation réussie a annulé le sien.
+ */
+export function rejouerRetraits(): Promise<boolean> {
+  return enFile(async () => {
+    const enAttente = retraitsEnAttente()
+    // Récrit avant tout : une valeur illisible disparaît ainsi d'elle-même.
+    rangerRetraits(enAttente)
+    let tout = true
+    for (const endpoint of enAttente) {
+      // Relu à chaque tour : une réactivation peut l'avoir annulé entre-temps.
+      if (!retraitsEnAttente().includes(endpoint)) continue
+      const oublie = await oublierCoteNavigateur(endpoint)
+      const supprime = await desabonnerServeur(endpoint)
+      if (oublie && supprime) annulerRetrait(endpoint)
+      else tout = false
+    }
+    return tout
+  })
+}
+
+/**
+ * Le navigateur oublie l'abonnement tout de suite, réseau ou non : c'est ce que les
+ * confirmations promettent. L'endpoint est noté avant tout réseau, et ne s'efface qu'une
+ * fois le serveur et le navigateur défaits tous les deux.
+ *
+ * `rang` met la demande au serveur en file ; un appelant déjà dans la file passe le sien,
+ * sous peine de s'attendre lui-même.
+ */
+export async function resilier(
+  abonnement: PushSubscription,
+  rang: <T>(travail: () => Promise<T>) => Promise<T> = enFile,
+): Promise<void> {
+  const { endpoint } = abonnement
+  rangerRetraits([...new Set([...retraitsEnAttente(), endpoint])])
+  const local = abonnement.unsubscribe().catch((erreur) => {
+    console.error('Désabonnement du navigateur impossible', erreur)
+    return false
+  })
+  const [oublie, supprime] = await Promise.all([
+    local,
+    rang(() => desabonnerServeur(endpoint)),
+  ])
+  if (oublie && supprime) annulerRetrait(endpoint)
 }
 
 /**

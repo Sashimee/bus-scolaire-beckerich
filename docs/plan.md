@@ -3714,16 +3714,17 @@ dans le bandeau :
     `bus-beckerich.sw` (Cache Storage), seul stockage que `push-handler.js` lit.
 
   **Leur absence veut dire « interrupteur éteint, rien envoyé »** : un appareil resté sur
-  un état ancien n'envoie rien. Toutes quatre sont des données de famille.
+  un état ancien n'envoie rien. Toutes quatre sont des données de famille. Une cinquième
+  clé, `retards-retrait`, survit à « Tout effacer » (voir T22).
 - **Le consentement ne se transmet pas** *(révisé, familles 5)*. Le lien de partage
   (`#partage=…`) ne porte ni l'interrupteur ni la liste. Un appareil qui importe un foyer
   par lien part interrupteur éteint.
 - **Se retirer** *(révisé)* :
   - Éteindre l'interrupteur envoie `bus: []`. L'abonnement aux urgences reste.
   - « Désactiver les notifications » (`/desabonner`) efface la ligne entière.
-  - **« Tout effacer », interrupteur allumé, envoie `bus: []`** *(révisé, familles 5)*,
-    ou le met en attente du réseau. Sinon la liste survivrait jusqu'à 60 jours au foyer
-    que le parent a « tout effacé ».
+  - **« Tout effacer » aussi** *(révisé, portes de T22 ; décidé par l'agent, Alex peut
+    revoir)* : il appelle `/desabonner`, et non plus `bus: []`. La liste ne survit donc
+    pas au foyer que le parent a « tout effacé ».
   - **Dans les deux cas, les voix du jour sont effacées aussitôt** :
     `delete from ephemere where cle like 'retard:%:' || <endpoint_hash>`. Le nombre de
     voix d'un signalement déjà compté reste, il ne nomme personne.
@@ -3868,14 +3869,29 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
   - le test de rechargement des fixtures constate qu'un état ancien, sans ces clés,
     n'envoie rien ;
   - ces clés et la copie de la langue du service worker effacées par `toutEffacer()`
-    (`src/lib/stockage.ts:141-155`), qui envoie `bus: []` si l'interrupteur était
-    allumé ;
-  - *(révisé, familles R3 ; décidé par l'agent, Alex peut revoir)* si cet envoi échoue
-    (hors ligne), `toutEffacer()` laisse une seule clé, `bus-beckerich.retards-retrait`,
-    qui ne contient que `true` : aucune donnée du foyer. L'ouverture suivante renvoie
-    `bus: []` puis l'efface. Si l'application n'est jamais rouverte, la liste survit au
-    plus 60 jours (balayeur du § 7), et la page « Limites » le dit. Test : envoi en échec
-    → clé posée ; ouverture suivante → `bus: []` envoyé, clé effacée ;
+    (`src/lib/stockage.ts`) ;
+  - *(révisé, portes de T22 ; décidé par l'agent, Alex peut revoir)* « Tout effacer » et «
+    Désactiver les notifications » appellent `unsubscribe()` **tout de suite**, réseau ou
+    non : leur confirmation promet l'arrêt des notifications, urgences comprises. Avant
+    tout réseau, l'endpoint est noté dans `bus-beckerich.retards-retrait`, un tableau JSON
+    d'endpoints et rien d'autre. C'est un identifiant d'appareil, effacé dès que le
+    serveur confirme `/desabonner` et que le navigateur n'a plus cet abonnement : si
+    `unsubscribe()` a échoué, le rejeu le retente, et les réglages ne l'affichent pas
+    comme actif. Chaque ouverture, et chaque retour du réseau, rejoue la demande
+    jusque-là, y compris pour un foyer qui n'a jamais consenti aux retards : sa ligne et
+    son endpoint sont eux aussi sur le serveur. Un foyer qui n'a rien effacé, désactivé,
+    subi de rotation de clé ni d'inscription refusée n'a ni la clé ni la requête. Une
+    réactivation donne un abonnement que ce rejeu ne touche pas ; si le navigateur rend le
+    même endpoint, son retrait est annulé une fois l'inscription acceptée par le serveur,
+    et pas avant. Une valeur illisible est effacée. Si l'application n'est jamais
+    rouverte, la ligne reste jusqu'à ce qu'un envoi à l'endpoint mort la purge, et la
+    liste au plus 60 jours (balayeur du § 7). La page « Limites » ne le dit pas encore :
+    c'est à faire en T23 (#34). La rotation de clé suit le même chemin. *(révisé, #114)*
+    Une inscription que le serveur n'accepte pas, refus ou réseau coupé, résilie
+    l'abonnement qu'elle vient de créer et le note pour retrait, la réponse ayant pu se
+    perdre après acceptation ; un abonnement qui existait déjà reste ;
+  - éteindre l'interrupteur seul envoie `bus: []` et garde l'abonnement ; il reste rendu
+    et peut s'éteindre hors ligne ou sous un plan publié sans `bus` ;
   - le lien de partage ne porte aucune d'elles : un test d'aller-retour par
     `src/lib/partage.ts` le constate ;
   - le réabonnement après rotation de clé, interrupteur allumé, renvoie `bus` : un test
@@ -3884,7 +3900,7 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     réponse à un envoi qui la portait en diffère (c) ;
   - *(révisé, portes de T21)* un envoi de liste ou un retrait n'est tenu pour accepté que
     si la réponse contient un tableau `bus` : une image d'avant 006 répond `ok` sans ce
-    champ et n'a rien retiré. Sinon `retards-retrait` reste posée ;
+    champ et n'a rien retiré. Sinon l'envoi reste noté et repart à l'ouverture ;
   - *(révisé, portes de T21)* un service sans heure au terminus n'offre pas de
     signalement : le serveur n'en accepte pas ;
   - la liste repart à la première ouverture sous un nouveau plan (§ 7).
@@ -3898,6 +3914,9 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     les journaux de Traefik et les sauvegardes (§ 5) ;
   - *(révisé, portes de T21)* que ces 60 jours sont plus courts que les vacances d'été :
     il faut rouvrir l'application à la rentrée pour retrouver les alertes de retard ;
+  - *(portes de T22)* qu'après « Tout effacer » ou « Désactiver les notifications » sans
+    réseau, si l'application n'est jamais rouverte, la liste de bus peut rester sur le
+    serveur jusqu'à 60 jours ;
   - ce que la liste de bus laisse deviner : le secteur d'habitation (les villages de
     chaque bus), et parfois le nombre d'enfants et des cycles *(révisé, A)* ;
   - ce que les services de push apprennent ;
@@ -3962,6 +3981,16 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
 12. **Le plan publié en production** *(portes de T21)* : à vérifier avant T25, s'il y en a
     un, qu'il porte `bus`. La recette de retour arrière de 006 reste à écrire dans
     `docs/deploiement.md` (T25).
+    *(portes de T22)* La recette de T25 dit aussi : **le serveur est déployé avant le
+    client**, sinon les envois de liste restent sans tableau `bus` et le signalement
+    échoue. Et un **retour arrière du client seul** laisse sur les appareils les clés
+    `retards-*` que l'ancien client ignore : il n'envoie ni ne retire plus rien, son
+    « Tout effacer » ne les efface pas, un désabonnement en attente dans
+    `retards-retrait` n'est rejoué qu'au retour du nouveau client, et la liste déjà
+    inscrite reste sur le serveur jusqu'à 60 jours. Enfin, une réactivation faite sous
+    l'ancien paquet, au même endpoint qu'un retrait en attente, ne l'annule pas : au
+    retour du nouveau client, cet abonnement est coupé, urgences comprises, et les
+    réglages proposent de réactiver.
 13. **IP et endpoint rapprochables un moment** *(portes de T21)* : le compteur par IP
     (hachée, sel du jour) et la voix naissent au même instant dans la même base. Qui la lit
     pendant la fenêtre peut les rapprocher. Accepté : tables hors sauvegarde, purgées par
@@ -3973,6 +4002,21 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
     l'attente des envois à l'arrêt, constatée à la main mais sans test (#110). Les
     notifications de, lb, pt et en sont à relire. La relecture de l'inscription sous verrou
     (cb9b1f2) est venue après le PASS des deux portes et n'a pas été relue par elles.
+
+#### Réserves ouvertes de T22
+
+1. **Deux onglets** : la file des échanges et le compteur d'effacements sont propres à
+   chacun. Un envoi en vol dans l'un peut recréer la ligne effacée depuis l'autre.
+2. **Activation en cours pendant un effacement** : l'abonnement qu'elle crée peut
+   échapper à « Tout effacer », qui ne voit que celui qui existe à cet instant.
+3. **L'endpoint reste sur l'appareil tant que le serveur refuse** `/desabonner`, sans
+   limite de durée.
+4. **Focus et annonces** des régions d'état : jamais essayés avec un lecteur d'écran.
+5. **Textes de, lb, pt et en** à relire par un locuteur.
+6. **Application fermée pendant `/abonner`** : aucun échec n'est vu, l'abonnement reste
+   et s'affiche « activées », que le serveur l'ait reçu ou non.
+7. **Appareils déjà dans l'état de #114** : ceux dont l'inscription a échoué avant ce
+   correctif affichent toujours « activées », jusqu'à une désactivation puis réactivation.
 
 ### Règle de mise en production pour toute cette série
 

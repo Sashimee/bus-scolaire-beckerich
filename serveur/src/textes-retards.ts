@@ -40,7 +40,7 @@ const GABARITS: Record<'fr' | 'de' | 'lb' | 'pt' | 'en', Gabarit> = {
     periodes: lb.plan,
     titre: (c, m) => `${c}: ${m === 30 ? '30 Min. oder méi' : `ongeféier ${m} Min.`} Verspéidung`,
     corps: (h) =>
-      `Vun engem Elterendeel um ${h} gemellt, net iwwerpréift. Dat ass keng Informatioun vum Transporteur.`,
+      `Vun engem Elterendeel um ${h} gemellt, net iwwerpréift. Dat ass keng Informatioun vum Busbedreiwer.`,
     titreRetrait: (b, p) => `Verspéidung vum Bus ${b}, ${p}`,
     corpsRetrait: "D'Meldung gouf vun der Gemeng zeréckgezunn.",
   },
@@ -50,14 +50,14 @@ const GABARITS: Record<'fr' | 'de' | 'lb' | 'pt' | 'en', Gabarit> = {
     corps: (h) =>
       `Assinalado por um pai ou uma mãe às ${h}, não verificado. Não é uma informação da transportadora.`,
     titreRetrait: (b, p) => `Atraso do autocarro ${b}, ${p}`,
-    corpsRetrait: 'Sinalização retirada pela comuna.',
+    corpsRetrait: 'Sinalização retirada pelo município.',
   },
   en: {
     periodes: en.plan,
     titre: (c, m) => `${c}: ${m === 30 ? '30 min or more' : `about ${m} min`} late`,
-    corps: (h) => `Reported by a parent at ${h}, not verified. Not information from the bus company.`,
+    corps: (h) => `Reported by a parent at ${h}, not verified. Not information from the operator.`,
     titreRetrait: (b, p) => `Bus ${b} delay, ${p}`,
-    corpsRetrait: 'Report withdrawn by the commune.',
+    corpsRetrait: 'Report withdrawn by the municipality.',
   },
 }
 

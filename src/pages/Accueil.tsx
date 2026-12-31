@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useT } from '../i18n'
 import { FicheFoyer } from '../composants/FicheFoyer'
+import { RetardsDuJour, type LectureRetards } from '../composants/RetardsDuJour'
+import { useSignalements } from '../retards-lecture'
 import {
   AvisChangement,
   EcoleTropLoinAPied,
@@ -146,11 +148,14 @@ function CarteEnfant({
   maintenant,
   ecole,
   raison,
+  retards,
 }: {
   ctx: ContexteEnfant
   maintenant: Date
   ecole: boolean
   raison: string
+  /** `null` sous une date simulée : un retard réel n'a rien à y faire. */
+  retards: LectureRetards | null
 }) {
   const { t } = useT()
   const { urgences } = useUrgences()
@@ -197,6 +202,15 @@ function CarteEnfant({
         </p>
       ) : (
         <>
+          {retards && journee && ecole && (
+            <RetardsDuJour
+              trajets={journee.trajets}
+              maintenant={maintenant}
+              perturbations={perturbations}
+              lecture={retards}
+            />
+          )}
+
           {ecole &&
             (suivante ? (
               <>
@@ -299,6 +313,8 @@ export function Accueil() {
   const maintenant = dateSimulee() ?? horloge
   const etat = etatDuJour(maintenant)
   const raison = raisonSansEcole(etat, t)
+  const lecture = useSignalements()
+  const retards = dateSimulee() ? null : lecture
 
   if (!configure) {
     return (
@@ -329,6 +345,10 @@ export function Accueil() {
           <div className="encart encart--attention">{t('simulation.avertissement')}</div>
         )}
 
+        <p className="champ__aide region-etat" role="status">
+          {retards && lecture.indisponible ? t('retards.indisponibles') : null}
+        </p>
+
         <div className="grille-enfants">
           {foyer.enfants.map((e) => {
             const ctx = contextes.get(e.id)
@@ -339,6 +359,7 @@ export function Accueil() {
                 maintenant={maintenant}
                 ecole={etat.ecole}
                 raison={raison}
+                retards={retards}
               />
             ) : (
               <div className="carte encart--alerte" key={e.id}>

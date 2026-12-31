@@ -115,6 +115,12 @@ describe('toutEffacer et les notifications', () => {
       await finitApresLeDelai()
     })
 
+    it('se règle si la suppression du cache ne se résout pas', async () => {
+      vi.stubGlobal('navigator', {})
+      vi.stubGlobal('caches', { delete: jamais })
+      await finitApresLeDelai()
+    })
+
     it('se règle si unsubscribe ne se résout pas', async () => {
       navigateurAvecAbonnement({ endpoint: 'https://push.exemple/abc', unsubscribe: jamais })
       await finitApresLeDelai()
