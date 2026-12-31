@@ -7,7 +7,7 @@
  * l'on était connecté et échoue à la publication suivante.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ErreurEdition, lireHorairesPublies, publierPerturbation, publierPlan } from './edition'
+import { DELAI_LECTURE_MS, ErreurEdition, lireHorairesPublies, publierPerturbation, publierPlan } from './edition'
 import { planAu } from './donnees'
 import type { SessionCompte } from './comptes'
 import type { Perturbation } from './urgences'
@@ -147,4 +147,48 @@ describe('horaires publiés', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('hors ligne')))
     await expect(lireHorairesPublies()).rejects.toMatchObject({ motif: 'reseau' })
   })
+})
+
+describe('horaires publiés, serveur muet ou plan illisible', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('abandonne une lecture restée sans réponse', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_: string, o: RequestInit) =>
+        new Promise((_ok, ko) => o.signal!.addEventListener('abort', () => ko(new Error('abandon')))),
+      ),
+    )
+    let motif: unknown = null
+    void lireHorairesPublies().catch((e) => (motif = e.motif))
+
+    await vi.advanceTimersByTimeAsync(DELAI_LECTURE_MS - 1)
+    expect(motif).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(motif).toBe('reseau')
+  })
+
+  const illisible = (valideDu: string) => ({ version: 'v1', plan: { valideDu, lignes: [] } })
+  const aujourdhui = () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-11T12:00:00'))
+  }
+
+  it('ignore un plan illisible qu’un autre a remplacé depuis', async () => {
+    aujourdhui()
+    vi.stubGlobal('fetch', repond(200, illisible('2025-09-15')))
+    await expect(lireHorairesPublies()).resolves.toEqual({ version: 'v1', plan: null })
+  })
+
+  it.each([planAu('2027-01-11').valideDu, '2027-09-01'])(
+    'bloque sur un plan illisible encore pertinent (%s), sans accuser la connexion',
+    async (valideDu) => {
+      aujourdhui()
+      vi.stubGlobal('fetch', repond(200, illisible(valideDu)))
+      await expect(lireHorairesPublies()).rejects.toMatchObject({ motif: 'plan-publie-invalide' })
+    },
+  )
 })

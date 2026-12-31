@@ -201,10 +201,29 @@ async function publierHoraires(c: Context) {
   if (confirme !== undefined && typeof confirme !== 'string') {
     return c.json({ erreur: 'charge-invalide', motifs: ['remplacerPlanDu'] }, 400)
   }
+  // Aucune version du tout : un onglet resté sur l'ancien éditeur. Il ne sait dire la vraie
+  // cause qu'en affichant tels quels les motifs d'un « plan-invalide » ; le 409 ordinaire
+  // lui ferait annoncer une publication que personne n'a faite.
+  if (charge.versionBase === undefined) {
+    return c.json(
+      {
+        erreur: 'plan-invalide',
+        problemes: [
+          {
+            gravite: 'erreur',
+            ou: 'Page',
+            message:
+              'Cette page date d’avant une mise à jour de l’application : rien n’a été ' +
+              'publié. Notez vos modifications, puis rechargez la page.',
+          },
+        ],
+      },
+      409,
+    )
+  }
   const nouveauDu = (charge.plan as { valideDu: string }).valideDu
   // Un plan part entier : publier depuis une version dépassée annulerait sans le dire les
-  // heures qu'un autre agent vient de corriger. Une `versionBase` absente est refusée de
-  // même — un onglet resté sur l'ancien éditeur lit ce 409 comme « rechargez la page ».
+  // heures qu'un autre agent vient de corriger.
   const issue = await base().begin(async (tx) => {
     const sousTx = tx as unknown as Sql
     await tx`select pg_advisory_xact_lock(hashtext('document:horaires'))`

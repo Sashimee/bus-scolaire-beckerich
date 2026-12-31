@@ -817,12 +817,18 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     expect(doc[0].contenu).toEqual(premier)
   })
 
-  it('refuse une publication sans version de base, telle que l’envoie un ancien onglet', async () => {
+  it('dit à un ancien onglet que sa page est à recharger, sans prétendre qu’on a publié', async () => {
     const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
     await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
     const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
     const rep = await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))
     expect(rep.status).toBe(409)
+    const corps = (await rep.json()) as any
+    // Le seul motif que l'ancien éditeur affiche avec le texte du serveur.
+    expect(corps.erreur).toBe('plan-invalide')
+    expect(corps.problemes).toEqual([
+      { gravite: 'erreur', ou: 'Page', message: expect.stringContaining('rechargez la page') },
+    ])
     expect(await db`select 1 from document where nom = 'horaires'`).toHaveLength(0)
   })
 

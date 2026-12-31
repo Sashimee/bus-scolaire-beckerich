@@ -31,34 +31,70 @@ interface Retouche {
 interface Base {
   version: string
   plan: Plan
+  /** L'autre plan ouvrable : celui publié pour plus tard, ou celui en vigueur quand on a ouvert le premier. */
+  autre: Plan | null
+}
+
+/** Une saisie qui n'a plus sa place, décrite avec les mots du plan où elle a été faite. */
+interface Perdue {
+  nomLigne: string
+  periode: string
+  jours: string[]
+  arret: string
+  avant: string | null
+  apres: string
 }
 
 /**
- * Le plan publié, sauf si un plan du paquet a pris le relais depuis : un plan publié
- * d'une période révolue ne doit pas empêcher de corriger celui que les familles lisent.
+ * Le plan en vigueur, dans sa version publiée s'il y en a une. Un plan publié d'une
+ * période révolue est écarté ; un plan publié pour plus tard ne s'ouvre que sur demande,
+ * sans quoi l'agent croirait corriger le bus du jour.
  */
 function baseDEdition({ version, plan }: HorairesPublies): Base {
-  const enVigueur = planAu(isoDate(new Date()))
-  return { version, plan: plan && plan.valideDu >= enVigueur.valideDu ? plan : enVigueur }
+  const jour = isoDate(new Date())
+  const enVigueur = planAu(jour)
+  if (!plan) return { version, plan: enVigueur, autre: null }
+  if (plan.valideDu > jour && plan.valideDu !== enVigueur.valideDu) {
+    return { version, plan: enVigueur, autre: plan }
+  }
+  return { version, plan: plan.valideDu >= enVigueur.valideDu ? plan : enVigueur, autre: null }
 }
+
+const clePeriode = (periode: string) => `plan.${periode === 'apres-midi' ? 'apresMidi' : periode}`
 
 /** Reporte la saisie sur un plan rechargé ; ce qui n'y a plus sa place est rendu à part. */
 function reporter(retouches: Retouche[], avant: Plan, apres: Plan) {
   const reportees: Retouche[] = []
-  const perdues: Retouche[] = []
+  const perdues: Perdue[] = []
+  let dejaEnLigne = 0
   for (const r of retouches) {
     const a = apres.lignes.find((l) => l.id === r.ligne)?.services.find((s) => s.id === r.service)
       ?.arrets[r.indice]
     // D'une période à l'autre, un même identifiant de course ne désigne pas la même course.
-    if (avant.valideDu !== apres.valideDu || a?.arret !== r.arret) perdues.push(r)
-    else if (a.heure !== r.apres) {
-      reportees.push({ ...r, avant: a.heure, concurrente: r.concurrente || a.heure !== r.avant })
-    }
+    if (avant.valideDu !== apres.valideDu || a?.arret !== r.arret) {
+      const ligne = avant.lignes.find((l) => l.id === r.ligne)!
+      const service = ligne.services.find((s) => s.id === r.service)!
+      perdues.push({
+        nomLigne: ligne.nom,
+        periode: service.periode,
+        jours: service.jours,
+        arret: r.arret,
+        avant: r.avant,
+        apres: r.apres,
+      })
+    } else if (a.heure === r.apres) dejaEnLigne++
+    else reportees.push({ ...r, avant: a.heure, concurrente: r.concurrente || a.heure !== r.avant })
   }
-  return { reportees, perdues }
+  return { reportees, perdues, dejaEnLigne }
 }
 
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const motifDe = (erreur: unknown): MotifEdition =>
+  erreur instanceof ErreurEdition ? erreur.motif : 'inconnu'
+
+const cleEchecLecture = (motif: MotifEdition) =>
+  motif === 'plan-publie-invalide' ? 'commune.horairesPlanInvalide' : 'commune.horairesLectureImpossible'
 
 /**
  * Modifier un horaire, sans jamais voir de JSON.
@@ -83,14 +119,14 @@ export function EditeurHoraires({
 }) {
   const { t } = useT()
   const [initiale, setInitiale] = useState<Base | null>(null)
-  const [echec, setEchec] = useState(false)
+  const [echec, setEchec] = useState<MotifEdition | null>(null)
   const [essai, setEssai] = useState(0)
 
   useEffect(() => {
     let abandonne = false
     lire().then(
       (recu) => !abandonne && setInitiale(baseDEdition(recu)),
-      () => !abandonne && setEchec(true),
+      (erreur) => !abandonne && setEchec(motifDe(erreur)),
     )
     return () => {
       abandonne = true
@@ -104,13 +140,13 @@ export function EditeurHoraires({
   return (
     <div className="pile">
       <div className="encart encart--alerte" role="alert">
-        {t('commune.horairesLectureImpossible')}
+        {t(cleEchecLecture(echec))}
       </div>
       <button
         type="button"
         className="bouton"
         onClick={() => {
-          setEchec(false)
+          setEchec(null)
           setEssai((n) => n + 1)
         }}
       >
@@ -136,16 +172,16 @@ function Saisie({
 
   // Figé au chargement, à dessein : les retouches sont repérées par leur place dans CE plan,
   // et un passage de minuit en cours de saisie en ferait des retouches d'un autre plan.
-  const [{ plan, version }, setBase] = useState(initiale)
+  const [{ plan, version, autre }, setBase] = useState(initiale)
   const [ligneId, setLigneId] = useState(plan.lignes[0]?.id ?? '')
   const [retouches, setRetouches] = useState<Retouche[]>([])
   const [occupe, setOccupe] = useState(false)
   const [motif, setMotif] = useState<MotifEdition | null>(null)
   const [problemes, setProblemes] = useState<Probleme[]>([])
   const [publie, setPublie] = useState(false)
-  const [perdues, setPerdues] = useState<Retouche[]>([])
-  const [recharge, setRecharge] = useState(false)
-  const [rechargementEchoue, setRechargementEchoue] = useState(false)
+  const [perdues, setPerdues] = useState<Perdue[]>([])
+  const [recharge, setRecharge] = useState<{ dejaEnLigne: number; toutEnLigne: boolean } | null>(null)
+  const [echecRechargement, setEchecRechargement] = useState<MotifEdition | null>(null)
   /** Renseigné quand le serveur refuse d'écraser un plan d'une autre période, en attente du choix de l'agent. */
   const [autrePeriode, setAutrePeriode] = useState<PlanAutrePeriode | null>(null)
 
@@ -165,6 +201,7 @@ function Saisie({
 
   const retoucher = (service: string, indice: number, arret: string, avant: string | null, apres: string) => {
     setPublie(false)
+    setRecharge(null)
     // Une confirmation donnée pour d'anciennes retouches ne vaut pas pour les nouvelles.
     setAutrePeriode(null)
     setRetouches((liste) => {
@@ -201,7 +238,7 @@ function Saisie({
     setMotif(null)
     setAutrePeriode(null)
     setProblemes([])
-    setRecharge(false)
+    setRecharge(null)
 
     // Validation locale d'abord : montrer les problèmes sans attendre l'aller-retour.
     const locaux = validerPlan(planModifie)
@@ -220,10 +257,13 @@ function Saisie({
         version,
         remplacerPlanDu,
       )
-      setBase({ plan: planModifie, version: nouvelle })
+      setBase({
+        plan: planModifie,
+        version: nouvelle,
+        autre: planModifie.valideDu > isoDate(new Date()) ? autre : null,
+      })
       setPublie(true)
       setRetouches([])
-      setPerdues([])
     } catch (erreur) {
       if (erreur instanceof ErreurEdition) {
         setMotif(erreur.motif)
@@ -239,9 +279,13 @@ function Saisie({
 
   const recharger = async () => {
     setOccupe(true)
-    setRechargementEchoue(false)
+    setEchecRechargement(null)
     try {
-      const nouvelle = baseDEdition(await lire())
+      let nouvelle = baseDEdition(await lire())
+      // Rester sur la période qu'on était en train de corriger, tant qu'elle est ouvrable.
+      if (nouvelle.autre?.valideDu === plan.valideDu) {
+        nouvelle = { ...nouvelle, plan: nouvelle.autre, autre: nouvelle.plan }
+      }
       const report = reporter(retouches, plan, nouvelle.plan)
       setBase(nouvelle)
       setRetouches(report.reportees)
@@ -250,20 +294,57 @@ function Saisie({
         setLigneId(nouvelle.plan.lignes[0]?.id ?? '')
       }
       setMotif(null)
-      setRecharge(true)
-    } catch {
-      setRechargementEchoue(true)
+      setRecharge({
+        dejaEnLigne: report.dejaEnLigne,
+        toutEnLigne: report.dejaEnLigne > 0 && !report.reportees.length && !report.perdues.length,
+      })
+    } catch (erreur) {
+      setEchecRechargement(motifDe(erreur))
     } finally {
       setOccupe(false)
     }
   }
 
+  const changerDePlan = (cible: Plan) => {
+    if (retouches.length && !confirm(t('commune.horairesChangerPlan', { nombre: retouches.length }))) {
+      return
+    }
+    setBase({ version, plan: cible, autre: plan })
+    if (!cible.lignes.some((l) => l.id === ligneId)) setLigneId(cible.lignes[0]?.id ?? '')
+    setRetouches([])
+    setAutrePeriode(null)
+    setProblemes([])
+    setRecharge(null)
+    setPublie(false)
+  }
+
   return (
-    <div className="pile pile--large">
+    // Ce qui serait tapé pendant un envoi ou une relecture serait remplacé par son résultat.
+    <fieldset className="fieldset-nu pile pile--large" disabled={occupe}>
       <div className="encart encart--attention">
         <div className="encart__titre">{t('commune.horairesAvertissement')}</div>
         {t('commune.horairesAvertissementDetail')}
       </div>
+
+      <p>
+        {t('commune.horairesPeriode', {
+          du: dateLisible(plan.valideDu, langue),
+          au: dateLisible(plan.valideAu, langue),
+        })}
+      </p>
+
+      {autre && (
+        <div className="encart encart--attention pile pile--serre">
+          {autre.valideDu > plan.valideDu && (
+            <p>{t('commune.horairesPlanFutur', { date: dateLisible(autre.valideDu, langue) })}</p>
+          )}
+          <button type="button" className="bouton" onClick={() => changerDePlan(autre)}>
+            {autre.valideDu > plan.valideDu
+              ? t('commune.horairesOuvrirPlanFutur', { date: dateLisible(autre.valideDu, langue) })
+              : t('commune.horairesPlanEnVigueur')}
+          </button>
+        </div>
+      )}
 
       <div className="champ">
         <label htmlFor="ligne">{t('commune.ligne')}</label>
@@ -279,7 +360,7 @@ function Saisie({
       {ligne?.services.map((service) => (
         <section className="pile pile--serre" key={service.id}>
           <h3 className="titre-carte">
-            {t(`plan.${service.periode === 'apres-midi' ? 'apresMidi' : service.periode}`)}
+            {t(clePeriode(service.periode))}
           </h3>
           <p className="champ__aide">
             {service.jours.map((j) => t(`jours.${j}Court`)).join(' ')}
@@ -338,7 +419,7 @@ function Saisie({
               const s = l?.services.find((x) => x.id === r.service)
               return (
                 <li key={`${r.service}-${r.indice}`}>
-                  {l?.nom} · {t(`plan.${s?.periode === 'apres-midi' ? 'apresMidi' : s?.periode}`)} ·{' '}
+                  {l?.nom} · {t(clePeriode(s?.periode ?? ''))} ·{' '}
                   {nomArretParId(r.arret, t)} : <b className="heure">{r.avant ?? '—'}</b>
                   <span aria-hidden="true"> → </span>
                   <b className="heure">{r.apres}</b>
@@ -370,25 +451,42 @@ function Saisie({
           <div className="encart encart--attention pile pile--serre" role="alert">
             <div className="encart__titre">{t('commune.horairesModifiesTitre')}</div>
             <p>{t('commune.horairesModifies')}</p>
-            {rechargementEchoue && <p>{t('commune.horairesLectureImpossible')}</p>}
+            {echecRechargement && <p>{t(cleEchecLecture(echecRechargement))}</p>}
             <button type="button" className="bouton bouton--primaire" disabled={occupe} onClick={() => void recharger()}>
               {t('commune.horairesRecharger')}
             </button>
           </div>
         )}
 
-        {recharge && <div className="encart encart--info" role="status">{t('commune.horairesRecharges')}</div>}
+        {recharge && (
+          <div className="encart encart--info" role="status">
+            {recharge.toutEnLigne ? (
+              t('commune.horairesDejaTout')
+            ) : (
+              <>
+                {t('commune.horairesRecharges')}
+                {recharge.dejaEnLigne > 0 &&
+                  ` ${t('commune.horairesDejaEnLigne', { nombre: recharge.dejaEnLigne })}`}
+              </>
+            )}
+          </div>
+        )}
 
         {perdues.length > 0 && (
-          <div className="encart encart--alerte">
+          <div className="encart encart--alerte pile pile--serre">
             <div className="encart__titre">{t('commune.horairesARessaisir')}</div>
             <ul className="liste-puces">
-              {perdues.map((r) => (
-                <li key={`${r.service}-${r.indice}`}>
-                  {nomArretParId(r.arret, t)} : {r.avant ?? '—'} → {r.apres}
+              {perdues.map((p, i) => (
+                <li key={i}>
+                  {p.nomLigne} · {t(clePeriode(p.periode))} ·{' '}
+                  {p.jours.map((j) => t(`jours.${j}Court`)).join(' ')} · {nomArretParId(p.arret, t)} :{' '}
+                  {p.avant ?? '—'} → {p.apres}
                 </li>
               ))}
             </ul>
+            <button type="button" className="bouton" onClick={() => setPerdues([])}>
+              {t('commune.horairesPrisNote')}
+            </button>
           </div>
         )}
 
@@ -464,13 +562,12 @@ function Saisie({
         {retouches.length > 0 && (
           <button type="button" className="bouton bouton--discret" onClick={() => {
               setRetouches([])
-              setPerdues([])
               setAutrePeriode(null)
             }}>
             {t('commune.annulerModifications')}
           </button>
         )}
       </section>
-    </div>
+    </fieldset>
   )
 }

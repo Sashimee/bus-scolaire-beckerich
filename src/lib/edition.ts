@@ -17,6 +17,8 @@ import type { Modifications, Surcouche } from './traductions'
 import type { Perturbation } from './urgences'
 import { validerPlan } from './validation'
 import type { Plan } from './types'
+import { planAu } from './donnees'
+import { isoDate } from './calendrier'
 
 export interface EntreeJournal {
   quand: string
@@ -44,6 +46,8 @@ export type MotifEdition =
   | 'plan-different-publie'
   /** Quelqu'un a publié depuis que l'éditeur a chargé les horaires. */
   | 'horaires-modifies'
+  /** Le plan en ligne ne passe pas la validation : l'éditeur ne peut pas l'ouvrir. */
+  | 'plan-publie-invalide'
   | 'reseau'
   | 'inconnu'
 
@@ -157,22 +161,45 @@ export interface HorairesPublies {
   plan: Plan | null
 }
 
+/** Au-delà, un serveur muet est tenu pour injoignable plutôt que de figer l'éditeur. */
+export const DELAI_LECTURE_MS = 15_000
+
+function planLisible(plan: unknown): boolean {
+  try {
+    return !validerPlan(plan as never).some((p) => p.gravite === 'erreur')
+  } catch {
+    // Assez mal formé pour faire lever la validation : illisible, l'appelant tranche.
+    return false
+  }
+}
+
 /**
  * Relit les horaires publiés, sans le repli silencieux du démarrage : éditer un autre
  * plan que celui en ligne reviendrait à effacer les corrections des autres.
  */
 export async function lireHorairesPublies(): Promise<HorairesPublies> {
+  const abandon = new AbortController()
+  const minuteur = setTimeout(() => abandon.abort(), DELAI_LECTURE_MS)
   let reponse: Response
+  let recu: { version?: unknown; plan?: unknown } | null
   try {
-    reponse = await fetch(`${URL_API}/horaires`, { cache: 'no-store' })
+    reponse = await fetch(`${URL_API}/horaires`, { cache: 'no-store', signal: abandon.signal })
+    recu = await reponse.json().catch(() => null)
   } catch {
     throw new ErreurEdition('reseau')
+  } finally {
+    clearTimeout(minuteur)
   }
-  const recu = (await reponse.json().catch(() => null)) as { version?: unknown; plan?: unknown } | null
   if (!reponse.ok || typeof recu?.version !== 'string') throw new ErreurEdition('inconnu')
   if (recu.version === 'embarque') return { version: recu.version, plan: null }
-  if (validerPlan(recu.plan as never).some((p) => p.gravite === 'erreur')) {
-    throw new ErreurEdition('inconnu')
+  if (!planLisible(recu.plan)) {
+    // Un plan illisible qu'un autre a remplacé depuis ne doit pas empêcher de corriger
+    // celui en vigueur. Le serveur demandera confirmation avant de l'écraser.
+    const du = (recu.plan as { valideDu?: unknown } | null | undefined)?.valideDu
+    if (typeof du === 'string' && du < planAu(isoDate(new Date())).valideDu) {
+      return { version: recu.version, plan: null }
+    }
+    throw new ErreurEdition('plan-publie-invalide')
   }
   return { version: recu.version, plan: recu.plan as Plan }
 }
