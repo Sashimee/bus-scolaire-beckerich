@@ -61,13 +61,13 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     cle: 'bus-beckerich.retards-actif',
     stockage: 'local',
     famille: true,
-    formes: [{ commit: 'T22', brut: 'true' }],
+    formes: [{ commit: '8910bdb', brut: 'true' }],
   },
   {
     cle: 'bus-beckerich.retards-choix',
     stockage: 'local',
     famille: true,
-    formes: [{ commit: 'T22', brut: JSON.stringify({ coches: ['bus-2'], decoches: [] }) }],
+    formes: [{ commit: '8910bdb', brut: JSON.stringify({ coches: ['bus-2'], decoches: [] }) }],
   },
   {
     cle: 'bus-beckerich.retards-envoi',
@@ -75,7 +75,7 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     famille: true,
     formes: [
       {
-        commit: 'T22',
+        commit: '8910bdb',
         brut: JSON.stringify({ jour: '2027-01-04', plan: '2027-01-04', bus: ['bus-1'] }),
       },
     ],
@@ -85,7 +85,7 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     cle: 'bus-beckerich.retards-retrait',
     stockage: 'local',
     famille: false,
-    formes: [{ commit: 'T22', brut: JSON.stringify(['https://push.exemple/ancien']) }],
+    formes: [{ commit: '8910bdb', brut: JSON.stringify(['https://push.exemple/ancien']) }],
   },
   { cle: 'bus-beckerich.sw', stockage: 'cache', famille: true, formes: [] },
   {

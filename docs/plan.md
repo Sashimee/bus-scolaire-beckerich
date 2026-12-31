@@ -4017,6 +4017,13 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
    et s'affiche « activées », que le serveur l'ait reçu ou non.
 7. **Appareils déjà dans l'état de #114** : ceux dont l'inscription a échoué avant ce
    correctif affichent toujours « activées », jusqu'à une désactivation puis réactivation.
+8. **Ce que le banc du 2026-12-31 n'a pas vu** (neuf parcours sur neuf passés sous
+   Chromium, push simulé) : la réception réelle d'une notification, la rotation de clé,
+   un abonnement préexistant pendant une inscription qui échoue (tests seulement),
+   Safari et WebKit, le rendu en pt et en.
+9. **Message périmé** : liste envoyée, réseau coupé, interrupteur éteint, réseau rétabli.
+   Les réglages disent encore la liste peut-être enregistrée alors qu'elle vient d'être
+   retirée, jusqu'au prochain rendu. À reprendre en T23 (#34).
 
 ### Règle de mise en production pour toute cette série
 
