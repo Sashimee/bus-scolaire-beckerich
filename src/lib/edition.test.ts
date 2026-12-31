@@ -7,7 +7,8 @@
  * l'on était connecté et échoue à la publication suivante.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ErreurEdition, publierPerturbation, publierPlan } from './edition'
+import { ErreurEdition, lireHorairesPublies, publierPerturbation, publierPlan } from './edition'
+import { planAu } from './donnees'
 import type { SessionCompte } from './comptes'
 import type { Perturbation } from './urgences'
 
@@ -92,7 +93,7 @@ describe('publierPlan, plan d’une autre période', () => {
   it('distingue le plan d’une autre période d’un conflit à recharger, avec les deux dates', async () => {
     vi.stubGlobal('fetch', repond(409, refus))
 
-    await expect(publierPlan(session, {}, 'x')).rejects.toMatchObject({
+    await expect(publierPlan(session, {}, 'x', 'v1')).rejects.toMatchObject({
       motif: 'plan-different-publie',
       detail: { publieDepuis: '2025-09-15', recu: '2027-01-04' },
     })
@@ -101,18 +102,49 @@ describe('publierPlan, plan d’une autre période', () => {
 
   it('garde « conflit » pour tout autre 409', async () => {
     vi.stubGlobal('fetch', repond(409, { erreur: 'autre' }))
-    await expect(publierPlan(session, {}, 'x')).rejects.toMatchObject({ motif: 'conflit' })
+    await expect(publierPlan(session, {}, 'x', 'v1')).rejects.toMatchObject({ motif: 'conflit' })
   })
 
   it('n’envoie « remplacerPlanDu » que sur confirmation, avec la date lue', async () => {
     const envoyer = repond(200, { ok: true })
     vi.stubGlobal('fetch', envoyer)
 
-    await publierPlan(session, { a: 1 }, 'x')
-    await publierPlan(session, { a: 1 }, 'x', '2025-09-15')
+    await publierPlan(session, { a: 1 }, 'x', 'v1')
+    await publierPlan(session, { a: 1 }, 'x', 'v1', '2025-09-15')
 
     const corps = envoyer.mock.calls.map((a) => JSON.parse(a[1].body as string))
     expect(corps[0]).not.toHaveProperty('remplacerPlanDu')
     expect(corps[1].remplacerPlanDu).toBe('2025-09-15')
+    expect(corps.map((c) => c.versionBase)).toEqual(['v1', 'v1'])
+  })
+})
+
+describe('horaires publiés', () => {
+  it('reconnaît le refus d’une publication partie d’une version dépassée', async () => {
+    vi.stubGlobal('fetch', repond(409, { erreur: 'horaires-modifies' }))
+    await expect(publierPlan(session, {}, 'x', 'v1')).rejects.toMatchObject({ motif: 'horaires-modifies' })
+  })
+
+  it('lit la version et le plan publiés, et aucun plan tant que rien ne l’est', async () => {
+    const plan = planAu('2027-01-11')
+    vi.stubGlobal('fetch', repond(200, { version: 'v1', plan }))
+    await expect(lireHorairesPublies()).resolves.toEqual({ version: 'v1', plan })
+
+    vi.stubGlobal('fetch', repond(200, { version: 'embarque', plan }))
+    await expect(lireHorairesPublies()).resolves.toEqual({ version: 'embarque', plan: null })
+  })
+
+  it.each([
+    ['une erreur du serveur', 500, {}],
+    ['une réponse sans version', 200, {}],
+    ['un plan illisible', 200, { version: 'v1', plan: { lignes: [] } }],
+  ])('échoue sur %s plutôt que de se rabattre sur le plan du paquet', async (_, statut, corps) => {
+    vi.stubGlobal('fetch', repond(statut, corps))
+    await expect(lireHorairesPublies()).rejects.toBeInstanceOf(ErreurEdition)
+  })
+
+  it('échoue quand le réseau tombe', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('hors ligne')))
+    await expect(lireHorairesPublies()).rejects.toMatchObject({ motif: 'reseau' })
   })
 })

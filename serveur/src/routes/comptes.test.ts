@@ -622,11 +622,16 @@ describe.skipIf(!avecBase)('édition — perturbations gardées par capacité', 
 })
 
 describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => {
+  const versionPubliee = async () =>
+    ((await (await app.request('/api/horaires')).json()) as any).version as string
+  const publier = async (corps: object, jeton: string) =>
+    poster('/edition/horaires', { ...corps, versionBase: await versionPubliee() }, avecJeton(jeton))
+
   it('publie le plan validé, servi versionné par /horaires', async () => {
     const planBundle = (await import('../../../src/data/plan-2025-2026.json')).default
     await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
     const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
-    const rep = await poster('/edition/horaires', { plan: planBundle, resume: 'rentrée' }, avecJeton(jeton))
+    const rep = await publier({ plan: planBundle, resume: 'rentrée' }, jeton)
     expect(rep.status).toBe(200)
 
     const doc = await db`select version from document where nom = 'horaires'`
@@ -641,9 +646,9 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
     await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
     const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
-    expect((await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))).status).toBe(200)
+    expect((await publier({ plan: campus }, jeton)).status).toBe(200)
 
-    const rep = await poster('/edition/horaires', { plan: ancien }, avecJeton(jeton))
+    const rep = await publier({ plan: ancien }, jeton)
     expect(rep.status).toBe(409)
     const corps = (await rep.json()) as any
     expect(corps.erreur).toBe('plan-different-publie')
@@ -651,11 +656,7 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
 
     expect(corps.publieDepuis).toBe((campus as any).valideDu)
-    const voulu = await poster(
-      '/edition/horaires',
-      { plan: ancien, remplacerPlanDu: corps.publieDepuis },
-      avecJeton(jeton),
-    )
+    const voulu = await publier({ plan: ancien, remplacerPlanDu: corps.publieDepuis }, jeton)
     expect(voulu.status).toBe(200)
     const apres = await db`select contenu from document where nom = 'horaires'`
     expect(apres[0].contenu.valideDu).toBe((ancien as any).valideDu)
@@ -666,21 +667,13 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
     await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
     const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
-    expect((await poster('/edition/horaires', { plan: ancien }, avecJeton(jeton))).status).toBe(200)
+    expect((await publier({ plan: ancien }, jeton)).status).toBe(200)
     // L'agent A a lu « plan du 2025-09-15 » ; l'agent B publie ensuite le plan du campus.
     const intermediaire = { ...(ancien as any), valideDu: '2026-09-01' }
-    const autre = await poster(
-      '/edition/horaires',
-      { plan: intermediaire, remplacerPlanDu: (ancien as any).valideDu },
-      avecJeton(jeton),
-    )
+    const autre = await publier({ plan: intermediaire, remplacerPlanDu: (ancien as any).valideDu }, jeton)
     expect(autre.status).toBe(200)
 
-    const perime = await poster(
-      '/edition/horaires',
-      { plan: campus, remplacerPlanDu: (ancien as any).valideDu },
-      avecJeton(jeton),
-    )
+    const perime = await publier({ plan: campus, remplacerPlanDu: (ancien as any).valideDu }, jeton)
     expect(perime.status).toBe(409)
     expect(((await perime.json()) as any).publieDepuis).toBe('2026-09-01')
     const doc = await db`select contenu from document where nom = 'horaires'`
@@ -692,40 +685,28 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
     await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
     const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
-    expect((await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))).status).toBe(200)
+    expect((await publier({ plan: campus }, jeton)).status).toBe(200)
 
     for (const valeur of [true, 1, {}, ['2027-01-04'], null]) {
-      const rep = await poster('/edition/horaires', { plan: ancien, remplacerPlanDu: valeur }, avecJeton(jeton))
+      const rep = await publier({ plan: ancien, remplacerPlanDu: valeur }, jeton)
       expect(rep.status).toBe(400)
     }
     // Une chaîne qui n'est pas la date publiée n'ouvre rien non plus.
-    const faux = await poster('/edition/horaires', { plan: ancien, remplacerPlanDu: 'true' }, avecJeton(jeton))
+    const faux = await publier({ plan: ancien, remplacerPlanDu: 'true' }, jeton)
     expect(faux.status).toBe(409)
     const doc = await db`select contenu from document where nom = 'horaires'`
     expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
   })
 
-  it('sérialise deux publications simultanées : le résultat est celui d\'un ordre, jamais un mélange', async () => {
-    const ancien = (await import('../../../src/data/plan-2025-2026.json')).default
-    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
-    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
-    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
-    expect((await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))).status).toBe(200)
-
-    // Deux agents partent du plan du campus. A confirme le remplacement par l'ancien
-    // plan ; B republie le plan du campus, sans confirmation (même période : permis tant
-    // que le campus reste le plan publié). En série, seuls deux résultats existent :
-    //   A puis B : A 200, B 409 (l'ancien plan est publié), final = ancien ;
-    //   B puis A : A 200, B 200, final = ancien.
-    // Sans le verrou, A et B liraient tous deux « campus » et B pourrait écrire APRÈS A :
-    // 200 et 200, final = campus, soit la publication confirmée de A perdue en silence.
-    //
-    // Pour que ce croisement soit forcé et non laissé au hasard, le test tient un verrou
-    // de ligne sur le document : toute écriture attend. A part en premier, B ensuite ; on
-    // lâche quand les deux attendent. Avec le verrou consultatif, B attend A à la porte
-    // et lit l'ancien plan ; sans lui, B lit le campus et écrit en second.
-    const url = new URL(process.env.DATABASE_URL!)
-    const tiers = postgres(url.href, { max: 2, onnotice: () => {} })
+  /**
+   * Fait se croiser deux publications, sans rien laisser au hasard ni à l'horloge : le
+   * test tient un verrou de ligne sur le document, toute écriture attend. `premiere` part,
+   * puis `seconde` ; on lâche quand les deux attendent. Avec le verrou consultatif,
+   * `seconde` attend à la porte et lit ce que `premiere` a écrit ; sans lui, elle lit
+   * l'état d'avant et écrit en second.
+   */
+  async function entrelacer(premiere: () => Promise<Response>, seconde: () => Promise<Response>) {
+    const tiers = postgres(new URL(process.env.DATABASE_URL!).href, { max: 2, onnotice: () => {} })
     const enAttente = async () =>
       Number(
         (
@@ -747,27 +728,102 @@ describe.skipIf(!avecBase)('édition — horaires gardés par capacité', () => 
     })
     try {
       await pris
-      const a = poster(
-        '/edition/horaires',
-        { plan: ancien, remplacerPlanDu: (campus as any).valideDu },
-        avecJeton(jeton),
-      )
+      const a = premiere()
       await vi.waitFor(async () => expect(await enAttente()).toBe(1), { timeout: 10_000 })
-      const b = poster('/edition/horaires', { plan: campus }, avecJeton(jeton))
+      const b = seconde()
       await vi.waitFor(async () => expect(await enAttente()).toBe(2), { timeout: 10_000 })
       lacher()
-      const [repA, repB] = await Promise.all([a, b])
+      const reponses = await Promise.all([a, b])
       await detenteur
-
-      expect(repA.status).toBe(200)
-      expect([200, 409]).toContain(repB.status)
-      const doc = await db`select contenu from document where nom = 'horaires'`
-      expect(doc[0].contenu.valideDu).toBe((ancien as any).valideDu)
+      return reponses
     } finally {
       lacher()
       await detenteur.catch(() => {})
       await tiers.end({ timeout: 5 })
     }
+  }
+
+  const campusRetouche = async (service: number, heure: string) => {
+    const plan = structuredClone((await import('../../../src/data/plan-2026-2027-campus.json')).default) as any
+    plan.lignes[service].services[0].arrets[0].heure = heure
+    return plan
+  }
+
+  it('refuse la seconde de deux corrections parties du même document, sans rien écrire', async () => {
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    expect((await publier({ plan: campus }, jeton)).status).toBe(200)
+    const versionBase = await versionPubliee()
+    const [a, b] = [await campusRetouche(0, '03:33'), await campusRetouche(1, '03:44')]
+
+    const [repA, repB] = await entrelacer(
+      () => poster('/edition/horaires', { plan: a, versionBase }, avecJeton(jeton)),
+      () => poster('/edition/horaires', { plan: b, versionBase }, avecJeton(jeton)),
+    )
+
+    expect(repA.status).toBe(200)
+    expect(repB.status).toBe(409)
+    expect(((await repB.json()) as any).erreur).toBe('horaires-modifies')
+    const doc = await db`select contenu, version from document where nom = 'horaires'`
+    expect(doc[0].contenu).toEqual(a)
+    expect(doc[0].version).toBe(((await repA.json()) as any).version)
+    expect(await db`select 1 from journal where action = 'horaires'`).toHaveLength(2)
+  })
+
+  it('sérialise aussi un remplacement confirmé : la confirmation ne dispense pas de la version', async () => {
+    const ancien = (await import('../../../src/data/plan-2025-2026.json')).default
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    expect((await publier({ plan: campus }, jeton)).status).toBe(200)
+    const versionBase = await versionPubliee()
+
+    const [repA, repB] = await entrelacer(
+      () =>
+        poster(
+          '/edition/horaires',
+          { plan: campus, versionBase },
+          avecJeton(jeton),
+        ),
+      () =>
+        poster(
+          '/edition/horaires',
+          { plan: ancien, versionBase, remplacerPlanDu: (campus as any).valideDu },
+          avecJeton(jeton),
+        ),
+    )
+
+    expect(repA.status).toBe(200)
+    expect(repB.status).toBe(409)
+    const doc = await db`select contenu from document where nom = 'horaires'`
+    expect(doc[0].contenu.valideDu).toBe((campus as any).valideDu)
+  })
+
+  it('accepte le tout premier document contre la version « embarque », puis plus', async () => {
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    const lu = (await (await app.request('/api/horaires')).json()) as any
+    expect(lu.version).toBe('embarque')
+
+    const premier = await campusRetouche(0, '03:33')
+    const rep = await poster('/edition/horaires', { plan: premier, versionBase: lu.version }, avecJeton(jeton))
+    expect(rep.status).toBe(200)
+
+    const second = await campusRetouche(1, '03:44')
+    const refus = await poster('/edition/horaires', { plan: second, versionBase: lu.version }, avecJeton(jeton))
+    expect(refus.status).toBe(409)
+    const doc = await db`select contenu from document where nom = 'horaires'`
+    expect(doc[0].contenu).toEqual(premier)
+  })
+
+  it('refuse une publication sans version de base, telle que l’envoie un ancien onglet', async () => {
+    const campus = (await import('../../../src/data/plan-2026-2027-campus.json')).default
+    await creerCompte({ courriel: 'hor@ville.lu', capacites: ['horaires'] })
+    const jeton = await connecter('hor@ville.lu', 'motdepasse-solide')
+    const rep = await poster('/edition/horaires', { plan: campus }, avecJeton(jeton))
+    expect(rep.status).toBe(409)
+    expect(await db`select 1 from document where nom = 'horaires'`).toHaveLength(0)
   })
 
   it('refuse un plan invalide sans rien écrire', async () => {

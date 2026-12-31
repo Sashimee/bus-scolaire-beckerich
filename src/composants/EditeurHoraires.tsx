@@ -5,7 +5,14 @@ import { planAu } from '../lib/donnees'
 import { isoDate } from '../lib/calendrier'
 import { dateLisible, nomArretParId } from '../lib/affichage'
 import { validerPlan, type Probleme } from '../lib/validation'
-import { ErreurEdition, publierPlan, type MotifEdition, type PlanAutrePeriode } from '../lib/edition'
+import {
+  ErreurEdition,
+  lireHorairesPublies,
+  publierPlan,
+  type HorairesPublies,
+  type MotifEdition,
+  type PlanAutrePeriode,
+} from '../lib/edition'
 import type { SessionCompte } from '../lib/comptes'
 import type { Plan } from '../lib/types'
 
@@ -17,6 +24,38 @@ interface Retouche {
   arret: string
   avant: string | null
   apres: string
+  /** Un autre agent a changé cette même heure pendant la saisie. */
+  concurrente?: boolean
+}
+
+interface Base {
+  version: string
+  plan: Plan
+}
+
+/**
+ * Le plan publié, sauf si un plan du paquet a pris le relais depuis : un plan publié
+ * d'une période révolue ne doit pas empêcher de corriger celui que les familles lisent.
+ */
+function baseDEdition({ version, plan }: HorairesPublies): Base {
+  const enVigueur = planAu(isoDate(new Date()))
+  return { version, plan: plan && plan.valideDu >= enVigueur.valideDu ? plan : enVigueur }
+}
+
+/** Reporte la saisie sur un plan rechargé ; ce qui n'y a plus sa place est rendu à part. */
+function reporter(retouches: Retouche[], avant: Plan, apres: Plan) {
+  const reportees: Retouche[] = []
+  const perdues: Retouche[] = []
+  for (const r of retouches) {
+    const a = apres.lignes.find((l) => l.id === r.ligne)?.services.find((s) => s.id === r.service)
+      ?.arrets[r.indice]
+    // D'une période à l'autre, un même identifiant de course ne désigne pas la même course.
+    if (avant.valideDu !== apres.valideDu || a?.arret !== r.arret) perdues.push(r)
+    else if (a.heure !== r.apres) {
+      reportees.push({ ...r, avant: a.heure, concurrente: r.concurrente || a.heure !== r.avant })
+    }
+  }
+  return { reportees, perdues }
 }
 
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -34,24 +73,79 @@ const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/
  */
 export function EditeurHoraires({
   session,
-  publier: publierAuServeur = publierPlan,
+  publier = publierPlan,
+  lire = lireHorairesPublies,
 }: {
   session: SessionCompte
-  /** Injectable pour les tests ; en production, l'appel réel au serveur. */
+  /** Injectables pour les tests ; en production, les appels réels au serveur. */
   publier?: typeof publierPlan
+  lire?: typeof lireHorairesPublies
+}) {
+  const { t } = useT()
+  const [initiale, setInitiale] = useState<Base | null>(null)
+  const [echec, setEchec] = useState(false)
+  const [essai, setEssai] = useState(0)
+
+  useEffect(() => {
+    let abandonne = false
+    lire().then(
+      (recu) => !abandonne && setInitiale(baseDEdition(recu)),
+      () => !abandonne && setEchec(true),
+    )
+    return () => {
+      abandonne = true
+    }
+  }, [lire, essai])
+
+  if (initiale) return <Saisie session={session} initiale={initiale} publier={publier} lire={lire} />
+
+  if (!echec) return <p className="champ__aide">{t('commun.chargement')}</p>
+
+  return (
+    <div className="pile">
+      <div className="encart encart--alerte" role="alert">
+        {t('commune.horairesLectureImpossible')}
+      </div>
+      <button
+        type="button"
+        className="bouton"
+        onClick={() => {
+          setEchec(false)
+          setEssai((n) => n + 1)
+        }}
+      >
+        {t('commune.horairesReessayer')}
+      </button>
+    </div>
+  )
+}
+
+function Saisie({
+  session,
+  initiale,
+  publier: publierAuServeur,
+  lire,
+}: {
+  session: SessionCompte
+  initiale: Base
+  publier: typeof publierPlan
+  lire: typeof lireHorairesPublies
 }) {
   const { t, langue } = useT()
   const encartAutrePeriode = useRef<HTMLDivElement>(null)
 
-  // Figé au montage, à dessein : les retouches sont repérées par leur place dans CE plan,
+  // Figé au chargement, à dessein : les retouches sont repérées par leur place dans CE plan,
   // et un passage de minuit en cours de saisie en ferait des retouches d'un autre plan.
-  const [plan] = useState(() => planAu(isoDate(new Date())))
+  const [{ plan, version }, setBase] = useState(initiale)
   const [ligneId, setLigneId] = useState(plan.lignes[0]?.id ?? '')
   const [retouches, setRetouches] = useState<Retouche[]>([])
   const [occupe, setOccupe] = useState(false)
   const [motif, setMotif] = useState<MotifEdition | null>(null)
   const [problemes, setProblemes] = useState<Probleme[]>([])
   const [publie, setPublie] = useState(false)
+  const [perdues, setPerdues] = useState<Retouche[]>([])
+  const [recharge, setRecharge] = useState(false)
+  const [rechargementEchoue, setRechargementEchoue] = useState(false)
   /** Renseigné quand le serveur refuse d'écraser un plan d'une autre période, en attente du choix de l'agent. */
   const [autrePeriode, setAutrePeriode] = useState<PlanAutrePeriode | null>(null)
 
@@ -61,7 +155,7 @@ export function EditeurHoraires({
     if (autrePeriode) encartAutrePeriode.current?.focus()
   }, [autrePeriode])
 
-  useBlocageRechargement(retouches.length > 0 && !publie, 'commune-horaires')
+  useBlocageRechargement((retouches.length > 0 && !publie) || perdues.length > 0, 'commune-horaires')
 
   const ligne = plan.lignes.find((l) => l.id === ligneId)
 
@@ -107,6 +201,7 @@ export function EditeurHoraires({
     setMotif(null)
     setAutrePeriode(null)
     setProblemes([])
+    setRecharge(false)
 
     // Validation locale d'abord : montrer les problèmes sans attendre l'aller-retour.
     const locaux = validerPlan(planModifie)
@@ -118,14 +213,17 @@ export function EditeurHoraires({
     }
 
     try {
-      await publierAuServeur(
+      const nouvelle = await publierAuServeur(
         session,
         planModifie,
         retouches.map((r) => `${r.arret} ${r.avant ?? '—'}→${r.apres}`).join(', '),
+        version,
         remplacerPlanDu,
       )
+      setBase({ plan: planModifie, version: nouvelle })
       setPublie(true)
       setRetouches([])
+      setPerdues([])
     } catch (erreur) {
       if (erreur instanceof ErreurEdition) {
         setMotif(erreur.motif)
@@ -134,6 +232,27 @@ export function EditeurHoraires({
       } else {
         setMotif('inconnu')
       }
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  const recharger = async () => {
+    setOccupe(true)
+    setRechargementEchoue(false)
+    try {
+      const nouvelle = baseDEdition(await lire())
+      const report = reporter(retouches, plan, nouvelle.plan)
+      setBase(nouvelle)
+      setRetouches(report.reportees)
+      setPerdues((liste) => [...liste, ...report.perdues])
+      if (!nouvelle.plan.lignes.some((l) => l.id === ligneId)) {
+        setLigneId(nouvelle.plan.lignes[0]?.id ?? '')
+      }
+      setMotif(null)
+      setRecharge(true)
+    } catch {
+      setRechargementEchoue(true)
     } finally {
       setOccupe(false)
     }
@@ -223,6 +342,7 @@ export function EditeurHoraires({
                   {nomArretParId(r.arret, t)} : <b className="heure">{r.avant ?? '—'}</b>
                   <span aria-hidden="true"> → </span>
                   <b className="heure">{r.apres}</b>
+                  {r.concurrente && <strong> {t('commune.horairesModifieeAilleurs')}</strong>}
                 </li>
               )
             })}
@@ -246,7 +366,36 @@ export function EditeurHoraires({
           </div>
         )}
 
-        {motif && motif !== 'plan-invalide' && motif !== 'plan-different-publie' && (
+        {motif === 'horaires-modifies' && (
+          <div className="encart encart--attention pile pile--serre" role="alert">
+            <div className="encart__titre">{t('commune.horairesModifiesTitre')}</div>
+            <p>{t('commune.horairesModifies')}</p>
+            {rechargementEchoue && <p>{t('commune.horairesLectureImpossible')}</p>}
+            <button type="button" className="bouton bouton--primaire" disabled={occupe} onClick={() => void recharger()}>
+              {t('commune.horairesRecharger')}
+            </button>
+          </div>
+        )}
+
+        {recharge && <div className="encart encart--info" role="status">{t('commune.horairesRecharges')}</div>}
+
+        {perdues.length > 0 && (
+          <div className="encart encart--alerte">
+            <div className="encart__titre">{t('commune.horairesARessaisir')}</div>
+            <ul className="liste-puces">
+              {perdues.map((r) => (
+                <li key={`${r.service}-${r.indice}`}>
+                  {nomArretParId(r.arret, t)} : {r.avant ?? '—'} → {r.apres}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {motif &&
+          motif !== 'plan-invalide' &&
+          motif !== 'plan-different-publie' &&
+          motif !== 'horaires-modifies' && (
           <div className="encart encart--alerte" role="alert">
             {t(
               `commune.erreur.${
@@ -302,7 +451,7 @@ export function EditeurHoraires({
         <button
           type="button"
           className="bouton bouton--primaire"
-          disabled={occupe || retouches.length === 0 || invalides.length > 0}
+          disabled={occupe || motif === 'horaires-modifies' || retouches.length === 0 || invalides.length > 0}
           onClick={() => {
             if (confirm(t('commune.publierPlanConfirmation', { nombre: retouches.length }))) {
               void publier()
@@ -315,6 +464,7 @@ export function EditeurHoraires({
         {retouches.length > 0 && (
           <button type="button" className="bouton bouton--discret" onClick={() => {
               setRetouches([])
+              setPerdues([])
               setAutrePeriode(null)
             }}>
             {t('commune.annulerModifications')}

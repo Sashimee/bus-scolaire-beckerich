@@ -15,6 +15,8 @@ import { URL_API } from '../config'
 import { oublierSession, type SessionCompte } from './comptes'
 import type { Modifications, Surcouche } from './traductions'
 import type { Perturbation } from './urgences'
+import { validerPlan } from './validation'
+import type { Plan } from './types'
 
 export interface EntreeJournal {
   quand: string
@@ -40,6 +42,8 @@ export type MotifEdition =
   | 'conflit'
   /** Le plan publié couvre une autre période : le remplacer exige une confirmation explicite. */
   | 'plan-different-publie'
+  /** Quelqu'un a publié depuis que l'éditeur a chargé les horaires. */
+  | 'horaires-modifies'
   | 'reseau'
   | 'inconnu'
 
@@ -126,6 +130,7 @@ async function appeler<T>(
       recu: String(donnees.recu ?? ''),
     } satisfies PlanAutrePeriode)
   }
+  if (motif === 'horaires-modifies') throw new ErreurEdition('horaires-modifies')
   if (reponse.status === 409) throw new ErreurEdition('conflit')
   throw new ErreurEdition('inconnu', motif)
 }
@@ -146,18 +151,47 @@ export async function retirerPerturbation(session: SessionCompte, id: string): P
   })
 }
 
+/** Ce que l'éditeur d'horaires prend pour base : la version lue et, s'il y en a un, le plan publié. */
+export interface HorairesPublies {
+  version: string
+  plan: Plan | null
+}
+
+/**
+ * Relit les horaires publiés, sans le repli silencieux du démarrage : éditer un autre
+ * plan que celui en ligne reviendrait à effacer les corrections des autres.
+ */
+export async function lireHorairesPublies(): Promise<HorairesPublies> {
+  let reponse: Response
+  try {
+    reponse = await fetch(`${URL_API}/horaires`, { cache: 'no-store' })
+  } catch {
+    throw new ErreurEdition('reseau')
+  }
+  const recu = (await reponse.json().catch(() => null)) as { version?: unknown; plan?: unknown } | null
+  if (!reponse.ok || typeof recu?.version !== 'string') throw new ErreurEdition('inconnu')
+  if (recu.version === 'embarque') return { version: recu.version, plan: null }
+  if (validerPlan(recu.plan as never).some((p) => p.gravite === 'erreur')) {
+    throw new ErreurEdition('inconnu')
+  }
+  return { version: recu.version, plan: recu.plan as Plan }
+}
+
+/** Renvoie la version publiée, base de la publication suivante. */
 export async function publierPlan(
   session: SessionCompte,
   plan: unknown,
   resume: string,
+  versionBase: string,
   remplacerPlanDu?: string,
-): Promise<void> {
-  await appeler('/edition/horaires', session, {
+): Promise<string> {
+  const { version } = await appeler<{ version: string }>('/edition/horaires', session, {
     methode: 'POST',
     // La date confirmée ne part que sur confirmation, et c'est celle que l'agent a LUE :
     // si le plan publié a changé entre-temps, le serveur refuse de nouveau.
-    corps: remplacerPlanDu ? { plan, resume, remplacerPlanDu } : { plan, resume },
+    corps: { plan, resume, versionBase, ...(remplacerPlanDu ? { remplacerPlanDu } : {}) },
   })
+  return version
 }
 
 /**
