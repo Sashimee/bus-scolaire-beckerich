@@ -5,7 +5,7 @@
  * Les deux plans embarqués se distinguent par leur durée (`anneesCouvertes`, `valideAu`),
  * leur document source, leur PDF et leurs lignes (le Dillendapp n'existe qu'avant). Chaque
  * cas dit ce qui change à l'écran ; figer le plan d'un écran fait échouer le sien.
- * `EditeurHoraires` est l'exception voulue : il garde le plan du montage.
+ * `EditeurHoraires` est l'exception voulue : il garde le plan du chargement.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
@@ -76,6 +76,8 @@ const perturbationDillendapp: Perturbation = {
   gravite: 'attention',
 }
 
+const jamaisPublie = () => Promise.resolve({ version: 'embarque', plan: null })
+
 const anneePlan = (annees: string[]) => fr.plan.anneeScolaire.replace('{annee}', annees.join(' · '))
 const texte = () => document.body.textContent ?? ''
 const contientLien = (fin: string) => document.querySelector(`a[href$="${fin}"]`) !== null
@@ -141,7 +143,7 @@ const CAS: Cas[] = [
   },
   {
     nom: 'l’éditeur d’horaires, qui garde le plan du montage',
-    ecran: () => <EditeurHoraires session={session} />,
+    ecran: () => <EditeurHoraires session={session} lire={jamaisPublie} />,
     avant: () => expect(texte()).toContain(DILLENDAPP),
     apres: () => expect(texte()).toContain(DILLENDAPP),
   },

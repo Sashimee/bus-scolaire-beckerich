@@ -20,7 +20,7 @@ import { baseConfiguree } from '../stockage/client.ts'
 import { momentLocal } from '../rappels.js'
 
 /** L'empreinte du plan embarqué, pour que le client distingue « plan d'usine » d'un plan publié. */
-const VERSION_PLAN_EMBARQUE = 'embarque'
+export const VERSION_PLAN_EMBARQUE = 'embarque'
 
 export function monterPubliques(app: Hono): void {
   /**
