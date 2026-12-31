@@ -13,7 +13,7 @@ import { envoyer, type Resultat } from './envois.ts'
 import { importerClesVapid } from './push.js'
 import { HEURE_MAX, HEURE_MIN, momentLocal } from './rappels.js'
 import * as abonnements from './stockage/abonnements.ts'
-import { base, type Sql } from './stockage/client.ts'
+import { base, baseConfiguree, type Sql } from './stockage/client.ts'
 import { ecrireEphemere, lireEphemere, supprimerEphemere } from './stockage/ephemeres.ts'
 import { listerPerturbations } from './stockage/publications.ts'
 
@@ -36,6 +36,7 @@ const TITRES: Record<string, string> = {
 export type Envoi = (Resultat & { total: number }) | { erreur: string }
 
 const enCours = new Set<Promise<unknown>>()
+let cleSignalee = false
 
 export function marquerDue(id: string, db: Sql): Promise<void> {
   return ecrireEphemere(PREFIXE + id, true, DUREE_MARQUE_S, db)
@@ -64,19 +65,21 @@ function suivre<T>(travail: Promise<T>): Promise<T> {
 async function envoyerSiDue(id: string, maintenant: Date): Promise<Envoi | null> {
   if (!(await lireEphemere(PREFIXE + id))) return null
 
-  const p = (await listerPerturbations()).find((q: any) => q.id === id) as any
-  const { iso, heure } = momentLocal(maintenant)
-  if (!p?.message?.fr || p.au < iso || (p.au === iso && heure >= HEURE_MAX)) {
-    await oublierDue(id)
-    return null
-  }
-
   // Tout ce qui peut manquer se vérifie avant de prendre la marque : après, elle est perdue.
   await importerClesVapid(process.env.VAPID_JWK)
   const liste = await abonnements.tous()
 
-  const prise = await base()`delete from ephemere where cle = ${PREFIXE + id} returning cle`
-  if (!prise.length) return null
+  // La perturbation se relit APRÈS la prise, pour annoncer sa dernière correction. Une
+  // transaction : une relecture en échec rend la marque.
+  const p = await base().begin(async (t) => {
+    const tx = t as unknown as Sql
+    const prise = await tx`delete from ephemere where cle = ${PREFIXE + id} returning cle`
+    if (!prise.length) return null
+    return (await listerPerturbations(tx)).find((q: any) => q.id === id) as any
+  })
+
+  const { iso, heure } = momentLocal(maintenant)
+  if (!p?.message?.fr || p.au < iso || (p.au === iso && heure >= HEURE_MAX)) return null
 
   const resultat = await envoyer(
     {
@@ -88,6 +91,10 @@ async function envoyerSiDue(id: string, maintenant: Date): Promise<Envoi | null>
     },
     liste,
   )
+  console.log(
+    `notification perturbation ${id} : ${resultat.envoyees} envoyée(s), ` +
+      `${resultat.echecs} échec(s), ${resultat.purgees} purgée(s), sur ${liste.length}`,
+  )
   return { ...resultat, total: liste.length }
 }
 
@@ -98,6 +105,7 @@ export function reprendreNotifications(maintenant: Date = new Date()): Promise<v
 }
 
 async function reprendre(maintenant: Date): Promise<void> {
+  if (!baseConfiguree()) return
   // La reprise n'a pas à réveiller un téléphone la nuit : elle attend le matin.
   const { heure } = momentLocal(maintenant)
   if (heure < HEURE_MIN || heure >= HEURE_MAX) return
@@ -105,6 +113,17 @@ async function reprendre(maintenant: Date): Promise<void> {
   const marques = await base()`
     select cle from ephemere where starts_with(cle, ${PREFIXE}) and expire_le > now()
   `
+  if (!marques.length) return
+
+  // Une clé illisible vaut pour toutes les marques : la dire une fois, pas chaque minute.
+  try {
+    await importerClesVapid(process.env.VAPID_JWK)
+    cleSignalee = false
+  } catch (e) {
+    if (!cleSignalee) console.log(`reprise des notifications : ${(e as Error).message}`)
+    cleSignalee = true
+    return
+  }
   for (const { cle } of marques) await notifierSiDue(cle.slice(PREFIXE.length), maintenant)
 }
 

@@ -6,6 +6,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import postgres from 'postgres'
 
 const SCHEMA = 'essai_dues'
+
+/** La charge part chiffrée : on la relève avant. */
+const charges = vi.hoisted(() => [] as string[])
+vi.mock('./push.js', async (importOriginal) => {
+  const reel = await importOriginal<typeof import('./push.js')>()
+  return {
+    ...reel,
+    genererRequetePush: (o: { charge: string }) => {
+      charges.push(o.charge)
+      return reel.genererRequetePush(o as never)
+    },
+  }
+})
 const avecBase = Boolean(process.env.DATABASE_URL_TEST)
 
 let app: { request: (...a: any[]) => Promise<Response> }
@@ -71,6 +84,7 @@ beforeEach(async () => {
   vi.restoreAllMocks()
   vi.spyOn(console, 'log').mockImplementation(() => {})
   maintenant = a('07:00')
+  charges.length = 0
   process.env.VAPID_JWK = vapid
   await db`truncate debit, journal, document, perturbation, abonnement, ephemere`
 })
@@ -280,4 +294,157 @@ describe.skipIf(!avecBase)('reprise au démarrage', () => {
     await dues.reprendreNotifications(a('06:00'))
     expect(push).toHaveLength(1)
   })
+})
+
+const marques = () => db`select cle from ephemere where cle like 'envoi-du:%'`
+
+async function attendreVerrou(table: string, nombre = 1) {
+  await vi.waitFor(async () => {
+    const [{ n }] = await db`
+      select count(*)::int as n from pg_locks
+      where not granted and relation = ${table}::regclass
+    `
+    expect(n).toBe(nombre)
+  })
+}
+
+describe.skipIf(!avecBase)('après l’audit', () => {
+  it('une correction publiée pendant une reprise part avec le nouveau texte', async () => {
+    await abonner()
+    espionnerPush()
+    await publierSansPouvoirEnvoyer()
+    const corrigee = { ...perturbation, message: { fr: 'Correction : le bus circule.' } }
+
+    let reprise!: Promise<void>
+    await db.begin(async (tx) => {
+      await tx`lock table abonnement in access exclusive mode`
+      reprise = dues.reprendreNotifications(maintenant)
+      await attendreVerrou('abonnement')
+      await db`update perturbation set donnees = ${db.json(corrigee)} where id = 'p1'`
+    })
+    await reprise
+
+    expect(charges.map((c) => JSON.parse(c).corps)).toEqual(['Correction : le bus circule.'])
+  })
+
+  it('une relecture en échec après la prise rend la marque', async () => {
+    await abonner()
+    const push = espionnerPush()
+    await publierSansPouvoirEnvoyer()
+
+    await db`alter table perturbation rename to perturbation_coupee`
+    try {
+      await dues.reprendreNotifications(maintenant)
+    } finally {
+      await db`alter table perturbation_coupee rename to perturbation`
+    }
+    expect(await marques()).toHaveLength(1)
+    await dues.reprendreNotifications(maintenant)
+    expect(push).toHaveLength(1)
+  })
+
+  it('écrit le bilan de l’envoi, sans adresse d’appareil', async () => {
+    await abonner(2)
+    espionnerPush()
+    await publierSansPouvoirEnvoyer()
+    const lignes = vi.mocked(console.log)
+    lignes.mockClear()
+
+    await dues.reprendreNotifications(maintenant)
+
+    expect(lignes.mock.calls).toEqual([
+      ['notification perturbation p1 : 2 envoyée(s), 0 échec(s), 0 purgée(s), sur 2'],
+    ])
+  })
+
+  it('sans DATABASE_URL, la reprise ne tente rien', async () => {
+    await abonner()
+    const push = espionnerPush()
+    await publierSansPouvoirEnvoyer()
+
+    vi.stubEnv('DATABASE_URL', '')
+    try {
+      await dues.reprendreNotifications(maintenant)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(push).toEqual([])
+  })
+
+  it('une clé illisible est signalée une fois, sans rien de sa valeur', async () => {
+    await abonner()
+    await publierSansPouvoirEnvoyer()
+    await db`insert into perturbation (id, donnees) values ('p2', ${db.json({ ...perturbation, id: 'p2' })})`
+    await db.begin((tx) => dues.marquerDue('p2', tx as never))
+    process.env.VAPID_JWK = 'SECRETSECRETSECRET'
+    const lignes = vi.mocked(console.log)
+    lignes.mockClear()
+
+    await dues.reprendreNotifications(maintenant)
+    await dues.reprendreNotifications(maintenant)
+
+    expect(lignes.mock.calls).toHaveLength(1)
+    expect(String(lignes.mock.calls)).toContain('VAPID_JWK illisible')
+    expect(String(lignes.mock.calls)).not.toContain('SECRET')
+    const rep = await requete('POST', '/edition/perturbations', {
+      perturbation: { ...perturbation, id: 'p3' },
+    })
+    expect(await rep.text()).not.toContain('SECRET')
+    expect(await marques()).toHaveLength(3)
+  })
+
+  it('la reprise s’arrête à 21 h, même pour une perturbation encore à venir', async () => {
+    await abonner()
+    const push = espionnerPush()
+    const longue = { ...perturbation, au: '2027-01-12' }
+    await db`alter table abonnement rename to abonnement_coupe`
+    await requete('POST', '/edition/perturbations', { perturbation: longue })
+    await db`alter table abonnement_coupe rename to abonnement`
+
+    await dues.reprendreNotifications(a('21:00'))
+    expect(push).toEqual([])
+    await dues.reprendreNotifications(a('20:59'))
+    expect(push).toHaveLength(1)
+  })
+
+  it('la minuterie reprend ce qui devient dû après le démarrage', async () => {
+    const { demarrerPlanificateur } = await import('./planificateur.ts')
+    await abonner()
+    const push = espionnerPush()
+    // Dix heures : aucun créneau de rappel dans la minute qu'on fait passer.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'], now: a('10:00') })
+    const arreter = demarrerPlanificateur(() => maintenant)
+    try {
+      await dues.attendreNotifications()
+      await db.begin(async (tx) => {
+        // Pas une alerte : les rappels, que la même minuterie lance, l'enverraient aussi.
+        const info = { ...perturbation, gravite: 'attention' }
+        await tx`insert into perturbation (id, donnees) values ('p1', ${db.json(info)})`
+        await dues.marquerDue('p1', tx as never)
+      })
+      expect(push).toEqual([])
+
+      vi.advanceTimersByTime(60_000)
+      await dues.attendreNotifications()
+      expect(push).toHaveLength(1)
+    } finally {
+      arreter()
+      vi.useRealTimers()
+    }
+  })
+
+  it.each(['journal', 'ephemere'])(
+    'la marque et la publication tombent ensemble quand « %s » est en panne',
+    async (table) => {
+      await db`alter table ${db(table)} rename to en_panne`
+      try {
+        const rep = await requete('POST', '/edition/perturbations', { perturbation })
+        expect(rep.status).toBe(500)
+      } finally {
+        await db`alter table en_panne rename to ${db(table)}`
+      }
+      expect(await db`select 1 from perturbation`).toHaveLength(0)
+      expect(await marques()).toHaveLength(0)
+    },
+  )
 })
