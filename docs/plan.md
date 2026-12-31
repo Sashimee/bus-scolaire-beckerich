@@ -4046,12 +4046,14 @@ create index if not exists signalement_retard_expire on signalement_retard (expi
 
 Non vérifié :
 
-1. **Aucun écran vu dans un navigateur**, ni build local : page Limites, onglet, tableau
-   par bus, fenêtre de confirmation, thème sombre, petit écran.
+1. **Banc du 2026-12-31 (e74c2a4) : six parcours sur six passés** sous Chromium, push
+   simulé, éditeur d'horaires à deux agents compris. Non vu : Safari et WebKit, la
+   réception réelle, l'onglet Retards en sombre ou à 360 px, son contraste, les cibles
+   tactiles de Limites. Constats : #125.
 2. **Textes de, lb, pt et en** à relire par un locuteur.
 3. **Le texte d'information n'a pas été relu par un juriste** ; base légale, droits des
    personnes et autorité de contrôle n'y figurent pas.
-4. L'onglet n'a jamais parlé à un vrai serveur : réponses simulées d'après les routes.
+4. L'onglet n'a parlé qu'à un serveur local : les signalements du banc venaient de l'API.
 5. Un signalement retiré n'est pas revérifié côté parent : la correction envoyée reste
    celle de T21.
 6. **Les tranches de 5 peuvent être déjouées** par un titulaire de `perturbations` qui
@@ -4079,6 +4081,10 @@ Relevé par la porte des données des familles, corrigé après elle :
   avant ce champ) reste annoncée « perdue » même si sa ligne a été supprimée.
 - Un abonnement perdu par le navigateur et pas encore constaté n'ajoute pas
   d'avertissement à « Tout effacer ».
+- Abonnement remplacé par le navigateur : l'ancien endpoint est connu mais son retrait
+  n'est pas demandé, et la perte reste muette si le stockage est plein. #124, avant T25.
+- **Déjà en production** : un abonnement remplacé par le navigateur n'est pas réinscrit,
+  donc les urgences s'arrêtent sans rien dire. Lu dans le code, non reproduit. #123.
 - Si un ancien retrait et celui de la liste actuelle attendent ensemble, l'écran ne parle
   que du premier.
 - Les textes `ancienAbonnementEnAttente`, `retraitImpossible` et `effacementListePerdue`

@@ -87,17 +87,23 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   arrivé après, n'a été relu que par le banc et les tests. Application 922/922.
 - **#114** : une inscription refusée s'affichait « activées ». Corrigé dans `dev`, **présent
   en production** jusqu'à T25 ; l'issue reste ouverte jusque-là.
-- **En cours (2026-12-31)** : #65 m3, agent `developpeur-serveur`, branche
-  `fix/65-edition-concurrente`.
-- **Next** : T23 (#34, avec les restes de textes de T22 en commentaire), T24 (#35), #69
-  point 2 (avec R82), #110.
+- **#65 m3 fusionné le 2026-12-31 : PR #116 → 5bb3f77**, #65 close. auditeur-serveur PASS.
+  Serveur à déployer avant le client. Suites : #118 à #121.
+- **T23 (#34) fusionnée le 2026-12-31 : PR #117 → e479b4c** (`dev` seulement). Portes PASS :
+  gardien-vie-privee (bbf4093), gardien-donnees-familles (894802f), banc 6/6 (e74c2a4, #116
+  compris). verificateur-i18n : un mot refusé sur 894802f, retiré, non relu. Suites : #124
+  (avant T25), #125.
+- **#123, présent en production** : un abonnement push remplacé par le navigateur n'est pas
+  réinscrit, les urgences s'arrêtent sans rien dire. Lu dans le code, non reproduit.
+- **Next** : #123 et #124 ensemble (`developpeur-interface`), T24 (#35), #125, #110, #69
+  point 2 (avec R82), T30 (#37), Schoulbus #62.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 211abcc, `dev` = 8910bdb puis cette note. Retour arrière : images `sha-672ca25`.
-  Issues ouvertes : #23, #34 à #37, #65, #69, #102, #110, #114.
+- `main` = 211abcc, `dev` = e479b4c puis cette note. Retour arrière : images `sha-672ca25`.
+  Issues ouvertes : #23, #35 à #37, #69, #102, #110, #114, #118 à #125.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
@@ -125,6 +131,8 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 - Waiting on Alex (avant T25) : accepter que la liste de bus d'un abonnement laisse
   deviner qu'un foyer a des enfants scolarisés et, pour certains bus, son village
   (décidé par l'agent, R84).
+- Waiting on Alex (avant T25) : nommer ou non le responsable des données sur la page
+  Limites (aujourd'hui « un parent, à titre privé »), base légale et droits des personnes.
 - Les heures intermédiaires de l'aller bus 3 ne sont pas publiées : incertitude déclarée,
   à confirmer auprès de la commune.
 
