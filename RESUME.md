@@ -104,15 +104,19 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   #130) ; #110, #118, #119 (PR #132, auditeur-serveur PASS sur 211444e) ; #131 (PR #134).
   Écran de `/edition` non rejoué dans un navigateur depuis : carte des arrêts après un
   aller-retour entre onglets, messages sur écran étroit, 429 contre un vrai serveur.
-- **Next** : #133, #121 point 5, #122, banc navigateur de `/edition`, Schoulbus #62 (boucle
+- **#122 (PR #135) et #133 (PR #136) corrigées le 2026-12-31** (`dev` seulement). #135 :
+  gardien-donnees-familles PASS (fd4d53c), rejeu automatique ajouté après non relu par elle.
+  #136 : auditeur-serveur PASS (c45d9f4), durcissement ajouté après non relu par lui ;
+  serveur 300/300. Ni l'une ni l'autre vue dans un navigateur. #121 close.
+- **Next** : #137, banc navigateur de `/edition` et du message de #135, Schoulbus #62 (boucle
   en pause, attend Alex), #63 (T26, à publier avec T25), #69 point 2 (avec R82). T25 (#36) attend Alex, T30 (#37) attend T25.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 211abcc, `dev` = 9b4b731 puis #134. Retour arrière : images `sha-672ca25`.
-  Issues ouvertes : #23, #36, #37, #69, #102, #114, #121 à #124, #133.
+- `main` = 211abcc, `dev` = 92be974 (#135) puis #136. Retour arrière : images `sha-672ca25`.
+  Issues ouvertes : #23, #36, #37, #69, #102, #114, #123, #124, #137.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :

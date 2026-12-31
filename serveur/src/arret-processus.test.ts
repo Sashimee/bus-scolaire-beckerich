@@ -12,7 +12,7 @@ import { createServer, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { planAu } from '../../src/lib/donnees.ts'
 import { CONCURRENCE } from './envois.ts'
 import { momentLocal } from './rappels.js'
@@ -35,7 +35,7 @@ const retenues: ServerResponse[] = []
 const recus: string[] = []
 let lacher = false
 let trancheArrivee: () => void
-const premiereTranche = new Promise<void>((r) => (trancheArrivee = r))
+let premiereTranche: Promise<void>
 
 beforeAll(async () => {
   if (!avecBase) return
@@ -56,6 +56,15 @@ beforeAll(async () => {
   })
   await new Promise<void>((r) => fauxPush.listen(0, '127.0.0.1', r))
 }, 60_000)
+
+beforeEach(async () => {
+  if (!avecBase) return
+  retenues.length = 0
+  recus.length = 0
+  lacher = false
+  premiereTranche = new Promise<void>((r) => (trancheArrivee = r))
+  await db`truncate abonnement, signalement_retard, utilisateur, perturbation, ephemere, debit cascade`
+})
 
 afterAll(async () => {
   if (!avecBase) return
@@ -162,17 +171,35 @@ async function lancer() {
   return { processus, fin, ligne, api: `http://127.0.0.1:${port}/api`, sortie: () => sortie }
 }
 
+async function connecter(api: string): Promise<string> {
+  const connexion = await fetch(`${api}/comptes/connexion`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ courriel: 'agent@ville.lu', motDePasse: 'motdepasse-solide' }),
+  })
+  return ((await connexion.json()) as { jeton: string }).jeton
+}
+
+/** SIGTERM une fois la première tranche retenue, puis ce que le faux service a reçu. */
+async function arreterPendantEnvoi(serveur: Awaited<ReturnType<typeof lancer>>) {
+  serveur.processus.kill('SIGTERM')
+  // Soit il dit qu'il attend, soit il est déjà parti : les réponses ne sont rendues
+  // qu'ensuite, pour qu'un processus qui n'attend pas ne puisse pas rattraper la suite.
+  await Promise.race([serveur.ligne(/envois en cours, attente/).catch(() => null), serveur.fin])
+  lacher = true
+  for (const reponse of retenues) reponse.writeHead(201).end()
+
+  expect(await serveur.fin).toBe(0)
+  expect(new Set(recus).size, serveur.sortie()).toBe(ABONNES)
+  expect(serveur.sortie()).not.toContain('délai dépassé')
+}
+
 describe.skipIf(!avecBase)('arrêt du processus', () => {
   it('reçoit SIGTERM pendant un envoi et le mène à son terme', async () => {
     const service = await semer()
     const serveur = await lancer()
 
-    const connexion = await fetch(`${serveur.api}/comptes/connexion`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ courriel: 'agent@ville.lu', motDePasse: 'motdepasse-solide' }),
-    })
-    const { jeton } = (await connexion.json()) as { jeton: string }
+    const jeton = await connecter(serveur.api)
     const retrait = await fetch(`${serveur.api}/edition/retards/${service}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${jeton}` },
@@ -180,15 +207,36 @@ describe.skipIf(!avecBase)('arrêt du processus', () => {
     expect(retrait.status).toBe(200)
     await premiereTranche
 
-    serveur.processus.kill('SIGTERM')
-    // Soit il dit qu'il attend, soit il est déjà parti : les réponses ne sont rendues
-    // qu'ensuite, pour qu'un processus qui n'attend pas ne puisse pas rattraper la suite.
-    await Promise.race([serveur.ligne(/envois en cours, attente/).catch(() => null), serveur.fin])
-    lacher = true
-    for (const reponse of retenues) reponse.writeHead(201).end()
+    await arreterPendantEnvoi(serveur)
+  }, 30_000)
 
-    expect(await serveur.fin).toBe(0)
-    expect(new Set(recus).size, serveur.sortie()).toBe(ABONNES)
-    expect(serveur.sortie()).not.toContain('délai dépassé')
+  it('attend une notification de perturbation dont le demandeur est parti', async () => {
+    await semer()
+    const serveur = await lancer()
+    const jeton = await connecter(serveur.api)
+
+    // Le demandeur raccroche : le serveur HTTP n'a plus rien à attendre, seul ce que
+    // `index.ts` branche sur `viderEnvois` retient encore l'envoi.
+    const abandon = new AbortController()
+    const demande = fetch(`${serveur.api}/edition/perturbations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+      body: JSON.stringify({
+        perturbation: {
+          id: 'p-arret',
+          type: 'annulation',
+          gravite: 'alerte',
+          du: '2099-01-05',
+          au: '2099-01-05',
+          message: { fr: 'Le bus ne circule pas.' },
+        },
+      }),
+      signal: abandon.signal,
+    }).catch(() => null)
+    await premiereTranche
+    abandon.abort()
+    await demande
+
+    await arreterPendantEnvoi(serveur)
   }, 30_000)
 })

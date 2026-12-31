@@ -35,7 +35,7 @@ import {
   supprimerPerturbation,
 } from '../stockage/publications.ts'
 import { base, type Sql } from '../stockage/client.ts'
-import { envoyerATous } from '../envois.ts'
+import { marquerDue, notifierSiDue, oublierDue } from '../notifications-dues.ts'
 import { journaliser, lireJournal } from '../stockage/journal.ts'
 import { FENETRE_DEBIT_S, publicationBloquee } from '../stockage/debit.ts'
 import { lireMesures } from '../stockage/mesure.ts'
@@ -122,7 +122,7 @@ async function publierCorrection(c: Context) {
 async function retirerCorrection(c: Context) {
   const r = await exigerPublication(c, 'arrets')
   if ('refus' in r) return r.refus
-  const arret = texteSur(decodeURIComponent(c.req.param('arret') ?? ''), 64)
+  const arret = texteSur(c.req.param('arret'), 64)
   if (!arret) return c.json({ erreur: 'arret-invalide' }, 400)
   await enTransaction(async (tx) => {
     await supprimerCorrection(arret, tx)
@@ -131,20 +131,8 @@ async function retirerCorrection(c: Context) {
   return c.json({ ok: true })
 }
 
-/**
- * Titres des notifications, par type de perturbation. Repris à l'identique du workflow
- * `notifier.yml` qu'ils remplacent — la publication et l'envoi étaient deux opérations
- * (écriture GitHub, puis Action déclenchée sur push) ; ils n'en font plus qu'une.
- */
-const TITRES: Record<string, string> = {
-  annulation: 'Bus annulé',
-  retard: 'Bus en retard',
-  'arret-deplace': 'Arrêt déplacé',
-  message: 'Information bus scolaire',
-}
-
 /** Publication d'une perturbation (capacité `perturbations`), avec notification à la première pose. */
-async function publierPerturbation(c: Context) {
+async function publierPerturbation(c: Context, horloge: () => Date) {
   const r = await exigerPublication(c, 'perturbations')
   if ('refus' in r) return r.refus
 
@@ -161,29 +149,18 @@ async function publierPerturbation(c: Context) {
 
   const { nouvelle, total } = await enTransaction(async (tx) => {
     const { nouvelle } = await enregistrerPerturbation(p.id, p, tx)
+    if (nouvelle && p.message?.fr) await marquerDue(p.id, tx)
     await journaliser(r.compte, 'publication', `${p.type} ${p.du}→${p.au} (${p.id})`, tx)
     return { nouvelle, total: (await listerPerturbations(tx)).length }
   })
 
   // Notification : SEULEMENT à la première pose d'un identifiant, et seulement si un
   // message français existe — c'était la règle de `notifier.yml`. Republier une
-  // perturbation corrigée ne re-réveille pas les téléphones. L'envoi ne doit pas faire
-  // échouer la publication : le bandeau dans l'application reste, quoi qu'il arrive au
-  // push. On journalise l'échec, on ne le propage pas.
-  let notification: unknown = null
-  const notifiee = Boolean(nouvelle && p.message?.fr)
-  if (notifiee) {
-    notification = await envoyerATous({
-      id: p.id,
-      titre: TITRES[p.type] ?? 'Bus scolaire Beckerich',
-      corps: p.message.fr,
-      gravite: p.gravite,
-      url: './',
-    }).catch((e) => {
-      console.log(`notification perturbation ${p.id} : échec — ${e?.stack ?? e}`)
-      return { erreur: String(e) }
-    })
-  }
+  // perturbation corrigée ne re-réveille pas les téléphones, sauf si la première annonce
+  // n'est jamais partie. L'envoi ne doit pas faire échouer la publication : le bandeau
+  // dans l'application reste, quoi qu'il arrive au push.
+  const notification = await notifierSiDue(p.id, horloge())
+  const notifiee = notification !== null
 
   return c.json({ ok: true, total, notifiee, notification })
 }
@@ -191,12 +168,13 @@ async function publierPerturbation(c: Context) {
 async function retirerPerturbation(c: Context) {
   const r = await exigerPublication(c, 'perturbations')
   if ('refus' in r) return r.refus
-  const id = decodeURIComponent(c.req.param('id') ?? '')
+  const id = c.req.param('id') ?? ''
   if (!texteSur(id, 64)) return c.json({ erreur: 'id-invalide' }, 400)
   // Un retrait ne notifie personne : réveiller tout le monde pour dire qu'une alerte
   // n'a plus lieu d'être serait du bruit.
   const total = await enTransaction(async (tx) => {
     await supprimerPerturbation(id, tx)
+    await oublierDue(id, tx)
     await journaliser(r.compte, 'retrait', id, tx)
     return (await listerPerturbations(tx)).length
   })
@@ -216,7 +194,7 @@ async function publierHoraires(c: Context) {
 
   const charge = await corpsJson<{
     plan?: unknown
-    resume?: string
+    resume?: unknown
     remplacerPlanDu?: unknown
     versionBase?: unknown
   }>(c, TAILLE_PLAN_MAX)
@@ -236,6 +214,11 @@ async function publierHoraires(c: Context) {
   const confirme = charge.remplacerPlanDu
   if (confirme !== undefined && typeof confirme !== 'string') {
     return c.json({ erreur: 'charge-invalide', motifs: ['remplacerPlanDu'] }, 400)
+  }
+  // PostgreSQL refuse le caractère nul dans un texte : sans ce contrôle, un 500.
+  const resume: unknown = charge.resume ?? ''
+  if (typeof resume !== 'string' || resume.includes('\0')) {
+    return c.json({ erreur: 'charge-invalide', motifs: ['resume'] }, 400)
   }
   // Aucune version du tout : un onglet resté sur l'ancien éditeur. Il ne sait dire la vraie
   // cause qu'en affichant tels quels les motifs d'un « plan-invalide » ; le 409 ordinaire
@@ -270,7 +253,7 @@ async function publierHoraires(c: Context) {
     }
     const version = new Date().toISOString()
     await ecrireDocument('horaires', charge.plan, version, tx)
-    await journaliser(r.compte, 'horaires', charge?.resume ?? '', tx)
+    await journaliser(r.compte, 'horaires', resume, tx)
     return { version }
   })
   if ('perime' in issue) {
@@ -395,11 +378,11 @@ async function abonnes(c: Context) {
   return c.json({ ...resume, parBus: await tranchesParBus(bus) })
 }
 
-export function monterEdition(app: Hono): void {
+export function monterEdition(app: Hono, horloge: () => Date = () => new Date()): void {
   app.post('/edition/credits', publierCredits)
   app.post('/edition/corrections', publierCorrection)
   app.delete('/edition/corrections/:arret', retirerCorrection)
-  app.post('/edition/perturbations', publierPerturbation)
+  app.post('/edition/perturbations', (c) => publierPerturbation(c, horloge))
   app.delete('/edition/perturbations/:id', retirerPerturbation)
   app.post('/edition/horaires', publierHoraires)
   app.post('/edition/traductions', publierTraductions)

@@ -20,7 +20,7 @@ async function santePush() {
     const { clePublique } = await importerClesVapid(process.env.VAPID_JWK)
     return { push: true, clePubliqueVapid: base64urlEncode(clePublique) }
   } catch (e) {
-    return { push: false, motifPush: `VAPID_JWK illisible : ${String(e).slice(0, 200)}` }
+    return { push: false, motifPush: (e as Error).message }
   }
 }
 

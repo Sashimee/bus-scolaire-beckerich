@@ -14,6 +14,7 @@
  * horaire à compenser : `momentLocal()` lit déjà l'heure d'Europe/Luxembourg par
  * `Intl`, ce qu'il faisait de toute façon.
  */
+import { reprendreNotifications } from './notifications-dues.ts'
 import { envoyerRappels } from './rappels-envoi.ts'
 import { balayerEphemeres } from './stockage/ephemeres.ts'
 import { balayerDebits } from './stockage/debit.ts'
@@ -71,7 +72,11 @@ function garder(nom: string, tache: () => Promise<unknown>): () => void {
   }
 }
 
-export function demarrerPlanificateur(): () => void {
+export function demarrerPlanificateur(horloge: () => Date = () => new Date()): () => void {
+  const reprendre = garder('reprise', () => reprendreNotifications(horloge()))
+  reprendre()
+  const reprises = setInterval(reprendre, MINUTE_MS)
+  reprises.unref()
   const rappels = setInterval(garder('rappels', envoyerRappels), MINUTE_MS)
   const menage = setInterval(garder('balayage', balayer), HEURE_MS)
   // `unref` : ces minuteries ne doivent pas empêcher le processus de s'arrêter quand
@@ -79,6 +84,7 @@ export function demarrerPlanificateur(): () => void {
   rappels.unref()
   menage.unref()
   return () => {
+    clearInterval(reprises)
     clearInterval(rappels)
     clearInterval(menage)
   }

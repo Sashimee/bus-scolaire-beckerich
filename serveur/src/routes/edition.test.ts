@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import postgres from 'postgres'
+import { VERSION_PLAN_EMBARQUE } from './publiques.ts'
 import planCampus from '../../../src/data/plan-2026-2027-campus.json'
 
 const SCHEMA = 'essai_edition'
@@ -40,7 +41,7 @@ beforeAll(async () => {
     $$ begin raise exception 'journal en panne'; end $$
   `)
   stock = await import('../stockage/abonnements.ts')
-  app = (await import('../index.ts')).creerApplication() as never
+  app = (await import('../index.ts')).creerApplication(() => new Date('2027-01-11T06:00:00Z')) as never
 }, 30_000)
 
 afterAll(async () => {
@@ -248,4 +249,40 @@ describe.skipIf(!avecBase)('plafond de publication par compte', () => {
     await db`update debit set fenetre_fin = now() - interval '1 second'`
     expect((await executer(credits, premier)).status).toBe(200)
   }, 60_000)
+})
+
+describe.skipIf(!avecBase)('résumé d’une publication d’horaires', () => {
+  it.each([
+    ['portant un caractère nul', 'a\u0000b'],
+    ['qui n’est pas un texte', { a: 1 }],
+  ])('refuse en 400 un résumé %s, sans rien publier', async (_, resume) => {
+    const corps = { plan: planCampus, versionBase: VERSION_PLAN_EMBARQUE, resume }
+    const rep = await requete('POST', '/edition/horaires', corps, await agent())
+    expect(rep.status).toBe(400)
+    expect(await rep.json()).toEqual({ erreur: 'charge-invalide', motifs: ['resume'] })
+    expect(await db`select 1 from document`).toHaveLength(0)
+  })
+})
+
+describe.skipIf(!avecBase)('retrait d’un identifiant contenant « % »', () => {
+  it.each([
+    ['perturbations', 'perturbation'],
+    ['corrections', 'correction_arret'],
+  ])('%s : retiré, sans erreur', async (chemin, table) => {
+    const { enregistrerCorrection, enregistrerPerturbation } = await import(
+      '../stockage/publications.ts'
+    )
+    await enregistrerPerturbation('100%sur', { id: '100%sur' })
+    await enregistrerCorrection('100%sur', { arret: '100%sur' })
+
+    const rep = await requete(
+      'DELETE',
+      `/edition/${chemin}/${encodeURIComponent('100%sur')}`,
+      undefined,
+      await agent(),
+    )
+
+    expect(rep.status).toBe(200)
+    expect(await db`select 1 from ${db(table)}`).toHaveLength(0)
+  })
 })
