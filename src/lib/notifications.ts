@@ -161,12 +161,33 @@ function rangerRetraits(endpoints: string[]): boolean {
   return range
 }
 
+/**
+ * Les retraits que le stockage a refusé de noter et que le serveur n'a pas confirmés. En
+ * mémoire seulement : passé la fermeture de l'application, plus rien ne les redemande.
+ */
+const nonNotes = new Set<string>()
+
+export const retraitsNonNotes = () => nonNotes.size > 0
+
+function neManquePlus(endpoint: string): void {
+  if (nonNotes.delete(endpoint)) prevenirConsentement()
+}
+
 /** `false` si la demande n'a pas pu être notée : à l'appelant de ne pas la perdre en silence. */
-export const demanderRetraits = (endpoints: string[]): boolean =>
-  rangerRetraits([...new Set([...retraitsEnAttente(), ...endpoints])])
+export function demanderRetraits(endpoints: string[]): boolean {
+  const note = rangerRetraits([...new Set([...retraitsEnAttente(), ...endpoints])])
+  const gardes = retraitsEnAttente()
+  for (const endpoint of endpoints) {
+    if (note || gardes.includes(endpoint)) nonNotes.delete(endpoint)
+    else nonNotes.add(endpoint)
+  }
+  prevenirConsentement()
+  return note
+}
 
 /** La réactivation qui rend le même endpoint annule son retrait. */
 export function annulerRetrait(endpoint: string): void {
+  neManquePlus(endpoint)
   rangerRetraits(retraitsEnAttente().filter((e) => e !== endpoint))
 }
 
@@ -195,7 +216,10 @@ async function desabonnerServeur(endpoint: string): Promise<boolean> {
       body: JSON.stringify({ endpoint }),
       ...delaiReseau(),
     })
-    if (rep.ok) temoinsSuppression.forEach((temoin) => temoin(endpoint))
+    if (rep.ok) {
+      neManquePlus(endpoint)
+      temoinsSuppression.forEach((temoin) => temoin(endpoint))
+    }
     return rep.ok
   } catch (erreur) {
     console.error('Désabonnement serveur impossible', erreur)
@@ -241,6 +265,13 @@ export function rejouerRetraits(): Promise<boolean> {
       if (!(await retirerMaintenant(endpoint))) tout = false
     }
     return tout
+  })
+}
+
+export function reessayerRetraitsNonNotes(): Promise<boolean> {
+  return enFile(async () => {
+    for (const endpoint of [...nonNotes]) await retirerMaintenant(endpoint)
+    return nonNotes.size === 0
   })
 }
 

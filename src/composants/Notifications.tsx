@@ -6,8 +6,10 @@ import {
   PREFERENCES,
   enFile,
   preferenceInitiale,
+  reessayerRetraitsNonNotes,
   resilier,
   retraitsEnAttente,
+  retraitsNonNotes,
   type Preference,
 } from '../lib/notifications'
 import {
@@ -20,6 +22,7 @@ import {
   suivreConsentement,
 } from '../lib/retards-appareil'
 import { useFoyer } from '../etat'
+import { useBlocageRechargement } from '../rechargement-contexte'
 import { RetardsConsentement } from './RetardsConsentement'
 
 type Etat = 'indisponible' | 'non-configure' | 'proposable' | 'active' | 'refusee' | 'erreur'
@@ -83,6 +86,33 @@ export function Notifications() {
   const [cleServeur, setCleServeur] = useState('')
   const [disparu, setDisparu] = useState(false)
   const retards = useSyncExternalStore(suivreConsentement, retardsActifs)
+  const nonNote = useSyncExternalStore(suivreConsentement, retraitsNonNotes)
+  const [reessaie, setReessaie] = useState(false)
+  // Un rechargement ferait oublier la demande, qui n'est gardée qu'en mémoire.
+  useBlocageRechargement(nonNote, 'retrait-non-note')
+
+  async function reessayerRetrait() {
+    setReessaie(true)
+    try {
+      await reessayerRetraitsNonNotes()
+    } finally {
+      setReessaie(false)
+    }
+  }
+
+  const retraitNonNote = nonNote && (
+    <div className="encart encart--attention pile pile--serre" role="status">
+      <p>{t('notifications.retraitNonNote')}</p>
+      <button
+        type="button"
+        className="bouton"
+        disabled={reessaie}
+        onClick={() => void reessayerRetrait()}
+      >
+        {t('notifications.reessayerRetrait')}
+      </button>
+    </div>
+  )
 
   useEffect(() => {
     if (!notificationsConfigurees()) return setEtat('non-configure')
@@ -224,10 +254,11 @@ export function Notifications() {
 
   if (etat === 'non-configure') {
     // Serveur injoignable : l'interrupteur déjà allumé doit rester de quoi éteindre.
-    if (!retardsActifs() && !etatRetrait()) return null
+    if (!retardsActifs() && !etatRetrait() && !nonNote) return null
     return (
       <section className="carte pile pile--serre">
         <h3 className="titre-carte">{t('notifications.titre')}</h3>
+        {retraitNonNote}
         <RetardsConsentement abonne={false} />
         <p className="champ__aide">{t('notifications.confidentialite')}</p>
       </section>
@@ -262,6 +293,8 @@ export function Notifications() {
           {t('notifications.abonnementPerdu')}
         </div>
       )}
+
+      {retraitNonNote}
 
       {etat === 'active' ? (
         <>

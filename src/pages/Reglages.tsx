@@ -4,7 +4,7 @@ import { LANGUES, NOMS_LANGUES, useT, type Langue } from '../i18n'
 import { useFoyer, type Theme } from '../etat'
 import { lienPartage } from '../lib/partage'
 import { listePeutRester } from '../lib/retards-appareil'
-import { toutEffacer } from '../lib/stockage'
+import { effacerPuisInsister } from '../lib/effacement'
 import { sourceAdresses } from '../lib/adresses'
 import { Notifications } from '../composants/Notifications'
 import { FicheFoyer } from '../composants/FicheFoyer'
@@ -162,7 +162,7 @@ export function Reglages() {
             if (listePeutRester()) avertissements.push(t('retards.effacementListePerdue'))
             if (confirm(avertissements.join('\n\n'))) {
               setEfface(true)
-              void toutEffacer().finally(() => {
+              void effacerPuisInsister(() => confirm(t('notifications.effacementNonConfirme'))).finally(() => {
                 window.location.href = import.meta.env.BASE_URL
               })
             }

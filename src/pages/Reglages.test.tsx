@@ -38,6 +38,7 @@ async function afficher() {
   const { FournisseurFoyer } = await import('../etat')
   const { FournisseurTraduction } = await import('../i18n')
   const { FournisseurUrgences } = await import('../urgences-contexte')
+  const { FournisseurRechargement } = await import('../rechargement-contexte')
   const { FournisseurInstallation } = await import('../installation-contexte')
   render(
     <MemoryRouter initialEntries={['/reglages']}>
@@ -45,7 +46,9 @@ async function afficher() {
         <FournisseurUrgences>
           <FournisseurInstallation>
             <FournisseurFoyer>
-              <Reglages />
+              <FournisseurRechargement>
+                <Reglages />
+              </FournisseurRechargement>
             </FournisseurFoyer>
           </FournisseurInstallation>
         </FournisseurUrgences>
