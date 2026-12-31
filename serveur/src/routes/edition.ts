@@ -21,7 +21,7 @@ import { relireCredits } from '../../../src/lib/credits.ts'
 import { coordValide, dateIsoValide, texteSur } from '../../../src/lib/nettoyage.ts'
 import { validerPlan } from '../../../src/lib/validation.ts'
 import { appliquerModifications, relireSurcouche } from '../../../src/lib/traductions.ts'
-import { corpsJson } from '../http.ts'
+import { corpsJson, ErreurCorps } from '../http.ts'
 import { exigerCapacite, exigerSession } from './comptes.ts'
 import type { Capacite } from '../comptes/capacites.ts'
 import { VERSION_PLAN_EMBARQUE } from './publiques.ts'
@@ -73,7 +73,8 @@ async function publierCredits(c: Context) {
   const r = await exigerPublication(c, 'credits')
   if ('refus' in r) return r.refus
 
-  const charge = await corpsJson<{ credits?: unknown }>(c, TAILLE_CORPS_MAX).catch(() => null)
+  // Sans `catch` : un corps refusé, pris pour des crédits vides, effacerait ceux publiés.
+  const charge = await corpsJson<{ credits?: unknown }>(c, TAILLE_CORPS_MAX)
   // Revalidé ici, quoi qu'ait fait le navigateur : `relireCredits` écarte les entrées
   // sans nom, tronque les textes trop longs, et ne garde des liens que ce que la page
   // publique rendra cliquable. C'est la même fonction que l'application, importée.
@@ -97,7 +98,10 @@ async function publierCorrection(c: Context) {
   if ('refus' in r) return r.refus
 
   const charge = await corpsJson<{ correction?: Record<string, unknown> }>(c, TAILLE_CORPS_MAX).catch(
-    () => null,
+    (e) => {
+      if (e instanceof ErreurCorps && e.statut === 413) throw e
+      return null
+    },
   )
   const brut = charge?.correction ?? {}
   const arret = texteSur(brut.arret, 64)

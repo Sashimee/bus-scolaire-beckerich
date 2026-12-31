@@ -87,6 +87,16 @@ export function reseauDeLIp(ip: string): string {
   return `${groupes.slice(0, 4).join(':')}::/64`
 }
 
+/** Un corps refusé par `corpsJson` : la faute est à l'appelant, le statut le dit. */
+export class ErreurCorps extends Error {
+  readonly statut: 400 | 413
+
+  constructor(motif: 'type-attendu-json' | 'corps-trop-gros' | 'json-illisible') {
+    super(motif)
+    this.statut = motif === 'corps-trop-gros' ? 413 : 400
+  }
+}
+
 /**
  * Lit un corps JSON en refusant ce qui est trop gros ou mal typé.
  *
@@ -99,14 +109,14 @@ export async function corpsJson<T = Record<string, unknown>>(
   maxOctets = 8 * 1024,
 ): Promise<T> {
   if (!(c.req.header('content-type') ?? '').includes('application/json')) {
-    throw new Error('type-attendu-json')
+    throw new ErreurCorps('type-attendu-json')
   }
   const texte = await c.req.text()
-  if (texte.length > maxOctets) throw new Error('corps-trop-gros')
+  if (texte.length > maxOctets) throw new ErreurCorps('corps-trop-gros')
   try {
     return JSON.parse(texte) as T
   } catch {
-    throw new Error('json-illisible')
+    throw new ErreurCorps('json-illisible')
   }
 }
 

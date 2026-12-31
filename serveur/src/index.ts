@@ -16,7 +16,7 @@
  */
 import { Hono } from 'hono'
 import { serve } from '@hono/node-server'
-import { entetesCors, originesPermises } from './http.ts'
+import { entetesCors, ErreurCorps, originesPermises } from './http.ts'
 import { monterSante } from './routes/sante.ts'
 import { monterAbonnements } from './routes/abonnements.ts'
 import { monterGoogle } from './routes/google.ts'
@@ -75,6 +75,7 @@ export function creerApplication(horloge: () => Date = () => new Date()): Hono {
   })
 
   api.onError((e, c) => {
+    if (e instanceof ErreurCorps) return c.json({ erreur: e.message }, e.statut)
     console.log(`exception sur ${c.req.method} ${c.req.path} : ${(e as Error)?.stack ?? e}`)
     // Le détail reste dans le journal du serveur : rendu au client, il livrait le
     // texte de la requête SQL, un nom de table, voire « password authentication
