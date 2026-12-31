@@ -50,6 +50,8 @@ export type MotifEdition =
   | 'plan-publie-invalide'
   /** Plafond de publication du compte atteint ; `detail` porte les minutes à attendre. */
   | 'trop-de-publications'
+  /** L'envoi dépasse la taille admise : le répéter tel quel ne changera rien. */
+  | 'corps-trop-gros'
   | 'reseau'
   | 'inconnu'
 
@@ -67,6 +69,8 @@ export function cleErreur(motif: MotifEdition): string {
       return 'nonActivee'
     case 'conflit':
       return 'conflit'
+    case 'corps-trop-gros':
+      return 'corpsTropGros'
     case 'reseau':
       return 'reseau'
     default:
@@ -156,6 +160,8 @@ export async function appeler<T>(
     oublierSession()
     throw new ErreurEdition('session-expiree')
   }
+  // Au statut : un relais devant le serveur refuse aussi, sans corps lisible.
+  if (reponse.status === 413) throw new ErreurEdition('corps-trop-gros')
   if (motif === 'capacite-refusee') throw new ErreurEdition('capacite-refusee')
   // Sans `SECRET_SESSION`, le serveur répond 503 à toute l'édition. Le dire franchement
   // vaut mieux qu'une « erreur inconnue » devant laquelle personne ne sait quoi faire.

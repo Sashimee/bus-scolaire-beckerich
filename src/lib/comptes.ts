@@ -100,6 +100,7 @@ export type MotifCompte =
   | 'lien-invalide-ou-expire'
   | 'auto-verrouillage-refuse'
   | 'charge-invalide'
+  | 'corps-trop-gros'
   | 'reseau'
   | 'inconnu'
 
@@ -129,6 +130,7 @@ const MOTIFS: Record<string, MotifCompte> = {
   'lien-invalide-ou-expire': 'lien-invalide-ou-expire',
   'auto-verrouillage-refuse': 'auto-verrouillage-refuse',
   'charge-invalide': 'charge-invalide',
+  'corps-trop-gros': 'corps-trop-gros',
 }
 
 async function appeler<T>(
@@ -153,7 +155,7 @@ async function appeler<T>(
   if (reponse.ok) return donnees as T
 
   const brut = String(donnees.erreur ?? '')
-  const motif = MOTIFS[brut] ?? 'inconnu'
+  const motif = reponse.status === 413 ? 'corps-trop-gros' : (MOTIFS[brut] ?? 'inconnu')
   const attente = motif === 'trop-de-tentatives' || motif === 'trop-de-publications'
   throw new ErreurCompte(motif, attente ? donnees.minutes : donnees)
 }

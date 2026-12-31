@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   alignerServices,
+  borneLisible,
+  momentLisible,
   avisDuFoyer,
   changementDeLaSemaine,
   dateLisible,
@@ -341,6 +343,24 @@ describe('date lisible', () => {
     expect(dateLisible('2027-01-04', 'lb', tLb)).toBe('4. Januar 2027')
     expect(dateLisible('2027-03-31', 'lb', tLb)).toBe('31. Mäerz 2027')
     expect(dateLisible('2026-12-01', 'lb', tLb)).toBe('1. Dezember 2026')
+  })
+
+  it('écrit l’instant d’une publication avec les mots du dictionnaire', () => {
+    sansDonnees()
+    const instant = new Date(2026, 11, 31, 17, 42, 32).toISOString()
+    expect(momentLisible(instant, 'lb', tLb)).toBe('31. Dezember 2026 17:42')
+    expect(momentLisible('pas une date', 'lb', tLb)).toBe('pas une date')
+  })
+
+  it('laisse l’instant au navigateur qui connaît la langue', () => {
+    const instant = '2026-12-31T16:42:32.000Z'
+    expect(momentLisible(instant, 'fr', vi.fn())).toBe(new Date(instant).toLocaleString('fr'))
+  })
+
+  it('n’écrit les bornes en toutes lettres qu’en luxembourgeois', () => {
+    sansDonnees()
+    expect(borneLisible('2027-03-03', 'lb', tLb)).toBe('3. Mäerz 2027')
+    expect(borneLisible('2027-03-03', 'fr', vi.fn())).toBe('2027-03-03')
   })
 
   it('laisse le navigateur écrire la date d’une langue qu’il connaît', () => {

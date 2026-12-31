@@ -4,7 +4,7 @@ import { useUrgences } from '../urgences-contexte'
 import { perturbationsDuJour, messagePerturbation, type Perturbation } from '../lib/urgences'
 import { arretSiConnu } from '../lib/donnees'
 import { usePlanDuJour } from '../horloge'
-import { nomArret } from '../lib/affichage'
+import { momentLisible, nomArret } from '../lib/affichage'
 
 const CLASSE_GRAVITE = {
   info: 'encart--info',
@@ -46,7 +46,7 @@ export function ResumePerturbation({ p }: { p: Perturbation }) {
       <p className="champ__aide">
         {t('urgences.publiePar', {
           personne: p.publiePar,
-          date: new Date(p.publieLe).toLocaleString(langue),
+          date: momentLisible(p.publieLe, langue, t),
         })}
       </p>
     </>

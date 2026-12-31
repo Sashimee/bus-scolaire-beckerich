@@ -7,7 +7,7 @@ import { useUrgences } from '../urgences-contexte'
 import { useBlocageRechargement } from '../rechargement-contexte'
 import { arrets } from '../lib/donnees'
 import { usePlanDuJour } from '../horloge'
-import { nomArret } from '../lib/affichage'
+import { borneLisible, nomArret } from '../lib/affichage'
 import {
   phraseRefus,
   ErreurEdition,
@@ -302,7 +302,10 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
           )}
 
           <p className="champ__aide">
-            {t('commune.periodeRetenue', { du: dates.du, au: dates.au })}
+            {t('commune.periodeRetenue', {
+              du: borneLisible(dates.du, langue, t),
+              au: borneLisible(dates.au, langue, t),
+            })}
           </p>
           <p className="champ__aide">{t('commune.expiration')}</p>
         </div>
@@ -454,7 +457,7 @@ export function EditeurPerturbations({ session }: { session: SessionCompte }) {
           <div className="carte pile pile--serre" key={p.id}>
             <ResumePerturbation p={p} />
             <p className="champ__aide">
-              {p.du} → {p.au}
+              {borneLisible(p.du, langue, t)} → {borneLisible(p.au, langue, t)}
             </p>
             <button
               type="button"

@@ -893,6 +893,7 @@
       "capaciteRefusee": "You no longer have permission to publish this.",
       "conflit": "Someone published in the meantime. Reload the page and start again.",
       "reseau": "Could not reach the server. Check your connection.",
+      "corpsTropGros": "Publishing failed: what you sent is too large.",
       "inconnu": "Publishing failed. Try again in a moment.",
       "nonActivee": "This space is not yet enabled on the server. Tell whoever maintains the app: a configuration key is missing.",
       "exception": "The server hit an error. Report it with the detail below."
@@ -1104,6 +1105,7 @@
       "auto-verrouillage-refuse": "You cannot remove account management from yourself, nor disable yourself.",
       "charge-invalide": "Some information is incomplete or invalid.",
       "reseau": "Could not reach the server. Check your connection.",
+      "corps-trop-gros": "Publishing failed: what you sent is too large.",
       "inconnu": "Something went wrong."
     }
   },

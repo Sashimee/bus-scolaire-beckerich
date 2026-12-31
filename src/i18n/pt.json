@@ -893,6 +893,7 @@
       "capaciteRefusee": "Já não tem permissão para publicar isto.",
       "conflit": "Alguém publicou entretanto. Recarregue a página e recomece.",
       "reseau": "Não foi possível contactar o servidor. Verifique a sua ligação.",
+      "corpsTropGros": "A publicação falhou: o envio é demasiado grande.",
       "inconnu": "A publicação falhou. Tente novamente daqui a instantes.",
       "nonActivee": "Este espaço ainda não está ativado no servidor. Avise a pessoa que gere a aplicação: falta-lhe uma chave de configuração.",
       "exception": "O servidor encontrou um erro. Comunique-o com o detalhe abaixo."
@@ -1104,6 +1105,7 @@
       "auto-verrouillage-refuse": "Não pode retirar a si próprio a gestão de contas nem desativar-se.",
       "charge-invalide": "Algumas informações estão incompletas ou inválidas.",
       "reseau": "Não foi possível contactar o servidor. Verifique a sua ligação.",
+      "corps-trop-gros": "A publicação falhou: o envio é demasiado grande.",
       "inconnu": "Ocorreu um erro."
     }
   },

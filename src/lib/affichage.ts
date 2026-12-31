@@ -112,6 +112,20 @@ export function dateLisible(iso: string, langue: string, t: Traduction['t']): st
   return new Date(a, m - 1, j).toLocaleDateString(langue, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+/** L'instant d'une publication : date et heure. */
+export function momentLisible(instant: string, langue: string, t: Traduction['t']): string {
+  const d = new Date(instant)
+  if (Intl.DateTimeFormat.supportedLocalesOf(langue).length) return d.toLocaleString(langue)
+  if (Number.isNaN(d.getTime())) return instant
+  const heure = [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':')
+  return `${dateLisible(isoDate(d), langue, t)} ${heure}`
+}
+
+/** Borne d'une perturbation : laissée en AAAA-MM-JJ hors du luxembourgeois. */
+export function borneLisible(iso: string, langue: string, t: Traduction['t']): string {
+  return langue === 'lb' ? dateLisible(iso, langue, t) : iso
+}
+
 /** Le texte qui dit pourquoi une heure de présence ne tient pas ce jour-là. */
 export function cleHorsLimites(h: PresenceHorsLimites): string {
   if (h.limite === null) return 'dillendapp.horsLimitesAucune'

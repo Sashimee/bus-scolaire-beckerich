@@ -69,3 +69,18 @@ describe('perturbation qui cite un arrêt inconnu', () => {
     expect(screen.getByText(/Arrêt remplacé par .*Noerdange/)).toBeDefined()
   })
 })
+
+describe('en luxembourgeois, sans données de la langue dans le navigateur', () => {
+  it('date la publication avec les mots du dictionnaire', async () => {
+    localStorage.setItem('bus-beckerich.langue', '"lb"')
+    vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([])
+    urgencesCourantes.perturbations = [
+      deplacement({ publieLe: new Date(2026, 11, 31, 17, 42, 32).toISOString() }),
+    ]
+    habille(<BandeauUrgences />)
+
+    expect(await screen.findByText(/31\. Dezember 2026 17:42/)).toBeTruthy()
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+})

@@ -893,6 +893,7 @@
       "capaciteRefusee": "Vous n'avez plus le droit de publier ceci.",
       "conflit": "Quelqu'un a publié entre-temps. Rechargez la page et recommencez.",
       "reseau": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+      "corpsTropGros": "La publication a échoué : l’envoi est trop volumineux.",
       "inconnu": "La publication a échoué. Réessayez dans un instant.",
       "nonActivee": "Cet espace n'est pas encore activé sur le serveur. Prévenez la personne qui gère l'application : il lui manque une clé de configuration.",
       "exception": "Le serveur a rencontré une erreur. Signalez-la avec le détail ci-dessous."
@@ -1104,6 +1105,7 @@
       "auto-verrouillage-refuse": "Vous ne pouvez pas vous retirer à vous-même la gestion des comptes, ni vous désactiver.",
       "charge-invalide": "Certaines informations sont incomplètes ou invalides.",
       "reseau": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+      "corps-trop-gros": "La publication a échoué : l’envoi est trop volumineux.",
       "inconnu": "Une erreur est survenue."
     }
   },
