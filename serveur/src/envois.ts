@@ -18,7 +18,7 @@ import type { Abonnement } from './stockage/abonnements.ts'
 import { PREFERENCES, PREFERENCE_DEFAUT } from './stockage/abonnements.ts'
 
 /** Combien d'envois simultanés. Assez pour aller vite, pas assez pour saturer. */
-const CONCURRENCE = 20
+export const CONCURRENCE = 20
 
 /** Une minute avant minuit, une annulation du matin n'a plus rien à dire. */
 const DUREE_MIN_S = 5 * 60
