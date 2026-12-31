@@ -62,7 +62,7 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     cle: 'bus-beckerich.notifications-inscrit',
     stockage: 'local',
     famille: true,
-    formes: [{ commit: 'e479b4c', brut: 'https://push.exemple/abc' }],
+    formes: [{ commit: 'ff9a9b7', brut: 'https://push.exemple/abc' }],
   },
   {
     cle: 'bus-beckerich.retards-actif',
