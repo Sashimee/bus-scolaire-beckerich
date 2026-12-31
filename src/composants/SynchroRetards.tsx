@@ -1,14 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { isoDate } from '../lib/calendrier'
-import { retraitsEnAttente } from '../lib/notifications'
+import { retraitRetientRechargement, retraitsEnAttente, retraitsNonNotes } from '../lib/notifications'
+import { useBlocageRechargement } from '../rechargement-contexte'
 import {
   essaiPermis,
   rangerLangue,
   retardsActifs,
   synchroniserRetards,
   retraitEnAttente,
+  suivreConsentement,
 } from '../lib/retards-appareil'
 
 /**
@@ -23,6 +25,12 @@ export function SynchroRetards() {
   const faiteLe = useRef('')
   const aRetenter = useRef(false)
   const essayeeA = useRef(0)
+  // Ici et non dans les réglages : un rechargement ferait oublier la demande, gardée en
+  // mémoire, quel que soit l'écran.
+  useBlocageRechargement(
+    useSyncExternalStore(suivreConsentement, retraitRetientRechargement),
+    'retrait-non-note',
+  )
 
   useEffect(() => {
     const synchroniser = () => {
@@ -42,13 +50,15 @@ export function SynchroRetards() {
     const auPremierPlan = () => {
       if (document.visibilityState !== 'visible') return
       const nouveauJour = faiteLe.current !== isoDate(new Date())
-      if (nouveauJour || (aRetenter.current && essaiPermis(essayeeA.current, Date.now()))) {
+      const reste = aRetenter.current || retraitsNonNotes()
+      if (nouveauJour || (reste && essaiPermis(essayeeA.current, Date.now()))) {
         synchroniser()
       }
     }
     // Une tentative par retour du réseau, et seulement s'il reste quelque chose à défaire.
     const auReseau = () => {
-      if (aRetenter.current || retraitsEnAttente().length || retraitEnAttente()) synchroniser()
+      const attente = retraitsEnAttente().length || retraitsNonNotes() || retraitEnAttente()
+      if (aRetenter.current || attente) synchroniser()
     }
     auPremierPlan()
     document.addEventListener('visibilitychange', auPremierPlan)

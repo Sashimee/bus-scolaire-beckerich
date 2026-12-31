@@ -18,7 +18,7 @@ import type { ErrorInfo, ReactNode } from 'react'
 import { langueInitiale } from '../i18n'
 import { chercher, dictionnaire } from '../i18n/dictionnaires'
 import { listePeutRester } from '../lib/retards-appareil'
-import { toutEffacer } from '../lib/stockage'
+import { effacerPuisInsister } from '../lib/effacement'
 
 /**
  * Traduire sans le contexte React.
@@ -99,7 +99,9 @@ function Effacement() {
         type="button"
         className="bouton bouton--danger"
         onClick={() => {
-          void toutEffacer().finally(() => location.reload())
+          void effacerPuisInsister(() =>
+            confirm(traduire('notifications.effacementNonConfirme')),
+          ).finally(() => location.reload())
         }}
       >
         {traduire('panne.effacerConfirmer')}

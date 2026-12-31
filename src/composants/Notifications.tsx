@@ -6,8 +6,10 @@ import {
   PREFERENCES,
   enFile,
   preferenceInitiale,
+  reessayerRetraitsNonNotes,
   resilier,
-  retraitsEnAttente,
+  retraitASignaler,
+  retraitDemande,
   type Preference,
 } from '../lib/notifications'
 import {
@@ -83,6 +85,31 @@ export function Notifications() {
   const [cleServeur, setCleServeur] = useState('')
   const [disparu, setDisparu] = useState(false)
   const retards = useSyncExternalStore(suivreConsentement, retardsActifs)
+  const nonNote = useSyncExternalStore(suivreConsentement, retraitASignaler)
+  const [reessaie, setReessaie] = useState(false)
+
+  async function reessayerRetrait() {
+    setReessaie(true)
+    try {
+      await reessayerRetraitsNonNotes()
+    } finally {
+      setReessaie(false)
+    }
+  }
+
+  const retraitNonNote = nonNote && (
+    <div className="encart encart--attention pile pile--serre" role="status">
+      <p>{t('notifications.retraitNonNote')}</p>
+      <button
+        type="button"
+        className="bouton"
+        disabled={reessaie}
+        onClick={() => void reessayerRetrait()}
+      >
+        {t('notifications.reessayerRetrait')}
+      </button>
+    </div>
+  )
 
   useEffect(() => {
     if (!notificationsConfigurees()) return setEtat('non-configure')
@@ -107,7 +134,7 @@ export function Notifications() {
           if (!vivant) return null
           setDisparu(abonnementDisparu(abonnement))
           // Un abonnement en attente de retrait va être résilié : il n'est pas actif.
-          if (!abonnement || retraitsEnAttente().includes(abonnement.endpoint)) return 'proposable'
+          if (!abonnement || retraitDemande(abonnement.endpoint)) return 'proposable'
           if (octetsEnCle(abonnement.options.applicationServerKey) === cle) return 'active'
 
           // Abonnement lié à une clé que le serveur n'a plus : il ne recevra jamais rien,
@@ -224,10 +251,11 @@ export function Notifications() {
 
   if (etat === 'non-configure') {
     // Serveur injoignable : l'interrupteur déjà allumé doit rester de quoi éteindre.
-    if (!retardsActifs() && !etatRetrait()) return null
+    if (!retardsActifs() && !etatRetrait() && !nonNote) return null
     return (
       <section className="carte pile pile--serre">
         <h3 className="titre-carte">{t('notifications.titre')}</h3>
+        {retraitNonNote}
         <RetardsConsentement abonne={false} />
         <p className="champ__aide">{t('notifications.confidentialite')}</p>
       </section>
@@ -262,6 +290,8 @@ export function Notifications() {
           {t('notifications.abonnementPerdu')}
         </div>
       )}
+
+      {retraitNonNote}
 
       {etat === 'active' ? (
         <>

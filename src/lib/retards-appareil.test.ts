@@ -18,6 +18,7 @@ import {
 import { toutEffacer } from './stockage'
 import {
   CLE_INSCRIT,
+  annulerRetrait,
   CLE_PREFERENCE,
   CLE_RETRAIT,
   endpointInscrit,
@@ -71,6 +72,9 @@ const envois = () =>
 beforeEach(() => {
   // L'accord que le stockage a refusé de noter vit dans le module.
   oublierEndpointInscrit()
+  // De même pour le retrait qu'il a refusé de noter.
+  annulerRetrait(ANCIEN)
+  annulerRetrait(NOUVEAU)
   memoire.clear()
   vi.stubGlobal('localStorage', {
     getItem: (c: string) => memoire.get(c) ?? null,
