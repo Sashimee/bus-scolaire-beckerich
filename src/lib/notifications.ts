@@ -71,7 +71,7 @@ function lireTrace(): Trace | undefined {
     const brut = localStorage.getItem(CLE_INSCRIT)?.trim()
     if (!brut) return undefined
     // La première forme de la trace : l'endpoint seul, sans jour.
-    if (!brut.startsWith('{')) return { endpoint: brut }
+    if (brut.startsWith('https://')) return { endpoint: brut }
     const lu = JSON.parse(brut) as { endpoint?: unknown; jour?: unknown }
     if (typeof lu.endpoint !== 'string' || !lu.endpoint) return undefined
     return { endpoint: lu.endpoint, jour: typeof lu.jour === 'string' ? lu.jour : undefined }
