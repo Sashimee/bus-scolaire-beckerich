@@ -536,7 +536,8 @@
     z-index: 20;
     display: grid;
     grid-auto-flow: column;
-    /* Une case à la mesure de son libellé : à parts égales, un mot long se coupait. */
+    /* Une case à la mesure de son libellé : à parts égales, un mot long se coupait. Il ne
+       se coupe plus que si le texte est très agrandi, plutôt que de déborder sur le voisin. */
     grid-auto-columns: auto;
     background: var(--rail);
     backdrop-filter: var(--flou-rail);
@@ -558,7 +559,6 @@
     min-inline-size: var(--cible);
     padding-block: var(--espace-1);
     padding-inline: var(--espace-1);
-    overflow-wrap: normal;
     color: var(--encre-douce);
     text-decoration: none;
     font-size: var(--texte-xs);
