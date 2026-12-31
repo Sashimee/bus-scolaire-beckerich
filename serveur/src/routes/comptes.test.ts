@@ -456,6 +456,24 @@ describe.skipIf(!avecBase)('espace comptes', () => {
   })
 })
 
+describe.skipIf(!avecBase)('compte dont le courriel contient « % »', () => {
+  it('se modifie, sans erreur', async () => {
+    await creerCompte({ courriel: 'admin@ville.lu', capacites: ['comptes'] })
+    await creerCompte({ courriel: 'a%b@ville.lu', capacites: [] })
+    const jeton = await connecter('admin@ville.lu', 'motdepasse-solide')
+
+    const rep = await poster(
+      `/comptes/${encodeURIComponent('a%b@ville.lu')}/modifier`,
+      { nom: 'Renommé' },
+      avecJeton(jeton),
+    )
+
+    expect(rep.status).toBe(200)
+    const lignes = await db`select nom from utilisateur where courriel = 'a%b@ville.lu'`
+    expect(lignes[0].nom).toBe('Renommé')
+  })
+})
+
 describe.skipIf(!avecBase)('édition gardée par capacité — crédits', () => {
   it('publie les crédits pour un compte porteur de la capacité `credits`', async () => {
     await creerCompte({ courriel: 'red@ville.lu', capacites: ['credits'] })

@@ -286,3 +286,41 @@ describe.skipIf(!avecBase)('retrait d’un identifiant contenant « % »', () =>
     expect(await db`select 1 from ${db(table)}`).toHaveLength(0)
   })
 })
+
+describe.skipIf(!avecBase)('corps trop gros ou illisible', () => {
+  const ROUTES = [
+    ['credits', 64],
+    ['corrections', 64],
+    ['perturbations', 64],
+    ['horaires', 512],
+    ['traductions', 64],
+  ] as const
+  const json = 'application/json'
+
+  it.each(ROUTES)('%s : refusé en 413 ou 400, sans rien écrire', async (chemin, ko) => {
+    const jeton = await agent()
+    await semer()
+    await db`insert into document (nom, contenu, version) values ('credits', '{}', 'avant')`
+    const avant = await publie()
+    const envoyer = async (corps: string, type: string) => {
+      const rep = await app.request(`/api/edition/${chemin}`, {
+        method: 'POST',
+        headers: { 'Content-Type': type, Authorization: `Bearer ${jeton}` },
+        body: corps,
+      })
+      return [rep.status, ((await rep.json()) as { erreur: string }).erreur]
+    }
+
+    const gros = JSON.stringify({ bourrage: 'x'.repeat(ko * 1024) })
+    expect(await envoyer(gros, json)).toEqual([413, 'corps-trop-gros'])
+    for (const [corps, type] of [
+      ['{"a":', json],
+      ['{}', 'text/plain'],
+    ]) {
+      const [statut] = await envoyer(corps, type)
+      expect(statut).toBe(400)
+    }
+    expect(await publie()).toEqual(avant)
+    expect(await db`select 1 from journal`).toHaveLength(0)
+  })
+})

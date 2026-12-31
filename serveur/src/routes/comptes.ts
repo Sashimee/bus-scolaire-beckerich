@@ -301,7 +301,7 @@ async function creer(c: Context) {
 async function modifier(c: Context) {
   const r = await exigerCapacite(c, 'comptes')
   if ('refus' in r) return r.refus
-  const cibleCourriel = normaliserCourriel(decodeURIComponent(c.req.param('courriel') ?? ''))
+  const cibleCourriel = normaliserCourriel(c.req.param('courriel') ?? '')
   const compte = await lireUtilisateur(cibleCourriel)
   if (!compte) return c.json({ erreur: 'compte-inconnu' }, 404)
 
