@@ -7,7 +7,7 @@
  * l'on était connecté et échoue à la publication suivante.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DELAI_LECTURE_MS, ErreurEdition, lireHorairesPublies, publierPerturbation, publierPlan } from './edition'
+import { DELAI_HORAIRES_MS, ErreurEdition, lireHorairesPublies, publierPerturbation, publierPlan } from './edition'
 import { planAu } from './donnees'
 import type { SessionCompte } from './comptes'
 import type { Perturbation } from './urgences'
@@ -154,7 +154,10 @@ describe('horaires publiés, serveur muet ou plan illisible', () => {
     vi.useRealTimers()
   })
 
-  it('abandonne une lecture restée sans réponse', async () => {
+  it.each([
+    ['lecture', () => lireHorairesPublies()],
+    ['publication', () => publierPlan({ jeton: 'j' } as never, {}, 'r', 'v1')],
+  ])('abandonne une %s restée sans réponse', async (_, appel) => {
     vi.useFakeTimers()
     vi.stubGlobal(
       'fetch',
@@ -163,9 +166,9 @@ describe('horaires publiés, serveur muet ou plan illisible', () => {
       ),
     )
     let motif: unknown = null
-    void lireHorairesPublies().catch((e) => (motif = e.motif))
+    void appel().catch((e) => (motif = e.motif))
 
-    await vi.advanceTimersByTimeAsync(DELAI_LECTURE_MS - 1)
+    await vi.advanceTimersByTimeAsync(DELAI_HORAIRES_MS - 1)
     expect(motif).toBeNull()
     await vi.advanceTimersByTimeAsync(1)
     expect(motif).toBe('reseau')

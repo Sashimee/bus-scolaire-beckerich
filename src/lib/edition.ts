@@ -93,11 +93,14 @@ export class ErreurEdition extends Error {
 async function appeler<T>(
   chemin: string,
   session: SessionCompte,
-  options: { methode?: string; corps?: unknown } = {},
+  options: { methode?: string; corps?: unknown; delai?: number } = {},
 ): Promise<T> {
   let reponse: Response
+  const abandon = new AbortController()
+  const minuteur = options.delai ? setTimeout(() => abandon.abort(), options.delai) : undefined
   try {
     reponse = await fetch(`${URL_API}${chemin}`, {
+      signal: abandon.signal,
       method: options.methode ?? 'GET',
       headers: {
         ...(options.corps ? { 'Content-Type': 'application/json' } : {}),
@@ -107,6 +110,8 @@ async function appeler<T>(
     })
   } catch {
     throw new ErreurEdition('reseau')
+  } finally {
+    clearTimeout(minuteur)
   }
 
   const donnees = (await reponse.json().catch(() => ({}))) as Record<string, unknown>
@@ -162,7 +167,7 @@ export interface HorairesPublies {
 }
 
 /** Au-delà, un serveur muet est tenu pour injoignable plutôt que de figer l'éditeur. */
-export const DELAI_LECTURE_MS = 15_000
+export const DELAI_HORAIRES_MS = 15_000
 
 function planLisible(plan: unknown): boolean {
   try {
@@ -179,7 +184,7 @@ function planLisible(plan: unknown): boolean {
  */
 export async function lireHorairesPublies(): Promise<HorairesPublies> {
   const abandon = new AbortController()
-  const minuteur = setTimeout(() => abandon.abort(), DELAI_LECTURE_MS)
+  const minuteur = setTimeout(() => abandon.abort(), DELAI_HORAIRES_MS)
   let reponse: Response
   let recu: { version?: unknown; plan?: unknown } | null
   try {
@@ -214,6 +219,7 @@ export async function publierPlan(
 ): Promise<string> {
   const { version } = await appeler<{ version: string }>('/edition/horaires', session, {
     methode: 'POST',
+    delai: DELAI_HORAIRES_MS,
     // La date confirmée ne part que sur confirmation, et c'est celle que l'agent a LUE :
     // si le plan publié a changé entre-temps, le serveur refuse de nouveau.
     corps: { plan, resume, versionBase, ...(remplacerPlanDu ? { remplacerPlanDu } : {}) },
