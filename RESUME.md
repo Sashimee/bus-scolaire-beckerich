@@ -119,7 +119,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 
 ## State
 
-- `main` = 211abcc, `dev` = 41d0182 (#138) puis #141. Retour arrière : images `sha-672ca25`.
+- `main` = 211abcc, `dev` = 90c8b58 (#141). Recette et retour arrière de T25 : `docs/deploiement.md` (images `sha-211abcc`). Retour arrière : images `sha-672ca25`.
   Issues ouvertes : #23, #36, #37, #69, #102, #114, #123, #124.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
