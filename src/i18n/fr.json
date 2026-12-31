@@ -517,7 +517,7 @@
       "Un signalement peut être vu par tous, avec son heure à la minute près, jusqu'à 45 minutes après le dernier arrêt prévu du trajet. Vous ne pouvez pas le retirer, même faux.",
       "La commune ne peut le retirer que pendant ce temps. Si des notifications sont déjà parties, un message de correction les remplace sur les appareils qui le reçoivent ; sur les autres, elles restent affichées.",
       "La commune voit les signalements et, par bus, des nombres d'appareils par tranches de 5. Seuls comptent ceux qui ont déjà reçu une notification (hors avis de retard).",
-      "Tout compte d'édition voit le nombre total d'abonnements, leur répartition par choix d'alertes, le nombre d'appareils ayant déjà reçu une notification (hors avis de retard) et les dates du premier et du dernier abonnement.",
+      "Tout compte d'édition voit le nombre total d'abonnements, leur répartition par choix d'alertes, le nombre d'appareils ayant déjà reçu une notification (hors avis de retard) et la date et l'heure du premier et du dernier abonnement.",
       "Le parent qui gère le serveur a accès à toute la base, identifiant d'appareil et liste des bus compris.",
       "Les avis passent par le service d'envoi d'Apple, de Google ou d'un autre éditeur de navigateur. Le contenu est chiffré, mais ce service voit quel appareil reçoit un message, quand, et sa taille : au moment d'un retard, il peut en déduire que cet appareil est concerné."
     ],
@@ -1177,7 +1177,9 @@
     "envoiSansAbonnement": "La liste n'est pas partie : cet appareil n'a plus d'abonnement aux notifications. Réactivez les notifications, puis réessayez.",
     "public": "Votre signalement peut être vu par tous : le trajet, les minutes et l'heure, sans votre nom. Vous ne pourrez pas le retirer.",
     "desabonnementEnAttente": "Le retrait d'un abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
-    "retraitImpossible": "Une liste de bus est peut-être restée sur le serveur : ce navigateur a perdu l'abonnement qui permettait de demander son retrait. Elle y est effacée au plus tard après 60 jours sans nouvelles."
+    "ancienAbonnementEnAttente": "Les notifications restent actives. Seul le retrait d'un ancien abonnement de cet appareil n'est pas confirmé : le serveur le garde peut-être encore, avec la liste de vos bus si vous l'aviez envoyée. Nouvel essai à la prochaine ouverture avec du réseau.",
+    "retraitImpossible": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur : le navigateur a perdu cet abonnement, et son retrait ne peut plus être demandé. Elle y est effacée au plus tard après 60 jours sans nouvelles.",
+    "effacementListePerdue": "Une liste de bus envoyée avec un abonnement précédent de cet appareil est peut-être restée sur le serveur. Cet effacement ne l'en retire pas : elle peut y rester jusqu'à 60 jours."
   },
   "retardsCommune": {
     "titre": "Retards signalés",

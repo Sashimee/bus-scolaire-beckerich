@@ -517,7 +517,7 @@
       "Uma sinalização pode ser vista por todos, com a hora ao minuto, até 45 minutos depois da última paragem prevista do trajeto. Não a pode retirar, mesmo que esteja errada.",
       "O município só a pode retirar durante esse tempo. Se já foram enviadas notificações, uma mensagem de correção substitui-as nos aparelhos que a recebem; nos outros, ficam visíveis.",
       "O município vê as sinalizações e, por autocarro, números de aparelhos em intervalos de 5. Só contam os que já receberam uma notificação (sem contar os avisos de atraso).",
-      "Qualquer conta de edição vê o número total de subscrições, a sua repartição por escolha de alertas, o número de aparelhos que já receberam uma notificação (sem contar os avisos de atraso) e as datas da primeira e da última subscrição.",
+      "Qualquer conta de edição vê o número total de subscrições, a sua repartição por escolha de alertas, o número de aparelhos que já receberam uma notificação (sem contar os avisos de atraso) e a data e a hora da primeira e da última subscrição.",
       "O pai ou a mãe que gere o servidor tem acesso a toda a base de dados, incluindo o identificador do aparelho e a lista dos autocarros.",
       "Os avisos passam pelo serviço de envio da Apple, da Google ou de outro fabricante de navegadores. O conteúdo é cifrado, mas esse serviço vê que aparelho recebe uma mensagem, quando, e o seu tamanho: no momento de um atraso, pode deduzir que este aparelho é afetado."
     ],
@@ -527,7 +527,7 @@
       "A lista dos autocarros: apagada após 60 dias sem notícias da aplicação. É menos do que as férias de verão: volte a abrir a aplicação no regresso às aulas.",
       "Uma sinalização: apagada 14 dias após o fim do período em que é apresentada. A ligação entre o seu aparelho e o trajeto assinalado: no máximo até à meia-noite, sendo apagada na próxima limpeza automática.",
       "Uma retirada pelo município fica num registo durante 90 dias, sem dados sobre os pais.",
-      "O seu endereço IP: o servidor vê-o em cada ligação, incluindo na subscrição e na sinalização. A aplicação não o guarda com uma nem com a outra. Para limitar abusos nas sinalizações, guarda uma impressão dele, (um código calculado a partir do endereço e de uma chave secreta do servidor), diferente todos os dias, contada durante uma hora e depois apagada. Não é uma anonimização: com a chave, é possível reencontrar o endereço.",
+      "O seu endereço IP: o servidor vê-o em cada ligação, incluindo na subscrição e na sinalização. A aplicação não o guarda com uma nem com a outra. Para limitar abusos nas sinalizações, guarda uma impressão dele (um código calculado a partir do endereço e de uma chave secreta do servidor), diferente todos os dias, contada durante uma hora e depois apagada. Não é uma anonimização: com a chave, é possível reencontrar o endereço.",
       "Os registos técnicos (o servidor, o seu distribuidor de pedidos e a base de dados) podem conter o seu endereço IP, a hora e o pedido. Os do servidor podem também conter uma impressão do seu aparelho após um envio falhado (sem contar os avisos de atraso): um código calculado a partir da ligação de envio, sempre o mesmo para este aparelho, que permite por isso reconhecê-lo. O tempo de conservação não foi verificado.",
       "Cópias de segurança: tanto quanto sabemos, não há atualmente nenhuma cópia diária da base de dados. Se existirem cópias, o tempo de conservação não foi verificado."
     ],
@@ -1177,7 +1177,9 @@
     "envoiSansAbonnement": "A lista não foi enviada: este aparelho já não tem subscrição de notificações. Volte a ativar as notificações e tente de novo.",
     "public": "A sua sinalização pode ser vista por todos: o trajeto, os minutos e a hora, sem o seu nome. Não a poderá retirar.",
     "desabonnementEnAttente": "A retirada de uma subscrição deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
-    "retraitImpossible": "Uma lista de autocarros pode ter ficado no servidor: este navegador perdeu a subscrição que permitia pedir a sua retirada. É apagada o mais tardar após 60 dias sem notícias."
+    "ancienAbonnementEnAttente": "As notificações continuam ativas. Só a retirada de uma subscrição antiga deste aparelho não está confirmada: o servidor pode ainda guardá-la, com a lista dos seus autocarros se a tiver enviado. Nova tentativa na próxima abertura com rede.",
+    "retraitImpossible": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor: o navegador perdeu essa subscrição, e já não é possível pedir a sua retirada. É apagada o mais tardar após 60 dias sem notícias.",
+    "effacementListePerdue": "Uma lista de autocarros enviada com uma subscrição anterior deste aparelho pode ter ficado no servidor. Este apagamento não a retira de lá: pode lá ficar até 60 dias."
   },
   "retardsCommune": {
     "titre": "Atrasos assinalados",

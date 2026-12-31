@@ -517,7 +517,7 @@
       "Eine Meldung kann von allen gesehen werden, mit der Uhrzeit auf die Minute, bis 45 Minuten nach der letzten geplanten Haltestelle der Fahrt. Sie können sie nicht zurückziehen, auch wenn sie falsch ist.",
       "Die Gemeinde kann sie nur in dieser Zeit zurückziehen. Wurden schon Benachrichtigungen verschickt, ersetzt eine Berichtigungsnachricht sie auf den Geräten, die diese erhalten; auf den anderen bleiben sie angezeigt.",
       "Die Gemeinde sieht die Meldungen und je Bus Gerätezahlen in Fünferschritten. Gezählt werden nur Geräte, die schon eine Benachrichtigung erhalten haben (ohne Verspätungsmeldungen).",
-      "Jedes Bearbeitungskonto sieht die Gesamtzahl der Abonnements, ihre Verteilung nach gewählten Meldungen, die Zahl der Geräte, die schon eine Benachrichtigung erhalten haben (ohne Verspätungsmeldungen), und das Datum des ersten und des letzten Abonnements.",
+      "Jedes Bearbeitungskonto sieht die Gesamtzahl der Abonnements, ihre Verteilung nach gewählten Meldungen, die Zahl der Geräte, die schon eine Benachrichtigung erhalten haben (ohne Verspätungsmeldungen), und Datum und Uhrzeit des ersten und des letzten Abonnements.",
       "Der Elternteil, der den Server betreibt, hat Zugriff auf die ganze Datenbank, samt Gerätekennung und Busliste.",
       "Die Meldungen laufen über den Zustelldienst von Apple, Google oder eines anderen Browserherstellers. Der Inhalt ist verschlüsselt, aber dieser Dienst sieht, welches Gerät wann eine Nachricht erhält und wie groß sie ist: bei einer Verspätung kann er daraus schließen, dass dieses Gerät betroffen ist."
     ],
@@ -527,7 +527,7 @@
       "Die Busliste: nach 60 Tagen ohne Lebenszeichen der App gelöscht. Das ist kürzer als die Sommerferien: öffnen Sie die Anwendung zum Schulbeginn.",
       "Eine Meldung: 14 Tage nach Ende des Zeitraums, in dem sie angezeigt wird, gelöscht. Die Verbindung zwischen Ihrem Gerät und der gemeldeten Fahrt: höchstens bis Mitternacht, dann bei der nächsten automatischen Bereinigung gelöscht.",
       "Ein Zurückziehen durch die Gemeinde wird 90 Tage in einem Protokoll vermerkt, ohne Daten über Eltern.",
-      "Ihre IP-Adresse: der Server sieht sie bei jeder Verbindung, auch beim Abonnieren und Melden. Die Anwendung speichert sie weder beim einen noch beim anderen. Gegen Missbrauch beim Melden hält sie einen Fingerabdruck davon, (einen Code, berechnet aus der Adresse und einem geheimen Schlüssel des Servers), jeden Tag ein anderer, eine Stunde lang gezählt und dann gelöscht. Das ist keine Anonymisierung: mit dem Schlüssel lässt sich die Adresse wiederfinden.",
+      "Ihre IP-Adresse: der Server sieht sie bei jeder Verbindung, auch beim Abonnieren und Melden. Die Anwendung speichert sie weder beim einen noch beim anderen. Gegen Missbrauch beim Melden hält sie einen Fingerabdruck davon (einen Code, berechnet aus der Adresse und einem geheimen Schlüssel des Servers), jeden Tag ein anderer, eine Stunde lang gezählt und dann gelöscht. Das ist keine Anonymisierung: mit dem Schlüssel lässt sich die Adresse wiederfinden.",
       "Die technischen Protokolle (der Server, sein Verteiler und die Datenbank) können Ihre IP-Adresse, die Uhrzeit und die Anfrage enthalten. Die des Servers können nach einer fehlgeschlagenen Zustellung (ohne Verspätungsmeldungen) auch einen Fingerabdruck Ihres Geräts enthalten: einen aus dem Zustelllink berechneten Code, für dieses Gerät immer derselbe, an dem es also wiedererkannt werden kann. Wie lange sie aufbewahrt werden, wurde nicht geprüft.",
       "Sicherungen: soweit wir wissen, läuft derzeit keine tägliche Sicherung der Datenbank. Falls es Kopien gibt, wurde ihre Aufbewahrungsdauer nicht geprüft."
     ],
@@ -1177,7 +1177,9 @@
     "envoiSansAbonnement": "Die Liste wurde nicht gesendet: dieses Gerät hat kein Benachrichtigungsabonnement mehr. Aktivieren Sie die Benachrichtigungen erneut und versuchen Sie es noch einmal.",
     "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen.",
     "desabonnementEnAttente": "Die Entfernung eines Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
-    "retraitImpossible": "Eine Busliste ist vielleicht auf dem Server geblieben: dieser Browser hat das Abonnement verloren, mit dem die Entfernung angefordert werden konnte. Sie wird dort spätestens nach 60 Tagen ohne Lebenszeichen gelöscht."
+    "ancienAbonnementEnAttente": "Die Benachrichtigungen bleiben aktiv. Nur die Entfernung eines alten Abonnements dieses Geräts ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
+    "retraitImpossible": "Eine Busliste, die mit einem früheren Abonnement dieses Geräts gesendet wurde, ist vielleicht auf dem Server geblieben: der Browser hat dieses Abonnement verloren, und die Entfernung kann nicht mehr angefordert werden. Sie wird dort spätestens nach 60 Tagen ohne Lebenszeichen gelöscht.",
+    "effacementListePerdue": "Eine Busliste, die mit einem früheren Abonnement dieses Geräts gesendet wurde, ist vielleicht auf dem Server geblieben. Dieses Löschen entfernt sie dort nicht: sie kann dort bis zu 60 Tage bleiben."
   },
   "retardsCommune": {
     "titre": "Gemeldete Verspätungen",

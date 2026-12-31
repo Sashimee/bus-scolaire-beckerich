@@ -17,6 +17,7 @@ import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 import { langueInitiale } from '../i18n'
 import { chercher, dictionnaire } from '../i18n/dictionnaires'
+import { listePeutRester } from '../lib/retards-appareil'
 import { toutEffacer } from '../lib/stockage'
 
 /**
@@ -91,6 +92,9 @@ function Effacement() {
         <span className="repli__resume">{traduire('panne.effacer')}</span>
       </summary>
       <p className="champ__aide">{traduire('panne.effacerConfirmation')}</p>
+      {listePeutRester() && (
+        <p className="champ__aide">{traduire('retards.effacementListePerdue')}</p>
+      )}
       <button
         type="button"
         className="bouton bouton--danger"

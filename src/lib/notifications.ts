@@ -47,6 +47,13 @@ export function suivreConsentement(temoin: () => void): () => void {
 
 export const prevenirConsentement = () => temoins.forEach((temoin) => temoin())
 
+const temoinsSuppression = new Set<(endpoint: string) => void>()
+
+/** Le serveur a confirmé la suppression d'une ligne : ce qu'elle portait n'existe plus. */
+export function suivreSuppressions(temoin: (endpoint: string) => void): void {
+  temoinsSuppression.add(temoin)
+}
+
 function rangerRetraits(endpoints: string[]): void {
   try {
     if (endpoints.length) localStorage.setItem(CLE_RETRAIT, JSON.stringify(endpoints))
@@ -87,6 +94,7 @@ async function desabonnerServeur(endpoint: string): Promise<boolean> {
       body: JSON.stringify({ endpoint }),
       ...delaiReseau(),
     })
+    if (rep.ok) temoinsSuppression.forEach((temoin) => temoin(endpoint))
     return rep.ok
   } catch (erreur) {
     console.error('Désabonnement serveur impossible', erreur)

@@ -15,6 +15,7 @@ import {
 
 const MESSAGES_RETRAIT = {
   abonnement: 'retards.desabonnementEnAttente',
+  'ancien-abonnement': 'retards.ancienAbonnementEnAttente',
   liste: 'retards.retraitEnAttente',
   impossible: 'retards.retraitImpossible',
 }
@@ -35,7 +36,7 @@ export function RetardsConsentement({ abonne }: { abonne: boolean }) {
   const [selection, setSelection] = useState<string[] | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [issue, setIssue] = useState<IssueEnvoi | null>(null)
-  const retrait = useSyncExternalStore(suivreConsentement, () => etatRetrait())
+  const retrait = useSyncExternalStore(suivreConsentement, () => etatRetrait(new Date(), abonne))
   // Des notifications réactivées périment ce qui a été dit de l'abonnement précédent.
   const [abonneVu, setAbonneVu] = useState(abonne)
   if (abonne !== abonneVu) {

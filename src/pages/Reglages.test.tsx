@@ -4,8 +4,9 @@
  * (voir `notifications.test.ts`) : seul son règlement compte ici.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { isoDate } from '../lib/calendrier'
 import fr from '../i18n/fr.json'
 
 Object.defineProperty(navigator, 'languages', { value: ['fr'], configurable: true })
@@ -27,6 +28,7 @@ vi.mock('../lib/stockage', async (original) => ({
 }))
 
 afterEach(() => {
+  cleanup()
   vi.unstubAllGlobals()
   effacement.appels = 0
 })
@@ -81,5 +83,34 @@ describe('effacement depuis les réglages', () => {
 
     await act(async () => effacement.regler())
     expect(lieu.href).toBe(import.meta.env.BASE_URL)
+  })
+})
+
+describe('confirmation de « Tout effacer »', () => {
+  it.each([
+    ['prévient quand une liste perdue peut rester sur le serveur', true],
+    ['ne parle pas de liste quand aucune n’est perdue', false],
+  ])('%s', async (_, perdue) => {
+    const memoire = new Map<string, string>()
+    if (perdue) memoire.set('bus-beckerich.retards-perdu', JSON.stringify(isoDate(new Date())))
+    vi.stubGlobal('localStorage', {
+      getItem: (c: string) => memoire.get(c) ?? null,
+      setItem: (c: string, v: string) => void memoire.set(c, v),
+      removeItem: (c: string) => void memoire.delete(c),
+    })
+    const confirmer = vi.fn((_message: string) => false)
+    vi.stubGlobal('confirm', confirmer)
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    await afficher()
+
+    await act(async () => screen.getByRole('button', { name: fr.reglages.effacer }).click())
+
+    const message = confirmer.mock.calls[0][0]
+    expect(message).toContain(fr.reglages.effacerConfirmation)
+    expect(message.includes(fr.retards.effacementListePerdue)).toBe(perdue)
   })
 })

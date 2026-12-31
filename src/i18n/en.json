@@ -517,7 +517,7 @@
       "Anyone can see a report, with its time to the minute, until 45 minutes after the journey's last scheduled stop. You cannot withdraw it, even if it is wrong.",
       "The municipality can only withdraw it during that time. If notifications have already gone out, a correction message replaces them on devices that receive it; on the others they stay on screen.",
       "The municipality sees the reports and, for each bus, approximate device counts, in ranges of 5. Only devices that have already received a notification count (delay notices not counted).",
-      "Any editing account sees the total number of subscriptions, how they split by choice of alerts, the number of devices that have already received a notification (delay notices not counted), and the dates of the first and the latest subscription.",
+      "Any editing account sees the total number of subscriptions, how they split by choice of alerts, the number of devices that have already received a notification (delay notices not counted), and the date and time of the first and the latest subscription.",
       "The parent who runs the server has access to the whole database, device identifier and bus list included.",
       "Notices go through the delivery service of Apple, Google or another browser maker. The content is encrypted, but that service sees which device receives a message, when, and how large it is: at the time of a delay, it can infer that this device is affected."
     ],
@@ -1177,7 +1177,9 @@
     "envoiSansAbonnement": "The list was not sent: this device no longer has a notification subscription. Turn notifications on again, then retry.",
     "public": "Anyone can see your report: the journey, the minutes and the time, without your name. You will not be able to withdraw it.",
     "desabonnementEnAttente": "The removal of a subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
-    "retraitImpossible": "A bus list may have stayed on the server: this browser has lost the subscription that allowed its removal to be requested. It is erased there after 60 days without news at the latest."
+    "ancienAbonnementEnAttente": "Notifications remain on. Only the removal of an old subscription from this device is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
+    "retraitImpossible": "A bus list sent with a previous subscription of this device may have stayed on the server: the browser has lost that subscription, and its removal can no longer be requested. It is erased there after 60 days without news at the latest.",
+    "effacementListePerdue": "A bus list sent with a previous subscription of this device may have stayed on the server. This erasure does not remove it from there: it can stay there for up to 60 days."
   },
   "retardsCommune": {
     "titre": "Reported delays",

@@ -10,6 +10,7 @@ import { Notifications } from './Notifications'
 import { SynchroRetards } from './SynchroRetards'
 import { useSignalements } from '../retards-lecture'
 import { desactiverAbonnement } from '../lib/retards-appareil'
+import { isoDate } from '../lib/calendrier'
 import fr from '../i18n/fr.json'
 
 vi.mock('../config', async (original) => ({
@@ -487,5 +488,23 @@ describe('rotation de la clé du serveur', () => {
       const inscription = fetchSimule.mock.calls.find(([url]) => String(url).endsWith('/abonner'))
       expect(JSON.parse(inscription![1].body).bus).toEqual(['bus-2'])
     })
+  })
+})
+
+describe('message de retrait selon ce qui attend', () => {
+  it('dit que les notifications restent actives quand seul un ancien abonnement attend', () => {
+    navigateur(ABONNEMENT)
+    localStorage.setItem('bus-beckerich.retards-retrait', '["https://push.exemple/ancien"]')
+    rendre(<RetardsConsentement abonne />)
+    expect(screen.getByRole('status').textContent).toBe(fr.retards.ancienAbonnementEnAttente)
+  })
+
+  it('rattache la liste perdue à un abonnement précédent', () => {
+    navigateur(ABONNEMENT)
+    localStorage.setItem('bus-beckerich.retards-perdu', JSON.stringify(isoDate(new Date())))
+    rendre(<RetardsConsentement abonne />)
+    const message = screen.getByRole('status').textContent
+    expect(message).toBe(fr.retards.retraitImpossible)
+    expect(message).toContain('abonnement précédent')
   })
 })

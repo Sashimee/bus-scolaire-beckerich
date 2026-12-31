@@ -12,6 +12,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BarriereErreur } from './BarriereErreur'
 import { chargerDictionnaire } from '../i18n/dictionnaires'
 import { DELAI_RESILIATION_TOTAL_MS } from '../lib/notifications'
+import { isoDate } from '../lib/calendrier'
 import fr from '../i18n/fr.json'
 import de from '../i18n/de.json'
 
@@ -112,6 +113,16 @@ describe('barrière d’erreur', () => {
 
     const confirmer = screen.getByRole('button', { name: fr.panne.effacerConfirmer })
     expect(confirmer.closest('details')?.open).toBe(false)
+  })
+
+  it('prévient, avant d’effacer, qu’une liste perdue peut rester sur le serveur', () => {
+    memoire.set('bus-beckerich.retards-perdu', JSON.stringify(isoDate(new Date())))
+    const { container } = render(
+      <BarriereErreur page>
+        <Casse />
+      </BarriereErreur>,
+    )
+    expect(container.textContent).toContain(fr.retards.effacementListePerdue)
   })
 
   it('recharge la page une fois l’effacement confirmé, même sans réseau ni service worker', async () => {

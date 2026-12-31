@@ -517,7 +517,7 @@
       "Eng Meldung ka vu jidderengem gesi ginn, mat der Auerzäit op d'Minutt, bis 45 Minutten nom leschte geplangten Arrêt vun der Faart. Dir kënnt se net zeréckzéien, och wann se falsch ass.",
       "D'Gemeng kann se nëmmen an dëser Zäit zeréckzéien. Sinn Notifikatioune schonn fortgaang, ersetzt eng Korrekturnoriicht se op den Apparater, déi se kréien; op deenen anere bleiwe se ugewisen.",
       "D'Gemeng gesäit d'Meldungen a pro Bus Zuele vun Apparater a Schrëtt vu 5. Et zielen nëmmen déi, déi schonn eng Notifikatioun kritt hunn (ouni Verspéidungsmeldungen).",
-      "All Konto fir d'Beaarbechten gesäit d'Gesamtzuel vun den Abonnementen, hir Verdeelung no de gewielte Meldungen, d'Zuel vun den Apparater, déi schonn eng Notifikatioun kritt hunn (ouni Verspéidungsmeldungen), an den Datum vum éischten a vum leschten Abonnement.",
+      "All Konto fir d'Beaarbechten gesäit d'Gesamtzuel vun den Abonnementen, hir Verdeelung no de gewielte Meldungen, d'Zuel vun den Apparater, déi schonn eng Notifikatioun kritt hunn (ouni Verspéidungsmeldungen), an den Datum an d'Auerzäit vum éischten a vum leschten Abonnement.",
       "Den Elterendeel, deen de Server bedreift, huet Zougang zu der ganzer Datebank, mat der Apparatkennung an der Lëscht vun de Bussen.",
       "D'Meldunge lafen iwwer den Notifikatiounsdéngscht vun Apple, Google oder engem anere Browserhiersteller. Den Inhalt ass verschlësselt, mee dësen Déngscht gesäit, wéi en Apparat wéini eng Noriicht kritt a wéi grouss se ass: bei enger Verspéidung kann en doraus schléissen, datt dësen Apparat betraff ass."
     ],
@@ -527,7 +527,7 @@
       "D'Lëscht vun de Bussen: no 60 Deeg ouni Liewenszeeche vun der App geläscht. Dat ass méi kuerz wéi d'Summervakanz: maacht d'Applikatioun beim Schoulufank op.",
       "Eng Meldung: 14 Deeg nom Enn vun der Zäit, an där se ugewise gëtt, geläscht. D'Verbindung tëscht Ärem Apparat an der gemellter Faart: héchstens bis Hallefnuecht, dann beim nächsten automateschen Botz geläscht.",
       "En Zeréckzéien duerch d'Gemeng gëtt 90 Deeg an engem Journal notéiert, ouni Donnéeën iwwer d'Elteren.",
-      "Är IP-Adress: de Server gesäit se bei all Verbindung, och beim Abonnéieren a beim Mellen. D'Applikatioun späichert se weder beim engen nach beim aneren. Géint Mëssbrauch beim Melle behält se en Ofdrock dovun, (e Code, aus der Adress an engem geheime Schlëssel vum Server berechent), all Dag en aneren, eng Stonn gezielt an dann geläscht. Dat ass keng Anonymiséierung: mam Schlëssel kann een d'Adress erëmfannen.",
+      "Är IP-Adress: de Server gesäit se bei all Verbindung, och beim Abonnéieren a beim Mellen. D'Applikatioun späichert se weder beim engen nach beim aneren. Géint Mëssbrauch beim Melle behält se en Ofdrock dovun (e Code, aus der Adress an engem geheime Schlëssel vum Server berechent), all Dag en aneren, eng Stonn gezielt an dann geläscht. Dat ass keng Anonymiséierung: mam Schlëssel kann een d'Adress erëmfannen.",
       "Déi technesch Journaler (de Server, säi Verdeeler an d'Datebank) kënnen Är IP-Adress, d'Auerzäit an d'Ufro enthalen. Déi vum Server kënnen nom enger Schécke, déi net geklappt huet (ouni Verspéidungsmeldungen), och en Ofdrock vun Ärem Apparat enthalen: e Code, aus dem Link fir d'Schécken berechent, fir dësen Apparat ëmmer deeselwechten, un deem en also erëmerkannt ka ginn. Wéi laang se behale ginn, gouf net iwwerpréift.",
       "Backupen: souwäit mir wëssen, leeft de Moment kee Backup vun der Datebank all Dag. Wann et Kopië gëtt, gouf net iwwerpréift, wéi laang se behale ginn."
     ],
@@ -1177,7 +1177,9 @@
     "envoiSansAbonnement": "D'Lëscht ass net fortgaang: dësen Apparat huet keen Abonnement fir Notifikatioune méi. Schalt d'Notifikatiounen nei an, a probéiert nach eng Kéier.",
     "public": "Är Meldung ka vu jidderengem gesi ginn: d'Faart, d'Minutten an d'Auerzäit, ouni Ären Numm. Dir kënnt se net zeréckzéien.",
     "desabonnementEnAttente": "D'Ewechhuele vun engem Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
-    "retraitImpossible": "Eng Lëscht vu Bussen ass vläicht um Server bliwwen: dëse Browser huet den Abonnement verluer, mat deem d'Ewechhuele konnt ugefrot ginn. Si gëtt do spéitstens no 60 Deeg ouni Liewenszeeche geläscht."
+    "ancienAbonnementEnAttente": "D'Notifikatioune bleiwen aktiv. Nëmmen d'Ewechhuele vun engem alen Abonnement vun dësem Apparat ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
+    "retraitImpossible": "Eng Lëscht vu Bussen, déi mat engem fréieren Abonnement vun dësem Apparat geschéckt gouf, ass vläicht um Server bliwwen: de Browser huet dësen Abonnement verluer, an d'Ewechhuele kann net méi ugefrot ginn. Si gëtt do spéitstens no 60 Deeg ouni Liewenszeeche geläscht.",
+    "effacementListePerdue": "Eng Lëscht vu Bussen, déi mat engem fréieren Abonnement vun dësem Apparat geschéckt gouf, ass vläicht um Server bliwwen. Dëst Läsche hëlt se do net ewech: si kann do bis zu 60 Deeg bleiwen."
   },
   "retardsCommune": {
     "titre": "Gemellt Verspéidungen",
