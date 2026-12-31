@@ -11,6 +11,7 @@ import { FournisseurFoyer } from '../etat'
 import { FournisseurUrgences } from '../urgences-contexte'
 import { FournisseurRechargement, useRechargement } from '../rechargement-contexte'
 import { Notifications } from './Notifications'
+import { SynchroRetards } from './SynchroRetards'
 import { BarriereErreur } from './BarriereErreur'
 import { Reglages } from '../pages/Reglages'
 import { FournisseurInstallation } from '../installation-contexte'
@@ -109,6 +110,7 @@ const avecFournisseurs = (contenu: ReactElement) => (
         <FournisseurUrgences>
           <FournisseurFoyer>
             <Temoin />
+            <SynchroRetards />
             {contenu}
           </FournisseurFoyer>
         </FournisseurUrgences>
@@ -167,6 +169,193 @@ describe('désactiver hors ligne, sans pouvoir garder la demande', () => {
     await desactiver()
 
     expect(message()).toBeNull()
+  })
+})
+
+/** Une instance neuve des modules : un autre onglet, avec sa propre mémoire. */
+async function onglet() {
+  vi.resetModules()
+  return {
+    n: await import('../lib/notifications'),
+    r: await import('../lib/retards-appareil'),
+  }
+}
+
+const sw = () => navigator.serviceWorker.ready
+const appels = (route: string) =>
+  fetchSimule.mock.calls.filter(([url]) => String(url).endsWith(route))
+const foyer = { enfants: [] } as unknown as Parameters<
+  typeof import('../lib/retards-appareil').synchroniserRetards
+>[0]
+
+describe('une réactivation dans un autre onglet', () => {
+  it('l’emporte sur la demande restée en mémoire', async () => {
+    const y = await onglet()
+    const x = await onglet()
+    const actif = abonnement
+    await y.r.desactiverAbonnement(await sw())
+    expect(y.n.retraitsNonNotes()).toBe(true)
+
+    reseau = true
+    const pushManager = {
+      getSubscription: async () => abonnement,
+      subscribe: async () => (abonnement = actif),
+    }
+    await x.r.inscrire(
+      { pushManager } as unknown as ServiceWorkerRegistration,
+      new Uint8Array(new ArrayBuffer(2)),
+      'tout',
+      foyer,
+    )
+    fetchSimule.mockClear()
+    await y.n.reessayerRetraitsNonNotes()
+
+    expect(abonnement).toBe(actif)
+    expect(suppressions()).toEqual([])
+    expect(y.n.retraitsNonNotes()).toBe(false)
+  })
+})
+
+describe('le navigateur garde l’abonnement et la demande n’est pas rangée', () => {
+  const garder = () => {
+    ;(abonnement as { unsubscribe: () => Promise<boolean> }).unsubscribe = async () => false
+  }
+
+  it.each([false, true])(
+    'la synchronisation ne réinscrit pas l’appareil (serveur joint : %s)',
+    async (joint) => {
+      garder()
+      const o = await onglet()
+      reseau = joint
+      await o.r.desactiverAbonnement(await sw())
+
+      reseau = true
+      fetchSimule.mockClear()
+      await o.r.synchroniserRetards(foyer, 'fr')
+
+      expect(appels('/abonner')).toEqual([])
+      expect(await o.r.abonnementAbsent()).toBe(true)
+    },
+  )
+
+  it('l’écran ne le dit pas actif', async () => {
+    garder()
+    const o = await onglet()
+    await o.r.desactiverAbonnement(await sw())
+    const { Notifications: Ecran } = await import('./Notifications')
+    const { FournisseurTraduction: Traduction } = await import('../i18n')
+    const { FournisseurFoyer: Foyer } = await import('../etat')
+    const { FournisseurUrgences: Urgences } = await import('../urgences-contexte')
+    const { FournisseurRechargement: Rechargement } = await import('../rechargement-contexte')
+
+    render(
+      <MemoryRouter>
+        <Traduction>
+          <Rechargement>
+            <Urgences>
+              <Foyer>
+                <Ecran />
+              </Foyer>
+            </Urgences>
+          </Rechargement>
+        </Traduction>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('button', { name: fr.notifications.activer })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: fr.notifications.desactiver })).toBeNull()
+  })
+})
+
+describe('pendant que la demande part', () => {
+  let repondre: (() => void)[] = []
+  const retenir = () => {
+    repondre = []
+    fetchSimule.mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/sante')) {
+        return { ok: true, json: async () => ({ clePubliqueVapid: 'AQE' }) }
+      }
+      if (String(url).endsWith('/desabonner')) {
+        await new Promise<void>((suite) => repondre.push(suite))
+      }
+      throw new TypeError('hors ligne')
+    })
+  }
+  const origine = fetchSimule.getMockImplementation()!
+  afterEach(() => {
+    repondre.forEach((r) => r())
+    vi.useRealTimers()
+    fetchSimule.mockImplementation(origine)
+  })
+
+  it('ne dit rien avant l’échec de l’envoi, mais retient déjà le rechargement', async () => {
+    retenir()
+    render(avecFournisseurs(<Notifications />))
+    const bouton = await screen.findByRole('button', { name: fr.notifications.desactiver })
+    await act(async () => bouton.click())
+
+    expect(message()).toBeNull()
+    expect(retraitsNonNotes()).toBe(true)
+
+    await act(async () => repondre.forEach((r) => r()))
+    await waitFor(() => expect(message()).toBeTruthy())
+  })
+
+  it('le dit quand même si la requête ne répond jamais', async () => {
+    retenir()
+    const o = await onglet()
+    vi.useFakeTimers()
+    const fin = o.n.resilier(abonnement as PushSubscription)
+
+    await vi.advanceTimersByTimeAsync(0)
+    expect(o.n.retraitASignaler()).toBe(false)
+    await vi.advanceTimersByTimeAsync(o.n.DELAI_RESILIATION_TOTAL_MS)
+    expect(o.n.retraitASignaler()).toBe(true)
+
+    repondre.forEach((r) => r())
+    await fin
+  })
+})
+
+describe('après avoir quitté les réglages', () => {
+  it('le rechargement reste retenu tant que la demande n’est qu’en mémoire', async () => {
+    const arbre = (reglages: boolean) =>
+      avecFournisseurs(<>{reglages && <Notifications />}</>)
+    const { rerender } = render(arbre(true))
+    const bouton = await screen.findByRole('button', { name: fr.notifications.desactiver })
+    await act(async () => bouton.click())
+
+    rerender(arbre(false))
+
+    expect(screen.getByTestId('bloque').textContent).toBe('true')
+  })
+})
+
+describe('« Réessayer » une fois la place revenue', () => {
+  it('garde d’abord la demande, même si l’envoi échoue encore', async () => {
+    await desactiver()
+    plein = false
+
+    await act(async () => fireEvent.click(reessayer()))
+
+    await waitFor(() => expect(message()).toBeNull())
+    expect(memoire.get(CLE_RETRAIT)).toContain(ENDPOINT)
+  })
+
+  it('ne laisse pas l’écran dire le retrait impossible après un essai réussi', async () => {
+    memoire.set(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2026-12-01', plan: 'p', bus: ['1'], endpoint: ENDPOINT }),
+    )
+    abonnement = null
+    const o = await onglet()
+    await o.r.desactiverAbonnement(await sw())
+    expect(o.r.etatRetrait()).toBe('impossible')
+
+    reseau = true
+    await o.n.reessayerRetraitsNonNotes()
+
+    expect(o.r.etatRetrait()).toBeNull()
   })
 })
 

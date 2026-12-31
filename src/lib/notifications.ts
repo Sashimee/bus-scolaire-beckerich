@@ -162,15 +162,28 @@ function rangerRetraits(endpoints: string[]): boolean {
 }
 
 /**
- * Les retraits que le stockage a refusé de noter et que le serveur n'a pas confirmés. En
- * mémoire seulement : passé la fermeture de l'application, plus rien ne les redemande.
+ * Les retraits que le stockage a refusé de noter. En mémoire seulement : passé la
+ * fermeture de l'application, plus rien ne les redemande. Une suppression confirmée reste
+ * ici tant que le navigateur n'a pas lâché l'abonnement, sans quoi il serait réinscrit.
  */
-const nonNotes = new Set<string>()
+const nonNotes = new Map<string, { confirme: boolean; signale: boolean }>()
 
-export const retraitsNonNotes = () => nonNotes.size > 0
+const nonConfirmes = () => [...nonNotes].filter(([, demande]) => !demande.confirme)
 
-function neManquePlus(endpoint: string): void {
-  if (nonNotes.delete(endpoint)) prevenirConsentement()
+export const retraitsNonNotes = () => nonConfirmes().length > 0
+
+/** Ne rien dire tant que la demande peut encore aboutir. */
+export const retraitASignaler = () => nonConfirmes().some(([, demande]) => demande.signale)
+
+/** Demandé par le parent, rangé ou non : un tel abonnement ne doit plus passer pour actif. */
+export const retraitDemande = (endpoint: string) =>
+  retraitsEnAttente().includes(endpoint) || nonNotes.has(endpoint)
+
+function signaler(endpoint: string): void {
+  const demande = nonNotes.get(endpoint)
+  if (!demande || demande.confirme || demande.signale) return
+  demande.signale = true
+  prevenirConsentement()
 }
 
 /** `false` si la demande n'a pas pu être notée : à l'appelant de ne pas la perdre en silence. */
@@ -179,7 +192,11 @@ export function demanderRetraits(endpoints: string[]): boolean {
   const gardes = retraitsEnAttente()
   for (const endpoint of endpoints) {
     if (note || gardes.includes(endpoint)) nonNotes.delete(endpoint)
-    else nonNotes.add(endpoint)
+    else if (nonNotes.get(endpoint)?.confirme !== false) {
+      nonNotes.set(endpoint, { confirme: false, signale: false })
+      // Une requête, ou le navigateur, peut ne jamais répondre.
+      setTimeout(() => signaler(endpoint), DELAI_RESILIATION_TOTAL_MS)
+    }
   }
   prevenirConsentement()
   return note
@@ -187,7 +204,7 @@ export function demanderRetraits(endpoints: string[]): boolean {
 
 /** La réactivation qui rend le même endpoint annule son retrait. */
 export function annulerRetrait(endpoint: string): void {
-  neManquePlus(endpoint)
+  nonNotes.delete(endpoint)
   rangerRetraits(retraitsEnAttente().filter((e) => e !== endpoint))
 }
 
@@ -217,12 +234,17 @@ async function desabonnerServeur(endpoint: string): Promise<boolean> {
       ...delaiReseau(),
     })
     if (rep.ok) {
-      neManquePlus(endpoint)
+      const demande = nonNotes.get(endpoint)
+      if (demande) {
+        demande.confirme = true
+        prevenirConsentement()
+      }
       temoinsSuppression.forEach((temoin) => temoin(endpoint))
-    }
+    } else signaler(endpoint)
     return rep.ok
   } catch (erreur) {
     console.error('Désabonnement serveur impossible', erreur)
+    signaler(endpoint)
     return false
   }
 }
@@ -270,8 +292,16 @@ export function rejouerRetraits(): Promise<boolean> {
 
 export function reessayerRetraitsNonNotes(): Promise<boolean> {
   return enFile(async () => {
-    for (const endpoint of [...nonNotes]) await retirerMaintenant(endpoint)
-    return nonNotes.size === 0
+    for (const [endpoint] of nonConfirmes()) {
+      // La trace ne revient qu'avec une réactivation, faite ici ou dans un autre onglet.
+      if (endpointInscrit() === endpoint) annulerRetrait(endpoint)
+      else {
+        // La place a pu revenir : rangée, la demande survit à la fermeture.
+        demanderRetraits([endpoint])
+        await retirerMaintenant(endpoint)
+      }
+    }
+    return !retraitsNonNotes()
   })
 }
 

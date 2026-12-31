@@ -1,14 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useT } from '../i18n'
 import { useFoyer } from '../etat'
 import { isoDate } from '../lib/calendrier'
-import { retraitsEnAttente } from '../lib/notifications'
+import { retraitsEnAttente, retraitsNonNotes } from '../lib/notifications'
+import { useBlocageRechargement } from '../rechargement-contexte'
 import {
   essaiPermis,
   rangerLangue,
   retardsActifs,
   synchroniserRetards,
   retraitEnAttente,
+  suivreConsentement,
 } from '../lib/retards-appareil'
 
 /**
@@ -23,6 +25,12 @@ export function SynchroRetards() {
   const faiteLe = useRef('')
   const aRetenter = useRef(false)
   const essayeeA = useRef(0)
+  // Ici et non dans les réglages : un rechargement ferait oublier la demande, gardée en
+  // mémoire, quel que soit l'écran.
+  useBlocageRechargement(
+    useSyncExternalStore(suivreConsentement, retraitsNonNotes),
+    'retrait-non-note',
+  )
 
   useEffect(() => {
     const synchroniser = () => {

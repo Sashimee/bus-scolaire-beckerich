@@ -4081,7 +4081,13 @@ Relevé par la porte des données des familles, corrigé après elle :
   envoi. Sans cet endpoint, le retrait part sur la nouvelle ligne et le message s'efface,
   alors que l'ancienne peut garder sa liste 60 jours.
 
-- Désactiver hors ligne avec un stockage plein ne note ni ne signale rien : antérieur, #122.
+- Désactiver hors ligne avec un stockage plein : #122, corrigé (#135). La demande est gardée
+  en mémoire, signalée après l'échec de l'envoi (ou 8 s sans réponse), renotée à chaque
+  « Réessayer », et retient le rechargement. Non vérifié : un vrai stockage plein, la boîte
+  `confirm` de « Tout effacer » sur iOS installé. Restent hors de portée : l'application
+  fermée avant un essai réussi ; un autre onglet, qui ne voit pas cette mémoire et peut
+  réinscrire un abonnement que le navigateur a gardé ; une réactivation dont la trace n'a
+  pas pu être écrite, faute de place, que « Réessayer » ne reconnaît donc pas.
 - Une liste envoyée sans que l'appareil ait noté l'endpoint (trace illisible ou écrite
   avant ce champ) reste annoncée « perdue » même si sa ligne a été supprimée.
 - Un abonnement perdu par le navigateur et pas encore constaté n'ajoute pas

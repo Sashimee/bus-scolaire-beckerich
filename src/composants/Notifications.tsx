@@ -8,8 +8,8 @@ import {
   preferenceInitiale,
   reessayerRetraitsNonNotes,
   resilier,
-  retraitsEnAttente,
-  retraitsNonNotes,
+  retraitASignaler,
+  retraitDemande,
   type Preference,
 } from '../lib/notifications'
 import {
@@ -22,7 +22,6 @@ import {
   suivreConsentement,
 } from '../lib/retards-appareil'
 import { useFoyer } from '../etat'
-import { useBlocageRechargement } from '../rechargement-contexte'
 import { RetardsConsentement } from './RetardsConsentement'
 
 type Etat = 'indisponible' | 'non-configure' | 'proposable' | 'active' | 'refusee' | 'erreur'
@@ -86,10 +85,8 @@ export function Notifications() {
   const [cleServeur, setCleServeur] = useState('')
   const [disparu, setDisparu] = useState(false)
   const retards = useSyncExternalStore(suivreConsentement, retardsActifs)
-  const nonNote = useSyncExternalStore(suivreConsentement, retraitsNonNotes)
+  const nonNote = useSyncExternalStore(suivreConsentement, retraitASignaler)
   const [reessaie, setReessaie] = useState(false)
-  // Un rechargement ferait oublier la demande, qui n'est gardée qu'en mémoire.
-  useBlocageRechargement(nonNote, 'retrait-non-note')
 
   async function reessayerRetrait() {
     setReessaie(true)
@@ -137,7 +134,7 @@ export function Notifications() {
           if (!vivant) return null
           setDisparu(abonnementDisparu(abonnement))
           // Un abonnement en attente de retrait va être résilié : il n'est pas actif.
-          if (!abonnement || retraitsEnAttente().includes(abonnement.endpoint)) return 'proposable'
+          if (!abonnement || retraitDemande(abonnement.endpoint)) return 'proposable'
           if (octetsEnCle(abonnement.options.applicationServerKey) === cle) return 'active'
 
           // Abonnement lié à une clé que le serveur n'a plus : il ne recevra jamais rien,
