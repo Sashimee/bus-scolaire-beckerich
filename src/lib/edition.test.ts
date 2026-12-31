@@ -174,6 +174,30 @@ describe('horaires publiés, serveur muet ou plan illisible', () => {
     expect(motif).toBe('reseau')
   })
 
+  it.each([200, 409])(
+    'abandonne aussi une publication dont le corps (%i) ne finit pas d’arriver',
+    async (statut) => {
+      vi.useFakeTimers()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_: string, o: RequestInit) => ({
+          ok: statut < 400,
+          status: statut,
+          json: () =>
+            new Promise((_ok, ko) => o.signal!.addEventListener('abort', () => ko(new Error('abandon')))),
+        })),
+      )
+      let issue: unknown = 'en attente'
+      void publierPlan({ jeton: 'j' } as never, {}, 'r', 'v1').then(
+        () => (issue = 'publiée'),
+        (e) => (issue = e.motif),
+      )
+
+      await vi.advanceTimersByTimeAsync(DELAI_HORAIRES_MS)
+      expect(issue).toBe('reseau')
+    },
+  )
+
   const illisible = (valideDu: string) => ({ version: 'v1', plan: { valideDu, lignes: [] } })
   const aujourdhui = () => {
     vi.useFakeTimers({ toFake: ['Date'] })

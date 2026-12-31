@@ -37,6 +37,8 @@ interface Base {
 
 /** Une saisie qui n'a plus sa place, décrite avec les mots du plan où elle a été faite. */
 interface Perdue {
+  du: string
+  au: string
   nomLigne: string
   periode: string
   jours: string[]
@@ -75,6 +77,8 @@ function reporter(retouches: Retouche[], avant: Plan, apres: Plan) {
       const ligne = avant.lignes.find((l) => l.id === r.ligne)!
       const service = ligne.services.find((s) => s.id === r.service)!
       perdues.push({
+        du: avant.valideDu,
+        au: avant.valideAu,
         nomLigne: ligne.nom,
         periode: service.periode,
         jours: service.jours,
@@ -478,7 +482,11 @@ function Saisie({
             <ul className="liste-puces">
               {perdues.map((p, i) => (
                 <li key={i}>
-                  {p.nomLigne} · {t(clePeriode(p.periode))} ·{' '}
+                  {t('commune.horairesPlanDesDates', {
+                    du: dateLisible(p.du, langue, t),
+                    au: dateLisible(p.au, langue, t),
+                  })}{' '}
+                  · {p.nomLigne} · {t(clePeriode(p.periode))} ·{' '}
                   {p.jours.map((j) => t(`jours.${j}Court`)).join(' ')} · {nomArretParId(p.arret, t)} :{' '}
                   {p.avant ?? '—'} → {p.apres}
                 </li>
@@ -496,15 +504,15 @@ function Saisie({
           motif !== 'horaires-modifies' && (
           <div className="encart encart--alerte" role="alert">
             {t(
-              `commune.erreur.${
-                motif === 'session-expiree'
-                  ? 'sessionExpiree'
-                  : motif === 'conflit'
-                    ? 'conflit'
-                    : motif === 'reseau'
-                      ? 'reseau'
-                      : 'inconnu'
-              }`,
+              motif === 'reseau'
+                ? 'commune.horairesSansReponse'
+                : `commune.erreur.${
+                    motif === 'session-expiree'
+                      ? 'sessionExpiree'
+                      : motif === 'conflit'
+                        ? 'conflit'
+                        : 'inconnu'
+                  }`,
             )}
           </div>
         )}

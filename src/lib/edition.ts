@@ -96,6 +96,7 @@ export async function appeler<T>(
   options: { methode?: string; corps?: unknown; delai?: number } = {},
 ): Promise<T> {
   let reponse: Response
+  let donnees: Record<string, unknown>
   const abandon = new AbortController()
   const minuteur = options.delai ? setTimeout(() => abandon.abort(), options.delai) : undefined
   try {
@@ -108,13 +109,16 @@ export async function appeler<T>(
       },
       ...(options.corps ? { body: JSON.stringify(options.corps) } : {}),
     })
+    // Le délai court jusqu'au dernier octet : un corps qui n'arrive pas figerait l'éditeur.
+    donnees = (await reponse.json().catch(() => ({}))) as Record<string, unknown>
   } catch {
     throw new ErreurEdition('reseau')
   } finally {
     clearTimeout(minuteur)
   }
+  // Le `catch` du corps avale l'abandon : sans ce test, un 200 tronqué passerait pour publié.
+  if (abandon.signal.aborted) throw new ErreurEdition('reseau')
 
-  const donnees = (await reponse.json().catch(() => ({}))) as Record<string, unknown>
   if (reponse.ok) return donnees as T
 
   const motif = String(donnees.erreur ?? '')

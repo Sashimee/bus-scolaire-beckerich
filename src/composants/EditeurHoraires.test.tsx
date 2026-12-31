@@ -455,6 +455,28 @@ describe('horaires modifiés par quelqu’un d’autre', () => {
     expect(bloque()).toBe('false')
   })
 
+  it('date chaque saisie perdue du plan où elle a été faite', async () => {
+    const autrePeriode = { ...publie(), valideDu: '2027-01-08' }
+    await monter(vi.fn().mockRejectedValue(conflit), lectures(publie(), autrePeriode))
+    poserHeure(0, '03:33')
+    await cliquer(fr.commune.publierPlan)
+    await cliquer(fr.commune.horairesRecharger)
+
+    expect(liste().querySelector('li')!.textContent).toMatch(
+      /^Plan du 4 janvier 2027 au \d+ \S+ 2027 · /,
+    )
+  })
+
+  it('dit qu’une publication restée sans réponse a pu passer', async () => {
+    await monter(vi.fn().mockRejectedValue(new ErreurEdition('reseau')))
+    poserHeure(0, '03:33')
+    await cliquer(fr.commune.publierPlan)
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Le serveur n’a pas répondu. Vérifiez votre connexion. La publication a peut-être été enregistrée malgré tout : publiez de nouveau, et l’écran vous dira si vos modifications sont déjà en ligne.',
+    )
+  })
+
   it('dit pourquoi un plan publié invalide ne s’ouvre pas', async () => {
     await monter(vi.fn(), () => Promise.reject(new ErreurEdition('plan-publie-invalide')))
     expect(screen.getByRole('alert').textContent).toBe(fr.commune.horairesPlanInvalide)
@@ -485,6 +507,8 @@ describe('plan publié pour plus tard', () => {
     const avant = periode()
     expect(champ().value).toBe(enVigueur().lignes[0].services[0].arrets[0].heure)
     expect(screen.getByText(/s’applique à partir du 4 janvier 2027/)).toBeDefined()
+    // Un seul plan est publié : « un autre plan est aussi publié » en annonçait deux.
+    expect(screen.queryByText(/aussi publié/)).toBeNull()
 
     await cliquer(ouvrir)
     expect(periode()).toContain('4 janvier 2027')
