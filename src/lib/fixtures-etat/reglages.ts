@@ -87,6 +87,12 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
     famille: false,
     formes: [{ commit: '8910bdb', brut: JSON.stringify(['https://push.exemple/ancien']) }],
   },
+  {
+    cle: 'bus-beckerich.retards-perdu',
+    stockage: 'local',
+    famille: true,
+    formes: [{ commit: '2e554dd', brut: JSON.stringify('2027-01-04') }],
+  },
   { cle: 'bus-beckerich.sw', stockage: 'cache', famille: true, formes: [] },
   {
     cle: 'bus-beckerich.visites',

@@ -506,7 +506,7 @@
     "adressesTitre": "Adressen pro Tag funktionieren nur innerhalb der Gemeinde",
     "adressesCorps": "Sie können für einen bestimmten Tag eine andere Start- oder Zieladresse als Ihren Wohnsitz angeben. Die Adresssuche kennt jedoch nur die Gemeinde Beckerich: Für einen Ort außerhalb geben Sie bitte direkt die genutzte Haltestelle an, statt die Website raten zu lassen.",
     "donneesTitre": "Ihre Daten bleiben bei Ihnen",
-    "donneesCorps": "Adresse und Vornamen werden ausschließlich auf Ihrem Gerät gespeichert: kein Konto, kein Server, der sie erhält. Ein Besuchszähler auf unserem eigenen Server (kein Drittdienst) erhält die aufgerufene Seite und sonst nichts — kein Cookie und keine der von Ihnen eingegebenen Daten. Ein Teilen-Link trägt die Daten in seinem Fragment, das der Server nie erhält. Wenn Sie Benachrichtigungen aktivieren, wird für die Dauer des Abonnements eine anonyme Gerätekennung auf einem Server gespeichert und beim Deaktivieren wieder gelöscht (ohne Netz beim nächsten Öffnen mit Netz). Wenn Sie gemeldete Verspätungen anfordern, wird die Liste Ihrer Busse dazugelegt; was Sie melden (Fahrt, Minuten, Uhrzeit), ist für alle sichtbar und kann von Ihnen nicht zurückgezogen werden. Die Wegkarte wird nur geladen, wenn Sie es verlangen: ihre Kacheln kommen dann von OpenStreetMap, das den angezeigten Bereich sieht — also die Umgebung Ihrer Wohnung — aber weder Ihre Adresse noch die Vornamen werden ihm übermittelt. Wenn Sie schließlich Ihr Google-Kalender-Konto verbinden, schreibt die Anwendung den Vornamen des Kindes, die Bezeichnung der Fahrt, den Namen der Haltestelle und die Uhrzeiten zu Google; auch der angelegte Kalender trägt den Vornamen. Das geschieht nur, wenn Sie diese Verbindung herstellen, und nichts stellt sie an Ihrer Stelle her. Die .ics-Datei dagegen wird auf Ihrem Gerät erzeugt und nirgendwohin gesendet.",
+    "donneesCorps": "Adresse und Vornamen werden ausschließlich auf Ihrem Gerät gespeichert: kein Konto, kein Server, der sie erhält. Ein Besuchszähler auf unserem eigenen Server (kein Drittdienst) erhält die aufgerufene Seite und sonst nichts — kein Cookie und keine der von Ihnen eingegebenen Daten. Ein Teilen-Link trägt die Daten in seinem Fragment, das der Server nie erhält. Wenn Sie Benachrichtigungen aktivieren, wird für die Dauer des Abonnements eine Kennung, die dieses Gerät dauerhaft bezeichnet, auf einem Server gespeichert und beim Deaktivieren wieder gelöscht (ohne Netz beim nächsten Öffnen mit Netz). Wenn Sie gemeldete Verspätungen anfordern, wird die Liste Ihrer Busse dazugelegt; was Sie melden (Fahrt, Minuten, Uhrzeit), ist für alle sichtbar und kann von Ihnen nicht zurückgezogen werden. Die Wegkarte wird nur geladen, wenn Sie es verlangen: ihre Kacheln kommen dann von OpenStreetMap, das den angezeigten Bereich sieht — also die Umgebung Ihrer Wohnung — aber weder Ihre Adresse noch die Vornamen werden ihm übermittelt. Wenn Sie schließlich Ihr Google-Kalender-Konto verbinden, schreibt die Anwendung den Vornamen des Kindes, die Bezeichnung der Fahrt, den Namen der Haltestelle und die Uhrzeiten zu Google; auch der angelegte Kalender trägt den Vornamen. Das geschieht nur, wenn Sie diese Verbindung herstellen, und nichts stellt sie an Ihrer Stelle her. Die .ics-Datei dagegen wird auf Ihrem Gerät erzeugt und nirgendwohin gesendet.",
     "notificationsTitre": "Benachrichtigungen",
     "notificationsCorps": "Sie melden eine Absage oder Verspätung, aber nichts garantiert, dass sie ankommen: Telefon aus, Nicht stören, Ausfall des Push-Dienstes. Eine Webanwendung kann sich auch nicht selbst als vorrangig einstufen. Schule und Gemeinde bleiben der offizielle Informationsweg; diese Anwendung ersetzt sie nicht.",
     "serveurTitre": "Benachrichtigungen und Verspätungen: was der Server speichert",
@@ -514,28 +514,32 @@
       "Für ein Abonnement: die Zustelladresse vom Benachrichtigungsdienst Ihres Browsers (sie kennzeichnet dieses Gerät dauerhaft), ihre Schlüssel, Ihre Wahl der Meldungen, das Datum der Anmeldung und das der letzten erfolgreichen Zustellung (ohne Verspätungsmeldungen).",
       "Wenn Sie Verspätungen anfordern: die Liste Ihrer Busse und das Datum, an dem sie zuletzt ankam. Die Dörfer jedes Busses sind bekannt: die Liste verrät, wo der Haushalt wohnt, und manchmal, dass es mehrere Kinder gibt, und ihren Zyklus.",
       "Eine Meldung sendet diese Gerätekennung, die Fahrt und die Minuten; der Server vermerkt Tag und Uhrzeit. Keine Haltestelle, kein Standort, kein Name.",
-      "Eine Meldung kann von allen gesehen werden, mit der Uhrzeit auf die Minute. Sie können sie nicht zurückziehen, auch wenn sie falsch ist; die Gemeinde kann es.",
-      "Die Gemeinde sieht die Meldungen und je Bus die Zahl der angemeldeten Geräte in Fünferschritten, ohne genaue Summe.",
+      "Eine Meldung kann von allen gesehen werden, mit der Uhrzeit auf die Minute, bis 45 Minuten nach der letzten geplanten Haltestelle der Fahrt. Sie können sie nicht zurückziehen, auch wenn sie falsch ist.",
+      "Die Gemeinde kann sie nur in dieser Zeit zurückziehen. Wurden Benachrichtigungen verschickt, ersetzt eine Berichtigung sie auf den Geräten, die sie erhalten; anderswo bleibt sie angezeigt.",
+      "Die Gemeinde sieht die Meldungen und je Bus Gerätezahlen in Fünferschritten. Gezählt werden nur Geräte, die schon eine Benachrichtigung erhalten haben (ohne Verspätungsmeldungen).",
+      "Jedes Bearbeitungskonto sieht die Gesamtzahl der Abonnements, ihre Verteilung nach gewählten Meldungen und das Datum des ersten und des letzten.",
+      "Der Elternteil, der den Server betreibt, hat Zugriff auf die ganze Datenbank, samt Gerätekennung und Busliste.",
       "Die Meldungen laufen über den Zustelldienst von Apple, Google oder eines anderen Browserherstellers. Der Inhalt ist verschlüsselt, aber dieser Dienst sieht, welches Gerät wann eine Nachricht erhält und wie groß sie ist: bei einer Verspätung kann er daraus schließen, dass dieses Gerät betroffen ist."
     ],
     "dureesTitre": "Wie lange",
     "dureesListe": [
       "Das Abonnement: bis Sie die Benachrichtigungen deaktivieren oder der Zustelldienst es als nicht mehr vorhanden meldet.",
-      "Die Busliste: nach 60 Tagen ohne Lebenszeichen der App gelöscht. Das ist kürzer als die Sommerferien: öffnen Sie die App zum Schulbeginn.",
+      "Die Busliste: nach 60 Tagen ohne Lebenszeichen der App gelöscht. Das ist kürzer als die Sommerferien: öffnen Sie die Anwendung zum Schulbeginn.",
       "Eine Meldung: 14 Tage nach Ende ihres Zeitfensters gelöscht. Die Verbindung zwischen Ihrem Gerät und der gemeldeten Fahrt: höchstens bis Mitternacht, dann bei der nächsten Bereinigung gelöscht.",
       "Ein Zurückziehen durch die Gemeinde wird 90 Tage in einem Protokoll vermerkt, ohne Daten über Eltern.",
       "Ihre IP-Adresse: der Server sieht sie bei jeder Verbindung, auch beim Abonnieren und Melden. Die Anwendung speichert sie weder beim einen noch beim anderen. Gegen Missbrauch beim Melden hält sie einen Fingerabdruck davon, jeden Tag ein anderer, eine Stunde lang gezählt und dann gelöscht.",
-      "Die technischen Protokolle des Servers, von Traefik und der Datenbank PostgreSQL: wie lange sie aufbewahrt werden, wurde nicht geprüft.",
+      "Die technischen Protokolle (Server, Traefik, PostgreSQL) können Ihre IP-Adresse, die Uhrzeit und die Anfrage enthalten. Die des Servers können nach einer fehlgeschlagenen Zustellung (ohne Verspätungsmeldungen) auch den Fingerabdruck Ihres Geräts enthalten. Wie lange sie aufbewahrt werden, wurde nicht geprüft.",
       "Sicherungen: soweit wir wissen, läuft derzeit keine tägliche Sicherung der Datenbank. Falls es Kopien gibt, wurde ihre Aufbewahrungsdauer nicht geprüft."
     ],
     "effacementTitre": "Löschen",
     "effacementListe": [
       "Der Server hat weder Ihren Namen noch Ihre Adresse: er kann Sie nicht auf Anfrage finden. Gelöscht wird vom Gerät aus, mit „Benachrichtigungen deaktivieren“ oder „Alle meine Daten löschen“. Bereits gemachte Meldungen bleiben bis zu ihrem Ablauf.",
+      "Wenn Sie den Schalter für Verspätungen ausschalten, wird nur die Busliste entfernt: das Abonnement bleibt.",
       "Ohne Netz wird die Anfrage beim nächsten Öffnen der App wiederholt. Wird sie nie wieder geöffnet, kann die Busliste 60 Tage bleiben und das Abonnement, bis eine Zustellung es als nicht mehr vorhanden erkennt.",
       "Hat der Browser das Abonnement von selbst verloren, kann die App die Entfernung nicht mehr anfordern: es gelten dieselben Fristen."
     ],
     "responsableTitre": "Wer für diese Daten verantwortlich ist",
-    "responsableCorps": "Ein Elternteil, privat, ohne Verbindung zur Gemeinde oder zur Schule. Für Fragen zu Ihren Daten:"
+    "responsableCorps": "Ein Elternteil, privat, ohne Verbindung zur Gemeinde oder zur Schule. Er betreibt den Server und hat Zugriff auf die ganze Datenbank. Für Fragen zu Ihren Daten:"
   },
   "independance": {
     "titre": "Unabhängige Website",
@@ -653,7 +657,7 @@
     "nonSupportees": "Dieser Browser unterstützt keine Benachrichtigungen.",
     "nonConfigurees": "Benachrichtigungen sind auf dieser Website noch nicht eingerichtet.",
     "iosNote": "Auf iPhone und iPad funktionieren Benachrichtigungen nur, wenn die App zum Home-Bildschirm hinzugefügt wurde.",
-    "confidentialite": "Das Aktivieren speichert eine anonyme Gerätekennung auf einem Server, solange das Abonnement besteht. Sie wird beim Abmelden gelöscht; ohne Netz beim nächsten Öffnen der App mit Netz. Alles andere verlässt Ihr Telefon nur, wenn Sie es verlangen: die Liste Ihrer Busse und Ihre Verspätungsmeldungen, die Wegkarte, die sich erst auf Ihren Griff hin lädt, und das Schreiben in Google Kalender, wenn Sie Ihr Konto dort verbinden. Die Seite „Grenzen der Website“ sagt, was der Server speichert und wie lange.",
+    "confidentialite": "Das Aktivieren speichert auf einem Server eine Kennung, die dieses Gerät dauerhaft bezeichnet, solange das Abonnement besteht. Sie wird beim Abmelden gelöscht; ohne Netz beim nächsten Öffnen der App mit Netz. Alles andere verlässt Ihr Telefon nur, wenn Sie es verlangen: die Liste Ihrer Busse und Ihre Verspätungsmeldungen, die Wegkarte, die sich erst auf Ihren Griff hin lädt, und das Schreiben in Google Kalender, wenn Sie Ihr Konto dort verbinden. Die Seite „Grenzen der Website“ sagt, was der Server speichert und wie lange.",
     "erreur": "Das Abonnement ist fehlgeschlagen. Bitte später erneut versuchen.",
     "recevoir": "Was ich erhalten möchte",
     "preference": {
@@ -1119,7 +1123,7 @@
   "retards": {
     "interrupteur": "Mich über Verspätungen informieren, die andere Eltern melden",
     "dabord": "Aktivieren Sie zuerst die Benachrichtigungen oben.",
-    "cePart": "Was an den Server geht: die Liste der unten angekreuzten Busse, mit der anonymen Kennung Ihrer Benachrichtigungen.",
+    "cePart": "Was an den Server geht: die Liste der unten angekreuzten Busse, mit der Kennung Ihrer Benachrichtigungen, die dieses Gerät dauerhaft bezeichnet.",
     "laisseDeviner": "Was die Liste verrät: die Gegend, in der der Haushalt wohnt (die Dörfer jedes Busses stehen daneben). Die Zahl der Busse kann auch verraten, dass es mehrere Kinder gibt, und ihren Zyklus.",
     "neParPas": "Was nicht verschickt wird: Haltestelle, Adresse, Vornamen, Tage.",
     "deuxSens": "Ein angekreuzter Bus bringt auch die Verspätungen der Hin- oder Rückfahrt, die Ihr Kind nicht nimmt.",
@@ -1154,7 +1158,9 @@
     "sansAbonnement": "Aktivieren Sie die Benachrichtigungen in den Einstellungen erneut, um zu melden.",
     "miseAJour": "Danach wird die Liste von selbst angepasst und neu gesendet, wenn sich Ihr Haushalt oder der Busfahrplan ändert. Schalten Sie den Schalter aus, wird sie entfernt.",
     "envoiSansAbonnement": "Die Liste wurde nicht gesendet: dieses Gerät hat kein Benachrichtigungsabonnement mehr. Aktivieren Sie die Benachrichtigungen erneut und versuchen Sie es noch einmal.",
-    "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen."
+    "public": "Ihre Meldung kann von allen gesehen werden: die Fahrt, die Minuten und die Uhrzeit, ohne Ihren Namen. Sie können sie nicht zurückziehen.",
+    "desabonnementEnAttente": "Die Entfernung Ihres Abonnements ist nicht bestätigt: der Server speichert es vielleicht noch, mit der Liste Ihrer Busse, falls Sie sie gesendet haben. Neuer Versuch beim nächsten Öffnen mit Netz.",
+    "retraitImpossible": "Eine Busliste ist vielleicht auf dem Server geblieben: dieser Browser hat das Abonnement verloren, mit dem die Entfernung angefordert werden konnte. Sie wird dort spätestens nach 60 Tagen ohne Lebenszeichen gelöscht."
   },
   "retardsCommune": {
     "titre": "Gemeldete Verspätungen",

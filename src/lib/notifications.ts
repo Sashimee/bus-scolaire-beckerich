@@ -37,6 +37,16 @@ export function retraitsEnAttente(): string[] {
   }
 }
 
+const temoins = new Set<() => void>()
+
+/** Un retrait aboutit aussi en arrière-plan : sans cela, l'écran le dirait encore en attente. */
+export function suivreConsentement(temoin: () => void): () => void {
+  temoins.add(temoin)
+  return () => void temoins.delete(temoin)
+}
+
+export const prevenirConsentement = () => temoins.forEach((temoin) => temoin())
+
 function rangerRetraits(endpoints: string[]): void {
   try {
     if (endpoints.length) localStorage.setItem(CLE_RETRAIT, JSON.stringify(endpoints))
@@ -44,6 +54,7 @@ function rangerRetraits(endpoints: string[]): void {
   } catch {
     /* stockage indisponible : le serveur purgera l'endpoint mort à son prochain envoi */
   }
+  prevenirConsentement()
 }
 
 /** La réactivation qui rend le même endpoint annule son retrait. */

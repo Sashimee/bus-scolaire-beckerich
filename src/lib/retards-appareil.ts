@@ -12,17 +12,25 @@ import {
   delaiReseau,
   enFile,
   preferenceInitiale,
+  prevenirConsentement,
   rejouerRetraits,
   resilier,
+  retraitsEnAttente,
   type Preference,
 } from './notifications'
 import { doitRenvoyer, busCalcules, listeDesBus, memeListe, planDeReference } from './retards'
 import type { ChoixBus, EnvoiListe, MinutesRetard } from './retards'
 import type { Foyer } from './types'
 
+export { suivreConsentement } from './notifications'
+
 export const CLE_RETARDS_ACTIF = 'bus-beckerich.retards-actif'
 export const CLE_RETARDS_CHOIX = 'bus-beckerich.retards-choix'
 export const CLE_RETARDS_ENVOI = 'bus-beckerich.retards-envoi'
+/** Jour où une liste est devenue impossible à retirer. */
+export const CLE_RETARDS_PERDU = 'bus-beckerich.retards-perdu'
+/** La péremption du serveur : au-delà, la liste laissée derrière n'existe plus. */
+const PEREMPTION_LISTE_JOURS = 60
 /** Le seul stockage que le service worker sache lire : la langue des notifications. */
 export const CACHE_SW = 'bus-beckerich.sw'
 
@@ -35,23 +43,13 @@ function lire<T>(cle: string): T | null {
   }
 }
 
-const temoins = new Set<() => void>()
-
-/** Un retrait aboutit aussi en arrière-plan : sans cela, l'écran le dirait encore en attente. */
-export function suivreConsentement(temoin: () => void): () => void {
-  temoins.add(temoin)
-  return () => void temoins.delete(temoin)
-}
-
-const prevenir = () => temoins.forEach((temoin) => temoin())
-
 function ecrire(cle: string, valeur: unknown): void {
   try {
     localStorage.setItem(cle, JSON.stringify(valeur))
   } catch {
     /* stockage indisponible : rien ne sera tenu pour consenti à la prochaine ouverture */
   }
-  prevenir()
+  prevenirConsentement()
 }
 
 function oter(cle: string): void {
@@ -60,7 +58,7 @@ function oter(cle: string): void {
   } catch {
     /* rien à faire */
   }
-  prevenir()
+  prevenirConsentement()
 }
 
 export const retardsActifs = () => lire(CLE_RETARDS_ACTIF) === true
@@ -79,6 +77,29 @@ export function dernierEnvoi(): EnvoiListe | null {
 }
 
 export const retraitEnAttente = () => !retardsActifs() && dernierEnvoi() !== null
+
+function listePerdue(maintenant: Date): boolean {
+  const depuis = lire<string>(CLE_RETARDS_PERDU)
+  if (typeof depuis !== 'string') return false
+  const jours = (Date.parse(isoDate(maintenant)) - Date.parse(depuis)) / 86_400_000
+  return jours <= PEREMPTION_LISTE_JOURS
+}
+
+/** Sans abonnement, plus d'identité à présenter : le dire, plutôt que paraître avoir retiré. */
+function abandonnerListe(): void {
+  ecrire(CLE_RETARDS_PERDU, isoDate(new Date()))
+  oter(CLE_RETARDS_ENVOI)
+}
+
+export type EtatRetrait = 'abonnement' | 'liste' | 'impossible' | null
+
+/** Ce que le serveur détient peut-être encore alors que le parent a demandé son retrait. */
+export function etatRetrait(maintenant = new Date()): EtatRetrait {
+  if (retraitsEnAttente().length) return 'abonnement'
+  if (retardsActifs()) return null
+  if (dernierEnvoi()) return 'liste'
+  return listePerdue(maintenant) ? 'impossible' : null
+}
 
 /**
  * Avance à chaque effacement ou désactivation : un envoi parti avant ne doit plus rien
@@ -107,7 +128,9 @@ export async function oublierLangue(): Promise<void> {
 
 export function oublierRetards(): Promise<void> {
   epoque++
-  for (const cle of [CLE_RETARDS_ACTIF, CLE_RETARDS_CHOIX, CLE_RETARDS_ENVOI]) oter(cle)
+  for (const cle of [CLE_RETARDS_ACTIF, CLE_RETARDS_CHOIX, CLE_RETARDS_ENVOI, CLE_RETARDS_PERDU]) {
+    oter(cle)
+  }
   return oublierLangue()
 }
 
@@ -222,6 +245,7 @@ export function changerPreferenceServeur(preference: Preference): Promise<void> 
 
 export async function desactiverAbonnement(sw: ServiceWorkerRegistration): Promise<void> {
   const abonnement = await sw.pushManager.getSubscription()
+  if (!abonnement && dernierEnvoi()) abandonnerListe()
   oublierInscription()
   if (abonnement) await resilier(abonnement)
 }
@@ -274,9 +298,12 @@ async function retirer(): Promise<boolean> {
   if (retardsActifs() || !envoi) return true
   const depuis = epoque
   const abonnement = await abonnementCourant()
-  // Sans abonnement, il n'y a plus d'identité à présenter : la péremption s'en charge.
   if (abonnement === undefined) return false
-  if (abonnement && depuis === epoque && !(await envoyerListe(abonnement, []))) return false
+  if (abonnement === null) {
+    if (depuis === epoque) abandonnerListe()
+    return true
+  }
+  if (depuis === epoque && !(await envoyerListe(abonnement, []))) return false
   oter(CLE_RETARDS_ENVOI)
   return true
 }

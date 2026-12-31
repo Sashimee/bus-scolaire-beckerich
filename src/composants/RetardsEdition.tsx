@@ -102,7 +102,7 @@ export function RetardsEdition({ session }: { session: SessionCompte }) {
               minutes: s.minutes,
             })}
           </p>
-          <p>{t(s.voix > 1 ? 'retards.signalePlusieurs' : 'retards.signaleUn')}</p>
+          <p>{t(s.plusieurs ? 'retards.signalePlusieurs' : 'retards.signaleUn')}</p>
           <p className="champ__aide">
             {t('retardsCommune.heures', {
               jour: s.jour,

@@ -138,8 +138,10 @@ async function listerPourLaCommune(c: Context, maintenant: Date) {
   if ('refus' in r) return r.refus
   const gardes = await signalementsGardes(maintenant)
   return c.json({
-    retards: gardes.map((s) => ({
+    retards: gardes.map(({ voix, ...s }) => ({
       ...s,
+      // Comme pour le public : un nombre exact désignerait un parent dans un hameau.
+      plusieurs: voix > 1,
       // À la minute, comme pour le public : la seconde désignerait un parent.
       signale_le: aLaMinute(s.signale_le),
       mis_a_jour_le: aLaMinute(s.mis_a_jour_le),

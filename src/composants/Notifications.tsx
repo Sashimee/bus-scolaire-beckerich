@@ -14,8 +14,8 @@ import {
   changerPreferenceServeur,
   desactiverAbonnement,
   inscrire,
+  etatRetrait,
   retardsActifs,
-  retraitEnAttente,
 } from '../lib/retards-appareil'
 import { useFoyer } from '../etat'
 import { RetardsConsentement } from './RetardsConsentement'
@@ -218,7 +218,7 @@ export function Notifications() {
 
   if (etat === 'non-configure') {
     // Serveur injoignable : l'interrupteur déjà allumé doit rester de quoi éteindre.
-    if (!retardsActifs() && !retraitEnAttente()) return null
+    if (!retardsActifs() && !etatRetrait()) return null
     return (
       <section className="carte pile pile--serre">
         <h3 className="titre-carte">{t('notifications.titre')}</h3>

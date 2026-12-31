@@ -13,7 +13,7 @@ export interface SignalementCommune {
   /** AAAA-MM-JJ. */
   jour: string
   minutes: number
-  voix: number
+  plusieurs: boolean
   signale_le: string
   mis_a_jour_le: string
   /** Nombre d'avis partis vers les parents, pas de destinataires. */

@@ -9,6 +9,7 @@ import { RetardsConsentement } from './RetardsConsentement'
 import { Notifications } from './Notifications'
 import { SynchroRetards } from './SynchroRetards'
 import { useSignalements } from '../retards-lecture'
+import { desactiverAbonnement } from '../lib/retards-appareil'
 import fr from '../i18n/fr.json'
 
 vi.mock('../config', async (original) => ({
@@ -200,6 +201,52 @@ describe('retrait rejoué au retour du réseau', () => {
 
     await waitFor(() => expect(screen.queryByText(fr.retards.retraitEnAttente)).toBeNull())
     expect(listesEnvoyees().at(-1)).toEqual([])
+  })
+
+  it('reste affiché quand « Désactiver les notifications » attend aussi le réseau', async () => {
+    const abonnement = { ...ABONNEMENT, unsubscribe: async () => true }
+    navigateur(abonnement)
+    localStorage.setItem(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-2'] }),
+    )
+    fetchSimule.mockRejectedValue(new TypeError('hors ligne'))
+    plan.sansBus = true
+    rendre(
+      <>
+        <SynchroRetards />
+        <RetardsConsentement abonne={false} />
+      </>,
+    )
+
+    const sw = await navigator.serviceWorker.ready
+    await act(() => desactiverAbonnement(sw))
+    expect(screen.getByRole('status').textContent).toBe(fr.retards.desabonnementEnAttente)
+
+    navigateur(null)
+    fetchSimule.mockResolvedValue({ ok: true, json: async () => ({}) })
+    act(() => void window.dispatchEvent(new Event('online')))
+
+    await waitFor(() =>
+      expect(screen.queryByText(fr.retards.desabonnementEnAttente)).toBeNull(),
+    )
+  })
+
+  it('ne passe pas pour réussi quand le navigateur a perdu l’abonnement', async () => {
+    navigateur(null)
+    localStorage.setItem('bus-beckerich.retards-actif', 'true')
+    localStorage.setItem(
+      'bus-beckerich.retards-envoi',
+      JSON.stringify({ jour: '2027-01-04', plan: 'x', bus: ['bus-2'] }),
+    )
+    rendre(<RetardsConsentement abonne={false} />)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: fr.retards.interrupteur }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(fr.retards.retraitImpossible),
+    )
+    expect(listesEnvoyees()).toEqual([])
   })
 })
 

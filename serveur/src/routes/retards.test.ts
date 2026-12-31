@@ -528,7 +528,8 @@ describe.skipIf(!avecBase)('la commune', () => {
     const jeton = await agent(['perturbations'])
 
     const retards = await (await requete('GET', '/edition/retards', undefined, jeton)).text()
-    expect(JSON.parse(retards).retards[0]).toMatchObject({ voix: 1, jour: '2027-01-11' })
+    expect(JSON.parse(retards).retards[0]).toMatchObject({ plusieurs: false, jour: '2027-01-11' })
+    expect(retards).not.toContain('voix')
     const abonnes = await (await requete('GET', '/edition/abonnes', undefined, jeton)).text()
     expect(JSON.parse(abonnes).parBus).toEqual([
       { bus: 'bus-1', min: 5, max: 9 },

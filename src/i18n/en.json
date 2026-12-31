@@ -506,7 +506,7 @@
     "adressesTitre": "Per-day addresses only work inside the municipality",
     "adressesCorps": "For a given day you can set a departure or arrival address other than your home. The address search, however, only knows the municipality of Beckerich: for a place outside it, name the stop used directly rather than letting the site guess.",
     "donneesTitre": "Your data stays with you",
-    "donneesCorps": "The address and first names are stored on your device only: no account, no server that receives them. A visit counter, hosted on our own server (no third party), receives the page you opened and nothing else — no cookie, and none of the data you entered. A share link carries the data in its fragment, which the server never receives. If you turn on notifications, an anonymous device identifier is stored on a server for as long as the subscription lasts, and deleted when you turn them off (without a network, the next time you open the app with one). If you ask for reported delays, the list of your buses is added to it; what you report (journey, minutes, time) is visible to everyone and you cannot withdraw it. The walking map, for its part, is only loaded if you ask for it: its tiles then come from OpenStreetMap, which sees the area shown — that is, the surroundings of your home — but neither your address nor the first names are sent to it. Finally, if you connect your Google Calendar account, the app writes the child's first name, the journey label, the stop name and the times to Google; the calendar it creates carries the first name too. This only happens if you make that connection, and nothing makes it for you. The .ics file, for its part, is built on your device and is sent nowhere.",
+    "donneesCorps": "The address and first names are stored on your device only: no account, no server that receives them. A visit counter, hosted on our own server (no third party), receives the page you opened and nothing else — no cookie, and none of the data you entered. A share link carries the data in its fragment, which the server never receives. If you turn on notifications, an identifier that designates this device over time is stored on a server for as long as the subscription lasts, and deleted when you turn them off (without a network, the next time you open the app with one). If you ask for reported delays, the list of your buses is added to it; what you report (journey, minutes, time) is visible to everyone and you cannot withdraw it. The walking map, for its part, is only loaded if you ask for it: its tiles then come from OpenStreetMap, which sees the area shown — that is, the surroundings of your home — but neither your address nor the first names are sent to it. Finally, if you connect your Google Calendar account, the app writes the child's first name, the journey label, the stop name and the times to Google; the calendar it creates carries the first name too. This only happens if you make that connection, and nothing makes it for you. The .ics file, for its part, is built on your device and is sent nowhere.",
     "notificationsTitre": "Notifications",
     "notificationsCorps": "They warn of a cancellation or a delay, but nothing guarantees they arrive: phone off, Do Not Disturb, push service outage. Nor can a web app mark itself as priority. The school and the municipality remain the official channel; this app does not replace them.",
     "serveurTitre": "Notifications and delays: what the server keeps",
@@ -514,28 +514,32 @@
       "For a subscription: the delivery address supplied by your browser's notification service (it identifies this device over time), its keys, your choice of alerts, the sign-up date and the date of the last successful delivery (delay notices not counted).",
       "If you ask for delays: the list of your buses and the date it was last received. Each bus's villages are known: the list gives away where the household lives, and sometimes that there are several children, and their cycle.",
       "A report sends this device identifier, the journey and the minutes; the server notes the day and time. No stop, no position, no name.",
-      "Anyone can see a report, with its time to the minute. You cannot withdraw it, even if it is wrong; the municipality can.",
-      "The municipality sees the reports and, for each bus, the number of registered devices in steps of 5, with no exact total.",
+      "Anyone can see a report, with its time to the minute, until 45 minutes after the journey's last scheduled stop. You cannot withdraw it, even if it is wrong.",
+      "The municipality can only withdraw it during that time. If notices have gone out, a correction replaces the notification on devices that receive it; elsewhere it stays on screen.",
+      "The municipality sees the reports and, for each bus, device numbers in steps of 5. Only devices that have already received a notification count (delay notices not counted).",
+      "Any editing account sees the total number of subscriptions, how they split by choice of alerts, and the dates of the first and the latest.",
+      "The parent who runs the server has access to the whole database, device identifier and bus list included.",
       "Notices go through the delivery service of Apple, Google or another browser maker. The content is encrypted, but that service sees which device receives a message, when, and how large it is: at the time of a delay, it can infer that this device is affected."
     ],
     "dureesTitre": "For how long",
     "dureesListe": [
       "The subscription: until you turn notifications off, or the delivery service declares it gone.",
-      "The bus list: erased after 60 days without news from the app. That is shorter than the summer holidays: reopen it when school starts.",
+      "The bus list: erased after 60 days without news from the app. That is shorter than the summer holidays: reopen the app when school starts.",
       "A report: erased 14 days after the end of its time window. The link between your device and the journey reported: until midnight at most, then erased at the next clean-up.",
       "A withdrawal by the municipality is noted in a log for 90 days, with no data about parents.",
       "Your IP address: the server sees it on every connection, including subscribing and reporting. The app stores it with neither. To limit report abuse, it keeps a fingerprint of it, different every day, counted over one hour and then erased.",
-      "The technical logs of the server, of Traefik and of the PostgreSQL database: how long they are kept has not been checked.",
+      "Technical logs (server, Traefik, PostgreSQL) may contain your IP address, the time and the request. The server's may also contain your device's fingerprint after a failed delivery (delay notices excluded). How long they are kept has not been checked.",
       "Backups: as far as we know, no daily backup of the database is running today. If copies exist, how long they are kept has not been checked."
     ],
     "effacementTitre": "Erasing",
     "effacementListe": [
       "The server has neither your name nor your address: it cannot find you on request. Erasing is done from the device, with “Turn off notifications” or “Erase all my data”. Reports already made stay until they expire.",
+      "Turning the delays switch off removes only the bus list: the subscription stays.",
       "Without a network at that moment, the request is sent again the next time you open the app. If it is never reopened, the bus list can stay for 60 days, and the subscription until a delivery finds it gone.",
       "If the browser lost the subscription on its own, the app can no longer ask for the removal: the same periods apply."
     ],
     "responsableTitre": "Who is responsible for this data",
-    "responsableCorps": "A parent, privately, with no link to the municipality or the school. For any question about your data:"
+    "responsableCorps": "A parent, privately, with no link to the municipality or the school. They run the server and have access to the whole database. For any question about your data:"
   },
   "independance": {
     "titre": "Independent site",
@@ -653,7 +657,7 @@
     "nonSupportees": "This browser does not support notifications.",
     "nonConfigurees": "Notifications are not set up on this site yet.",
     "iosNote": "On iPhone and iPad, notifications only work once the app has been added to the Home Screen.",
-    "confidentialite": "Turning notifications on stores an anonymous device identifier on a server for as long as the subscription lasts. It is deleted when you unsubscribe; without a network, the next time you open the app with one. Everything else leaves your phone only if you ask for it: the list of your buses and your delay reports, the walking map, which loads only at your tap, and writing to Google Calendar, if you connect your account there. The “Limits of this site” page says what the server keeps and for how long.",
+    "confidentialite": "Turning notifications on stores on a server an identifier that designates this device over time for as long as the subscription lasts. It is deleted when you unsubscribe; without a network, the next time you open the app with one. Everything else leaves your phone only if you ask for it: the list of your buses and your delay reports, the walking map, which loads only at your tap, and writing to Google Calendar, if you connect your account there. The “Limits of this site” page says what the server keeps and for how long.",
     "erreur": "Subscription failed. Please try again later.",
     "recevoir": "What I want to receive",
     "preference": {
@@ -1119,7 +1123,7 @@
   "retards": {
     "interrupteur": "Tell me about delays reported by other parents",
     "dabord": "Turn on the notifications above first.",
-    "cePart": "What goes to the server: the list of buses ticked below, with the anonymous identifier of your notifications.",
+    "cePart": "What goes to the server: the list of buses ticked below, with the identifier of your notifications, which designates this device over time.",
     "laisseDeviner": "What the list gives away: the area where the household lives (each bus's villages are shown beside it). The number of buses can also give away that there are several children, and their cycle.",
     "neParPas": "What is not sent: the stop, the address, first names, days.",
     "deuxSens": "A ticked bus also brings delays on the outbound or return journey your child does not take.",
@@ -1154,7 +1158,9 @@
     "sansAbonnement": "Turn notifications on again in settings to report.",
     "miseAJour": "The list is then updated and sent again on its own if your household or the bus timetable changes. Turning the switch off removes it.",
     "envoiSansAbonnement": "The list was not sent: this device no longer has a notification subscription. Turn notifications on again, then retry.",
-    "public": "Anyone can see your report: the journey, the minutes and the time, without your name. You will not be able to withdraw it."
+    "public": "Anyone can see your report: the journey, the minutes and the time, without your name. You will not be able to withdraw it.",
+    "desabonnementEnAttente": "The removal of your subscription is not confirmed: the server may still keep it, with your bus list if you had sent it. It will be tried again the next time you open the app with a network.",
+    "retraitImpossible": "A bus list may have stayed on the server: this browser has lost the subscription that allowed its removal to be requested. It is erased there after 60 days without news at the latest."
   },
   "retardsCommune": {
     "titre": "Reported delays",

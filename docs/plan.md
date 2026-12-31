@@ -4050,6 +4050,19 @@ Non vérifié :
 4. L'onglet n'a jamais parlé à un vrai serveur : réponses simulées d'après les routes.
 5. Un signalement retiré n'est pas revérifié côté parent : la correction envoyée reste
    celle de T21.
+6. **Les tranches de 5 peuvent être déjouées** par un titulaire de `perturbations` qui
+   ajoute ses propres abonnements et observe le changement de tranche.
+7. **Sauvegardes** : une fois `bus-sauvegarde` en service, écrire « 14 jours au plus » sur
+   la page, après l'avoir vérifié.
+8. **Journaux Traefik, PostgreSQL et Docker** : contenu et durée à constater avant T25.
+9. La réponse de `/edition/abonnes`, ouverte à tout compte, contient les **dates précises**
+   du premier et du dernier abonnement.
+10. La mention « liste peut-être restée » (abonnement perdu) n'est pas gardée après
+    « Tout effacer », qui efface aussi ce repère local.
+
+*(portes de T23, decided-by-agent, Alex may revise)* `GET /edition/retards` rend
+`plusieurs` et non plus le nombre de voix : le public n'en reçoit rien, la commune n'en a
+pas besoin.
 
 ### Règle de mise en production pour toute cette série
 

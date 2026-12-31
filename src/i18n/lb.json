@@ -506,7 +506,7 @@
     "adressesTitre": "Adresse pro Dag funktionéieren nëmmen an der Gemeng",
     "adressesCorps": "Dir kënnt fir e bestëmmten Dag eng aner Ufanks- oder Ukunftsadress wéi Äre Wunnsëtz uginn. D'Adressiche kennt awer nëmmen d'Gemeng Biekerech: fir e Plaz baussent der Gemeng gitt direkt den Arrêt un, deen Dir benotzt, amplaz d'Säit roden ze loossen.",
     "donneesTitre": "Är Donnéeë bleiwen bei Iech",
-    "donneesCorps": "Adress a Virnimm ginn nëmmen op Ärem Apparat gespäichert: kee Konto, kee Server, deen se kritt. E Besucherzieler op eisem eegene Server (kee Drëttdéngscht) kritt déi opgeruff Säit an soss näischt — kee Cookie a keng vun de Donnéeën, déi Dir aginn hutt. E Deele-Link dréit d'Donnéeën a sengem Fragment, dat de Server ni kritt. Wann Dir d'Notifikatiounen aschalt, gëtt eng anonym Apparat-Kennung fir d'Dauer vum Abonnement op engem Server gespäichert a beim Ausschalte geläscht (ouni Netz beim nächsten Opmaache mat Netz). Wann Dir déi gemellt Verspéidungen ufrot, gëtt d'Lëscht vun Äre Bussen dobäigesat; wat Dir mellt (Faart, Minutten, Auerzäit), ass fir jidderee siichtbar a kann net vun Iech zeréckgezu ginn. D'Weekaart gëtt nëmme gelueden, wann Dir se ufrot: hir Kachele kommen dann vun OpenStreetMap, dat de gewisene Beräich gesäit — also d'Ëmgéigend vun Ärer Wunneng — mee weder Är Adress nach d'Virnimm gi him geschéckt. A wann Dir Äre Google-Agenda-Konto verbënnt, schreift d'Applikatioun de Virnumm vum Kand, d'Bezeechnung vun der Faart, den Numm vun der Haltestell an d'Zäiten bei Google; de Kalenner, deen se uleet, dréit och de Virnumm. Dat geschitt nëmme wann Dir dës Verbindung maacht, a näischt mécht se un Ärer Plaz. D'.ics-Datei gëtt hirersäits op Ärem Apparat erstallt a gëtt néierens higeschéckt.",
+    "donneesCorps": "Adress a Virnimm ginn nëmmen op Ärem Apparat gespäichert: kee Konto, kee Server, deen se kritt. E Besucherzieler op eisem eegene Server (kee Drëttdéngscht) kritt déi opgeruff Säit an soss näischt — kee Cookie a keng vun de Donnéeën, déi Dir aginn hutt. E Deele-Link dréit d'Donnéeën a sengem Fragment, dat de Server ni kritt. Wann Dir d'Notifikatiounen aschalt, gëtt eng Kennung, déi dësen Apparat dauerhaft bezeechent, fir d'Dauer vum Abonnement op engem Server gespäichert a beim Ausschalte geläscht (ouni Netz beim nächsten Opmaache mat Netz). Wann Dir déi gemellt Verspéidungen ufrot, gëtt d'Lëscht vun Äre Bussen dobäigesat; wat Dir mellt (Faart, Minutten, Auerzäit), ass fir jidderee siichtbar a kann net vun Iech zeréckgezu ginn. D'Weekaart gëtt nëmme gelueden, wann Dir se ufrot: hir Kachele kommen dann vun OpenStreetMap, dat de gewisene Beräich gesäit — also d'Ëmgéigend vun Ärer Wunneng — mee weder Är Adress nach d'Virnimm gi him geschéckt. A wann Dir Äre Google-Agenda-Konto verbënnt, schreift d'Applikatioun de Virnumm vum Kand, d'Bezeechnung vun der Faart, den Numm vun der Haltestell an d'Zäiten bei Google; de Kalenner, deen se uleet, dréit och de Virnumm. Dat geschitt nëmme wann Dir dës Verbindung maacht, a näischt mécht se un Ärer Plaz. D'.ics-Datei gëtt hirersäits op Ärem Apparat erstallt a gëtt néierens higeschéckt.",
     "notificationsTitre": "Notifikatiounen",
     "notificationsCorps": "Si mellen eng Annulatioun oder e Retard, mä näischt garantéiert, datt se ukommen: Telefon aus, Net stéieren, Panne beim Push-Déngscht. Eng Web-Applikatioun kann sech och net selwer als prioritär deklaréieren. D'Schoul an d'Gemeng bleiwen den offiziellen Informatiounswee; dës Applikatioun ersetzt se net.",
     "serveurTitre": "Notifikatiounen a Verspéidungen: wat de Server späichert",
@@ -514,28 +514,32 @@
       "Fir en Abonnement: d'Adress fir d'Schécken, déi den Notifikatiounsdéngscht vun Ärem Browser gëtt (si kennzeechent dësen Apparat dauerhaft), hir Schlësselen, Är Wiel vun de Meldungen, den Datum vun der Umeldung an deen vun der leschter erfollegräicher Schécke (ouni Verspéidungsmeldungen).",
       "Wann Dir d'Verspéidungen ufrot: d'Lëscht vun Äre Bussen an den Datum, wou se fir d'lescht ukomm ass. D'Dierfer vun all Bus si bekannt: d'Lëscht léisst roden, wou de Stot wunnt, an heiansdo datt et méi Kanner sinn, an hiren Zyklus.",
       "Eng Meldung schéckt dës Apparatkennung, d'Faart an d'Minutten; de Server notéiert den Dag an d'Auerzäit. Keen Arrêt, keng Positioun, keen Numm.",
-      "Eng Meldung ka vu jidderengem gesi ginn, mat der Auerzäit op d'Minutt. Dir kënnt se net zeréckzéien, och wann se falsch ass; d'Gemeng kann et.",
-      "D'Gemeng gesäit d'Meldungen a pro Bus d'Zuel vun den ugemellten Apparater a Schrëtt vu 5, ouni genau Zomm.",
+      "Eng Meldung ka vu jidderengem gesi ginn, mat der Auerzäit op d'Minutt, bis 45 Minutten nom leschte geplangten Arrêt vun der Faart. Dir kënnt se net zeréckzéien, och wann se falsch ass.",
+      "D'Gemeng kann se nëmmen an dëser Zäit zeréckzéien. Si Notifikatioune fortgaang, ersetzt eng Korrektur se op den Apparater, déi se kréien; soss bleift se ugewisen.",
+      "D'Gemeng gesäit d'Meldungen a pro Bus Zuele vun Apparater a Schrëtt vu 5. Et zielen nëmmen déi, déi schonn eng Notifikatioun kritt hunn (ouni Verspéidungsmeldungen).",
+      "All Konto fir d'Beaarbechten gesäit d'Gesamtzuel vun den Abonnementen, hir Verdeelung no de gewielte Meldungen an den Datum vum éischten a vum leschten.",
+      "Den Elterendeel, deen de Server bedreift, huet Zougang zu der ganzer Datebank, mat der Apparatkennung an der Lëscht vun de Bussen.",
       "D'Meldunge lafen iwwer den Déngscht vun Apple, Google oder engem anere Browserhiersteller. Den Inhalt ass verschlësselt, mee dësen Déngscht gesäit, wéi en Apparat wéini eng Noriicht kritt a wéi grouss se ass: bei enger Verspéidung kann en doraus schléissen, datt dësen Apparat betraff ass."
     ],
     "dureesTitre": "Wéi laang",
     "dureesListe": [
       "Den Abonnement: bis Dir d'Notifikatiounen ausschalt oder den Déngscht seet, datt et en net méi gëtt.",
-      "D'Lëscht vun de Bussen: no 60 Deeg ouni Liewenszeeche vun der App geläscht. Dat ass méi kuerz wéi d'Summervakanz: maacht d'App beim Schoulufank op.",
+      "D'Lëscht vun de Bussen: no 60 Deeg ouni Liewenszeeche vun der App geläscht. Dat ass méi kuerz wéi d'Summervakanz: maacht d'Applikatioun beim Schoulufank op.",
       "Eng Meldung: 14 Deeg nom Enn vun hirer Zäitfënster geläscht. D'Verbindung tëscht Ärem Apparat an der gemellter Faart: héchstens bis Hallefnuecht, dann beim nächste Botz geläscht.",
       "En Zeréckzéien duerch d'Gemeng gëtt 90 Deeg an engem Journal notéiert, ouni Donnéeën iwwer d'Elteren.",
       "Är IP-Adress: de Server gesäit se bei all Verbindung, och beim Abonnéieren a beim Mellen. D'Applikatioun späichert se weder beim engen nach beim aneren. Géint Mëssbrauch beim Melle behält se en Ofdrock dovun, all Dag en aneren, eng Stonn gezielt an dann geläscht.",
-      "Déi technesch Journaler vum Server, vun Traefik an der Datebank PostgreSQL: wéi laang se behale ginn, gouf net iwwerpréift.",
+      "Déi technesch Journaler (Server, Traefik, PostgreSQL) kënnen Är IP-Adress, d'Auerzäit an d'Ufro enthalen. Déi vum Server kënnen nom enger Schécke, déi net geklappt huet (ouni Verspéidungsmeldungen), och den Ofdrock vun Ärem Apparat enthalen. Wéi laang se behale ginn, gouf net iwwerpréift.",
       "Backupen: souwäit mir wëssen, leeft de Moment kee Backup vun der Datebank all Dag. Wann et Kopië gëtt, gouf net iwwerpréift, wéi laang se behale ginn."
     ],
     "effacementTitre": "Läschen",
     "effacementListe": [
       "De Server huet weder Ären Numm nach Är Adress: hie kann Iech net op Ufro fannen. Geläscht gëtt vum Apparat aus, mat „Notifikatiounen ausschalten“ oder „All meng Donnéeë läschen“. Scho gemaachte Meldunge bleiwe bis zu hirem Enn.",
+      "Wann Dir de Schalter fir d'Verspéidungen ausschalt, gëtt nëmmen d'Lëscht vun de Bussen ewechgeholl: den Abonnement bleift.",
       "Ouni Netz gëtt d'Ufro beim nächsten Opmaache vun der App nach eng Kéier geschéckt. Gëtt se ni méi opgemaach, kann d'Lëscht 60 Deeg bleiwen an den Abonnement, bis eng Schécke feststellt, datt et en net méi gëtt.",
       "Huet de Browser den Abonnement vum selwe verluer, kann d'App d'Ewechhuelen net méi ufroen: déiselwecht Frëschte gëllen."
     ],
     "responsableTitre": "Wien fir dës Donnéeë verantwortlech ass",
-    "responsableCorps": "En Elterendeel, privat, ouni Verbindung mat der Gemeng oder der Schoul. Fir Froen iwwer Är Donnéeën:"
+    "responsableCorps": "En Elterendeel, privat, ouni Verbindung mat der Gemeng oder der Schoul. E bedreift de Server an huet Zougang zu der ganzer Datebank. Fir Froen iwwer Är Donnéeën:"
   },
   "independance": {
     "titre": "Onofhängeg Säit",
@@ -653,7 +657,7 @@
     "nonSupportees": "Dëse Browser ënnerstëtzt keng Notifikatiounen.",
     "nonConfigurees": "D'Notifikatioune sinn op dëser Säit nach net ariicht.",
     "iosNote": "Um iPhone an iPad funktionéieren d'Notifikatioune nëmmen, wann d'App op den Home-Bildschierm gesat gouf.",
-    "confidentialite": "D'Aschalte späichert eng anonym Apparatkennung op engem Server, sou laang wéi den Abonnement dauert. Si gëtt beim Ofmelle geläscht; ouni Netz beim nächsten Opmaache vun der App mat Netz. Alles anert verléisst Äert Telefon nëmme wann Dir et ufrot: d'Lëscht vun Äre Bussen an Är Verspéidungsmeldungen, d'Weekaart, déi sech eréischt op Äre Grëff lued, an d'Schreiwen an de Google Agenda, wann Dir Äre Konto do verbënnt. D'Säit „Grenze vun der Säit“ seet, wat de Server späichert a wéi laang.",
+    "confidentialite": "D'Aschalte späichert op engem Server eng Kennung, déi dësen Apparat dauerhaft bezeechent, sou laang wéi den Abonnement dauert. Si gëtt beim Ofmelle geläscht; ouni Netz beim nächsten Opmaache vun der App mat Netz. Alles anert verléisst Äert Telefon nëmme wann Dir et ufrot: d'Lëscht vun Äre Bussen an Är Verspéidungsmeldungen, d'Weekaart, déi sech eréischt op Äre Grëff lued, an d'Schreiwen an de Google Agenda, wann Dir Äre Konto do verbënnt. D'Säit „Grenze vun der Säit“ seet, wat de Server späichert a wéi laang.",
     "erreur": "Den Abonnement huet net geklappt. Probéiert w.e.g. méi spéit nach eng Kéier.",
     "recevoir": "Wat ech kréie wëll",
     "preference": {
@@ -1119,7 +1123,7 @@
   "retards": {
     "interrupteur": "Mir Bescheed soen, wann aner Eltere Verspéidunge mellen",
     "dabord": "Schalt fir d'éischt d'Notifikatiounen hei uewen an.",
-    "cePart": "Wat un de Server geet: d'Lëscht vun de Bussen, déi hei ënnen ugekräizt sinn, mat der anonymer Kennung vun Äre Notifikatiounen.",
+    "cePart": "Wat un de Server geet: d'Lëscht vun de Bussen, déi hei ënnen ugekräizt sinn, mat der Kennung vun Äre Notifikatiounen, déi dësen Apparat dauerhaft bezeechent.",
     "laisseDeviner": "Wat d'Lëscht verrode kann: d'Géigend, wou de Stot wunnt (d'Dierfer vun all Bus stinn derniewent). D'Zuel vun de Bussen kann och verroden, datt et méi Kanner sinn, an hiren Zyklus.",
     "neParPas": "Wat net fortgeet: Arrêt, Adress, Virnimm, Deeg.",
     "deuxSens": "En ugekräizte Bus bréngt och d'Verspéidunge vun der Hin- oder Réckfahrt, déi Äert Kand net hëlt.",
@@ -1154,7 +1158,9 @@
     "sansAbonnement": "Schalt d'Notifikatiounen an den Astellungen nei an, fir ze mellen.",
     "miseAJour": "Duerno gëtt d'Lëscht vum selwen ugepasst an nei geschéckt, wann sech Äre Stot oder de Busplang ännert. Wann Dir de Schalter ausschalt, gëtt se ewechgeholl.",
     "envoiSansAbonnement": "D'Lëscht ass net fortgaang: dësen Apparat huet keen Abonnement fir Notifikatioune méi. Schalt d'Notifikatiounen nei an, a probéiert nach eng Kéier.",
-    "public": "Är Meldung ka vu jidderengem gesi ginn: d'Faart, d'Minutten an d'Auerzäit, ouni Ären Numm. Dir kënnt se net zeréckzéien."
+    "public": "Är Meldung ka vu jidderengem gesi ginn: d'Faart, d'Minutten an d'Auerzäit, ouni Ären Numm. Dir kënnt se net zeréckzéien.",
+    "desabonnementEnAttente": "D'Ewechhuele vun Ärem Abonnement ass net bestätegt: de Server huet en vläicht nach, mat der Lëscht vun Äre Bussen, wann Dir se geschéckt hutt. Nei Versuch beim nächsten Opmaache mat Netz.",
+    "retraitImpossible": "Eng Lëscht vu Bussen ass vläicht um Server bliwwen: dëse Browser huet den Abonnement verluer, mat deem d'Ewechhuele konnt ugefrot ginn. Si gëtt do spéitstens no 60 Deeg ouni Liewenszeeche geläscht."
   },
   "retardsCommune": {
     "titre": "Gemellt Verspéidungen",

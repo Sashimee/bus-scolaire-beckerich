@@ -17,7 +17,7 @@ const signalement = {
   service: 'service-inconnu',
   jour: '2027-01-04',
   minutes: 10,
-  voix: 1,
+  plusieurs: false,
   signale_le: '2027-01-04T06:40:00.000Z',
   mis_a_jour_le: '2027-01-04T06:42:00.000Z',
   notifications: 1,
@@ -58,7 +58,13 @@ describe('RetardsEdition', () => {
       reponse({
         retards: [
           signalement,
-          { ...signalement, jour: '2027-01-03', statut: 'annule', annule_par: 'Agent' },
+          {
+            ...signalement,
+            jour: '2027-01-03',
+            plusieurs: true,
+            statut: 'annule',
+            annule_par: 'Agent',
+          },
         ],
       }),
     )
@@ -67,6 +73,8 @@ describe('RetardsEdition', () => {
     expect(await screen.findByText(textes.statut.actif)).toBeTruthy()
     expect(screen.getByText(textes.statut.annule)).toBeTruthy()
     expect(screen.getByText('Retiré par Agent')).toBeTruthy()
+    expect(screen.getByText(fr.retards.signaleUn)).toBeTruthy()
+    expect(screen.getByText(fr.retards.signalePlusieurs)).toBeTruthy()
     expect(screen.getByText('2027-01-04 : signalé à 07:40, mis à jour à 07:42')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: fr.commune.retirer })).toHaveLength(1)
   })
