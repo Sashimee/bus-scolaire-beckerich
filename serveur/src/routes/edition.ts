@@ -23,6 +23,7 @@ import { validerPlan } from '../../../src/lib/validation.ts'
 import { appliquerModifications, relireSurcouche } from '../../../src/lib/traductions.ts'
 import { corpsJson } from '../http.ts'
 import { exigerCapacite, exigerSession } from './comptes.ts'
+import { VERSION_PLAN_EMBARQUE } from './publiques.ts'
 import {
   ecrireDocument,
   enregistrerCorrection,
@@ -177,10 +178,12 @@ async function publierHoraires(c: Context) {
   const r = await exigerCapacite(c, 'horaires')
   if ('refus' in r) return r.refus
 
-  const charge = await corpsJson<{ plan?: unknown; resume?: string; remplacerPlanDu?: unknown }>(
-    c,
-    TAILLE_PLAN_MAX,
-  )
+  const charge = await corpsJson<{
+    plan?: unknown
+    resume?: string
+    remplacerPlanDu?: unknown
+    versionBase?: unknown
+  }>(c, TAILLE_PLAN_MAX)
   const problemes = validerPlan(charge?.plan as never)
   const erreurs = problemes.filter((x) => x.gravite === 'erreur')
   if (erreurs.length) {
@@ -198,18 +201,55 @@ async function publierHoraires(c: Context) {
   if (confirme !== undefined && typeof confirme !== 'string') {
     return c.json({ erreur: 'charge-invalide', motifs: ['remplacerPlanDu'] }, 400)
   }
+  // Aucune version du tout : un onglet resté sur l'ancien éditeur. Il ne sait dire la vraie
+  // cause qu'en affichant tels quels les motifs d'un « plan-invalide » ; le 409 ordinaire
+  // lui ferait annoncer une publication que personne n'a faite.
+  if (charge.versionBase === undefined) {
+    return c.json(
+      {
+        erreur: 'plan-invalide',
+        problemes: [
+          {
+            gravite: 'erreur',
+            ou: 'Page',
+            message:
+              'Cette page date d’avant une mise à jour de l’application : rien n’a été ' +
+              'publié. Notez vos modifications, puis rechargez la page.',
+          },
+        ],
+      },
+      409,
+    )
+  }
   const nouveauDu = (charge.plan as { valideDu: string }).valideDu
-  const refus = await base().begin(async (tx) => {
+  // Un plan part entier : publier depuis une version dépassée annulerait sans le dire les
+  // heures qu'un autre agent vient de corriger.
+  const issue = await base().begin(async (tx) => {
     const sousTx = tx as unknown as Sql
     await tx`select pg_advisory_xact_lock(hashtext('document:horaires'))`
-    const publie = (await lireDocument('horaires', sousTx))?.contenu as { valideDu?: string } | undefined
+    const doc = await lireDocument('horaires', sousTx)
+    if (charge.versionBase !== (doc?.version ?? VERSION_PLAN_EMBARQUE)) return { perime: true as const }
+    const publie = doc?.contenu as { valideDu?: string } | undefined
     if (publie?.valideDu && publie.valideDu !== nouveauDu && confirme !== publie.valideDu) {
-      return publie.valideDu
+      return { publieDepuis: publie.valideDu }
     }
-    await ecrireDocument('horaires', charge.plan, new Date().toISOString(), sousTx)
-    return null
+    const version = new Date().toISOString()
+    await ecrireDocument('horaires', charge.plan, version, sousTx)
+    return { version }
   })
-  if (refus) {
+  if ('perime' in issue) {
+    return c.json(
+      {
+        erreur: 'horaires-modifies',
+        quoiFaire:
+          'Les horaires publiés ont changé depuis leur chargement. Relisez /horaires, reportez ' +
+          'vos modifications, puis renvoyez avec sa « version » dans « versionBase ».',
+      },
+      409,
+    )
+  }
+  if ('publieDepuis' in issue) {
+    const refus = issue.publieDepuis
     return c.json(
       {
         erreur: 'plan-different-publie',
@@ -226,6 +266,7 @@ async function publierHoraires(c: Context) {
   await journaliser(r.compte, 'horaires', charge?.resume ?? '')
   return c.json({
     ok: true,
+    version: issue.version,
     avertissements: problemes.filter((x) => x.gravite === 'avertissement'),
   })
 }

@@ -4230,3 +4230,15 @@ Ce qui n'a pas pu être vérifié, ou reste à faire :
 - **L'écran n'a été vu ni dans un navigateur ni sous Safari** : seuls les tests de rendu
   (jsdom) couvrent l'avis aux familles et les heures hors limites.
 - **Rien n'a été vu dans un navigateur** : banc en T14.
+
+## Publications concurrentes des horaires (#65)
+
+`versionBase` est comparée sous verrou à la version publiée ; l'éditeur conserve la saisie
+et la reporte après relecture. Réserves :
+
+- **La mise en page n'a pas été vue** : aucun navigateur ouvert sur les nouveaux encarts,
+  la ligne de période ni le formulaire figé (le focus peut se perdre à la publication).
+- **Les textes lb, de et pt sont à relire** par un locuteur.
+- **Bascule** : un client neuf devant un serveur ancien n'a aucune protection, ce serveur
+  ignorant `versionBase`. Déployer le serveur d'abord. Dans l'autre sens, un onglet resté
+  sur l'ancien éditeur ne peut plus publier avant d'être rechargé.

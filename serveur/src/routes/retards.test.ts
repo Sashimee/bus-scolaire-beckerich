@@ -549,7 +549,7 @@ describe.skipIf(!avecBase)('la commune', () => {
       lignes: planCampus.lignes.map(({ bus: _, ...ligne }) => ligne),
     }
     const jeton = await agent(['horaires'])
-    const rep = await requete('POST', '/edition/horaires', { plan: sansBus }, jeton)
+    const rep = await requete('POST', '/edition/horaires', { plan: sansBus, versionBase: 'embarque' }, jeton)
     expect(rep.status).toBe(200)
   })
 })

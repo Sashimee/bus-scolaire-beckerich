@@ -15,6 +15,10 @@ import { URL_API } from '../config'
 import { oublierSession, type SessionCompte } from './comptes'
 import type { Modifications, Surcouche } from './traductions'
 import type { Perturbation } from './urgences'
+import { validerPlan } from './validation'
+import type { Plan } from './types'
+import { planAu } from './donnees'
+import { isoDate } from './calendrier'
 
 export interface EntreeJournal {
   quand: string
@@ -40,6 +44,10 @@ export type MotifEdition =
   | 'conflit'
   /** Le plan publié couvre une autre période : le remplacer exige une confirmation explicite. */
   | 'plan-different-publie'
+  /** Quelqu'un a publié depuis que l'éditeur a chargé les horaires. */
+  | 'horaires-modifies'
+  /** Le plan en ligne ne passe pas la validation : l'éditeur ne peut pas l'ouvrir. */
+  | 'plan-publie-invalide'
   | 'reseau'
   | 'inconnu'
 
@@ -85,11 +93,14 @@ export class ErreurEdition extends Error {
 export async function appeler<T>(
   chemin: string,
   session: SessionCompte,
-  options: { methode?: string; corps?: unknown } = {},
+  options: { methode?: string; corps?: unknown; delai?: number } = {},
 ): Promise<T> {
   let reponse: Response
+  const abandon = new AbortController()
+  const minuteur = options.delai ? setTimeout(() => abandon.abort(), options.delai) : undefined
   try {
     reponse = await fetch(`${URL_API}${chemin}`, {
+      signal: abandon.signal,
       method: options.methode ?? 'GET',
       headers: {
         ...(options.corps ? { 'Content-Type': 'application/json' } : {}),
@@ -99,6 +110,8 @@ export async function appeler<T>(
     })
   } catch {
     throw new ErreurEdition('reseau')
+  } finally {
+    clearTimeout(minuteur)
   }
 
   const donnees = (await reponse.json().catch(() => ({}))) as Record<string, unknown>
@@ -126,6 +139,7 @@ export async function appeler<T>(
       recu: String(donnees.recu ?? ''),
     } satisfies PlanAutrePeriode)
   }
+  if (motif === 'horaires-modifies') throw new ErreurEdition('horaires-modifies')
   if (reponse.status === 409) throw new ErreurEdition('conflit')
   throw new ErreurEdition('inconnu', motif)
 }
@@ -146,18 +160,71 @@ export async function retirerPerturbation(session: SessionCompte, id: string): P
   })
 }
 
+/** Ce que l'éditeur d'horaires prend pour base : la version lue et, s'il y en a un, le plan publié. */
+export interface HorairesPublies {
+  version: string
+  plan: Plan | null
+}
+
+/** Au-delà, un serveur muet est tenu pour injoignable plutôt que de figer l'éditeur. */
+export const DELAI_HORAIRES_MS = 15_000
+
+function planLisible(plan: unknown): boolean {
+  try {
+    return !validerPlan(plan as never).some((p) => p.gravite === 'erreur')
+  } catch {
+    // Assez mal formé pour faire lever la validation : illisible, l'appelant tranche.
+    return false
+  }
+}
+
+/**
+ * Relit les horaires publiés, sans le repli silencieux du démarrage : éditer un autre
+ * plan que celui en ligne reviendrait à effacer les corrections des autres.
+ */
+export async function lireHorairesPublies(): Promise<HorairesPublies> {
+  const abandon = new AbortController()
+  const minuteur = setTimeout(() => abandon.abort(), DELAI_HORAIRES_MS)
+  let reponse: Response
+  let recu: { version?: unknown; plan?: unknown } | null
+  try {
+    reponse = await fetch(`${URL_API}/horaires`, { cache: 'no-store', signal: abandon.signal })
+    recu = await reponse.json().catch(() => null)
+  } catch {
+    throw new ErreurEdition('reseau')
+  } finally {
+    clearTimeout(minuteur)
+  }
+  if (!reponse.ok || typeof recu?.version !== 'string') throw new ErreurEdition('inconnu')
+  if (recu.version === 'embarque') return { version: recu.version, plan: null }
+  if (!planLisible(recu.plan)) {
+    // Un plan illisible qu'un autre a remplacé depuis ne doit pas empêcher de corriger
+    // celui en vigueur. Le serveur demandera confirmation avant de l'écraser.
+    const du = (recu.plan as { valideDu?: unknown } | null | undefined)?.valideDu
+    if (typeof du === 'string' && du < planAu(isoDate(new Date())).valideDu) {
+      return { version: recu.version, plan: null }
+    }
+    throw new ErreurEdition('plan-publie-invalide')
+  }
+  return { version: recu.version, plan: recu.plan as Plan }
+}
+
+/** Renvoie la version publiée, base de la publication suivante. */
 export async function publierPlan(
   session: SessionCompte,
   plan: unknown,
   resume: string,
+  versionBase: string,
   remplacerPlanDu?: string,
-): Promise<void> {
-  await appeler('/edition/horaires', session, {
+): Promise<string> {
+  const { version } = await appeler<{ version: string }>('/edition/horaires', session, {
     methode: 'POST',
+    delai: DELAI_HORAIRES_MS,
     // La date confirmée ne part que sur confirmation, et c'est celle que l'agent a LUE :
     // si le plan publié a changé entre-temps, le serveur refuse de nouveau.
-    corps: remplacerPlanDu ? { plan, resume, remplacerPlanDu } : { plan, resume },
+    corps: { plan, resume, versionBase, ...(remplacerPlanDu ? { remplacerPlanDu } : {}) },
   })
+  return version
 }
 
 /**
