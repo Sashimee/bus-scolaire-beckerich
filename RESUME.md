@@ -108,7 +108,10 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   gardien-donnees-familles PASS (fd4d53c), rejeu automatique ajouté après non relu par elle.
   #136 : auditeur-serveur PASS (c45d9f4), durcissement ajouté après non relu par lui ;
   serveur 300/300. Ni l'une ni l'autre vue dans un navigateur. #121 close.
-- **Next** : #137, banc navigateur de `/edition` et du message de #135, Schoulbus #62 (boucle
+- **#137 corrigée** (branche `fix/137-corps-illisible`, PR vers `dev`) : corps trop gros 413,
+  illisible 400 ; un corps refusé n'efface plus les crédits ; `%` dans un courriel.
+  Côté client, ces refus restent « La publication a échoué. Réessayez ».
+- **Next** : banc navigateur de `/edition` et du message de #135, Schoulbus #62 (boucle
   en pause, attend Alex), #63 (T26, à publier avec T25), #69 point 2 (avec R82). T25 (#36) attend Alex, T30 (#37) attend T25.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
@@ -116,7 +119,7 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
 ## State
 
 - `main` = 211abcc, `dev` = 92be974 (#135) puis #136. Retour arrière : images `sha-672ca25`.
-  Issues ouvertes : #23, #36, #37, #69, #102, #114, #123, #124, #137.
+  Issues ouvertes : #23, #36, #37, #69, #102, #114, #123, #124.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
