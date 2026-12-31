@@ -122,7 +122,7 @@ async function publierCorrection(c: Context) {
 async function retirerCorrection(c: Context) {
   const r = await exigerPublication(c, 'arrets')
   if ('refus' in r) return r.refus
-  const arret = texteSur(decodeURIComponent(c.req.param('arret') ?? ''), 64)
+  const arret = texteSur(c.req.param('arret'), 64)
   if (!arret) return c.json({ erreur: 'arret-invalide' }, 400)
   await enTransaction(async (tx) => {
     await supprimerCorrection(arret, tx)
@@ -168,7 +168,7 @@ async function publierPerturbation(c: Context, horloge: () => Date) {
 async function retirerPerturbation(c: Context) {
   const r = await exigerPublication(c, 'perturbations')
   if ('refus' in r) return r.refus
-  const id = decodeURIComponent(c.req.param('id') ?? '')
+  const id = c.req.param('id') ?? ''
   if (!texteSur(id, 64)) return c.json({ erreur: 'id-invalide' }, 400)
   // Un retrait ne notifie personne : réveiller tout le monde pour dire qu'une alerte
   // n'a plus lieu d'être serait du bruit.

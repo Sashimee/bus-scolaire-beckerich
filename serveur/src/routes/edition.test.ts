@@ -263,3 +263,26 @@ describe.skipIf(!avecBase)('résumé d’une publication d’horaires', () => {
     expect(await db`select 1 from document`).toHaveLength(0)
   })
 })
+
+describe.skipIf(!avecBase)('retrait d’un identifiant contenant « % »', () => {
+  it.each([
+    ['perturbations', 'perturbation'],
+    ['corrections', 'correction_arret'],
+  ])('%s : retiré, sans erreur', async (chemin, table) => {
+    const { enregistrerCorrection, enregistrerPerturbation } = await import(
+      '../stockage/publications.ts'
+    )
+    await enregistrerPerturbation('100%sur', { id: '100%sur' })
+    await enregistrerCorrection('100%sur', { arret: '100%sur' })
+
+    const rep = await requete(
+      'DELETE',
+      `/edition/${chemin}/${encodeURIComponent('100%sur')}`,
+      undefined,
+      await agent(),
+    )
+
+    expect(rep.status).toBe(200)
+    expect(await db`select 1 from ${db(table)}`).toHaveLength(0)
+  })
+})

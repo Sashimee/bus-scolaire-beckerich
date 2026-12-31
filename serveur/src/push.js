@@ -64,6 +64,16 @@ function concatener(morceaux) {
  * sans conversion, pour qu'il n'y ait plus deux formats à tenir accordés.
  */
 export async function importerClesVapid(jwkBrut) {
+  // Le message de `JSON.parse` cite le début de la valeur, qui est un secret : aucune
+  // erreur d'ici ne le laisse sortir.
+  try {
+    return await lireClesVapid(jwkBrut)
+  } catch {
+    throw new Error('VAPID_JWK illisible : JSON ou clé invalide, à regénérer (voir ADMIN.md)')
+  }
+}
+
+async function lireClesVapid(jwkBrut) {
   const jwk = typeof jwkBrut === 'string' ? JSON.parse(jwkBrut) : jwkBrut
 
   const cleSignature = await crypto.subtle.importKey(
