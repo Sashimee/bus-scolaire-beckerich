@@ -100,15 +100,19 @@ Plan en données : `docs/vagues-2027.json` (une tâche = une issue). Décisions 
   retouche c5a52f2 (clé d'essai) non relue par elles. Application 1074/1074.
 - **T24 (#35) faite le 2026-12-31 sur 56d3984** : PASS, un défaut mineur corrigé par la PR
   de cette note. Chromium et faux distributeur : aucun vrai service de push éprouvé.
-- **Next** : Schoulbus #62 et préparation de #63 (T26, à publier avec T25), #125, #110,
-  #118 à #122, #69 point 2 (avec R82). T25 (#36) attend Alex, T30 (#37) attend T25.
+- **Suites closes le 2026-12-31** (`dev` seulement) : #120, #125 et #121 points 1 à 4 (PR
+  #130) ; #110, #118, #119 (PR #132, auditeur-serveur PASS sur 211444e) ; #131 (PR #134).
+  Écran de `/edition` non rejoué dans un navigateur depuis : carte des arrêts après un
+  aller-retour entre onglets, messages sur écran étroit, 429 contre un vrai serveur.
+- **Next** : #133, #121 point 5, #122, banc navigateur de `/edition`, Schoulbus #62 (boucle
+  en pause, attend Alex), #63 (T26, à publier avec T25), #69 point 2 (avec R82). T25 (#36) attend Alex, T30 (#37) attend T25.
 - Travail lourd (banc navigateur, grosses suites) : créneau demandé à l'Orchestrator,
   répondre « slot free » à la fin.
 
 ## State
 
-- `main` = 211abcc, `dev` = 56d3984 puis la PR de cette note. Retour arrière : images `sha-672ca25`.
-  Issues ouvertes : #23, #36, #37, #69, #102, #110, #114, #118 à #125.
+- `main` = 211abcc, `dev` = 9b4b731 puis #134. Retour arrière : images `sha-672ca25`.
+  Issues ouvertes : #23, #36, #37, #69, #102, #114, #121 à #124, #133.
 - Mise en production (`dev → main`) : seulement par T15 et T25, après la porte
   `gardien-mise-en-production`. Les migrations de prod et tout courriel attendent Alex.
 - Tableau de bord : https://claude.ai/artifact/ThVm33xiQp9XWYmX9FVxLs — rafraîchir :
