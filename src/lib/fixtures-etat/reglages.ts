@@ -78,6 +78,19 @@ export const CLES_STOCKAGE: readonly CleStockage[] = [
         commit: '8910bdb',
         brut: JSON.stringify({ jour: '2027-01-04', plan: '2027-01-04', bus: ['bus-1'] }),
       },
+      {
+        commit: '2bd606f',
+        brut: JSON.stringify({
+          jour: '2027-01-04',
+          plan: '2027-01-04',
+          bus: ['bus-1'],
+          endpoint: 'https://push.exemple/abc',
+        }),
+      },
+      {
+        commit: '2bd606f',
+        brut: JSON.stringify({ jour: '', plan: '', bus: [], supprimee: true }),
+      },
     ],
   },
   {
