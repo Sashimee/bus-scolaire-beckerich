@@ -10,7 +10,8 @@ import { build } from 'esbuild'
 
 await build({
   entryPoints: ['src/index.ts'],
-  outfile: 'dist/serveur.js',
+  // Un autre chemin pour le test d'arrêt, qui n'écrase pas le paquet livré.
+  outfile: process.argv[2] ?? 'dist/serveur.js',
   bundle: true,
   platform: 'node',
   target: 'node22',
